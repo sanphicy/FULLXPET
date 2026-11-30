@@ -5,6 +5,7 @@ import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
+import 'package:fullxpet/features/device/device_ota_controller.dart';
 import 'package:fullxpet/features/device/models/device_hardware_info.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/models/product_dto.dart';
@@ -46,22 +47,26 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
 
   int _liveRequestSeq = 0;
 
-  // --- OTA 升级相关状态 ---
-  bool _hasNewFirmware = false;
-  String _newFirmwareVersion = '';
-  String _pendingOtaRecordId = '';
-  bool _isOtaUpdating = false;
-  Timer? _otaPollingTimer;
+  // --- OTA 升级控制器 ---
+  late final DeviceOtaController _otaController;
 
-  bool get hasNewFirmware => _hasNewFirmware;
-  String get newFirmwareVersion => _newFirmwareVersion;
-  bool get isOtaUpdating => _isOtaUpdating;
+  bool get hasNewFirmware => _otaController.hasNewFirmware;
+  String get newFirmwareVersion => _otaController.newFirmwareVersion;
+  bool get isOtaUpdating => _otaController.isOtaUpdating;
 
   StreamSubscription? _repoSub;
   StreamSubscription? _dpidSub;
   Timer? _optimisticResetTimer;
 
   FeederViewModel() {
+    _otaController = DeviceOtaController(
+      deviceRepo: _deviceRepo,
+      getDeviceId: () => _deviceId,
+      getCurrentFirmwareVersion: () => firmwareVersion,
+      onStateChanged: notifyListeners,
+      onError: setError,
+      setLoading: setLoading,
+    );
     _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
       if (_isDisposed) return;
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
@@ -98,7 +103,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     _isDisposed = true;
     _liveRequestSeq++;
     _optimisticResetTimer?.cancel();
-    stopOtaPolling();
+    _otaController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _dpidSub?.cancel();
     _repoSub?.cancel();
@@ -252,9 +257,13 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   Future<void> initDevice(String id) async {
+    final bool isSwitchingDevice = _deviceId.isNotEmpty && _deviceId != id;
     _deviceId = id;
     _optimisticResetTimer?.cancel();
     _optimisticOverrides.clear();
+    if (isSwitchingDevice) {
+      _otaController.reset();
+    }
     _clearLiveState();
     clearError();
     notifyListeners();
@@ -533,82 +542,20 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
-  Future<void> checkFirmwareUpdate() async {
-    if (_isDisposed || _deviceId.isEmpty) return;
-    try {
-      final otaData = await _deviceRepo.checkPendingFirmware(_deviceId);
-      if (_isDisposed) return;
-      if (otaData != null && otaData['recordId'] != null) {
-        _hasNewFirmware = true;
-        _newFirmwareVersion = otaData['version']?.toString() ?? '最新';
-        _pendingOtaRecordId = otaData['recordId'].toString();
-      } else {
-        _hasNewFirmware = false;
-        _newFirmwareVersion = '';
-        _pendingOtaRecordId = '';
-      }
-      notifyListeners();
-    } catch (_) {}
-  }
+  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate();
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
     clearError();
     if (!_checkOnline()) return false;
-    if (_deviceId.isEmpty || _pendingOtaRecordId.isEmpty) {
-      setError('没有要升级的固件');
-      return false;
-    }
-
-    setLoading(true);
-    final targetVersion = _newFirmwareVersion;
-    final success = await _deviceRepo.dispatchFirmwareUpgrade(_deviceId, _pendingOtaRecordId);
-    setLoading(false);
-
-    if (success) {
-      _hasNewFirmware = false;
-      _isOtaUpdating = true;
-      notifyListeners();
-      _startOtaPolling(_deviceId, targetVersion, timeoutSeconds);
-      return true;
-    } else {
-      setError('下发固件升级失败');
-      return false;
-    }
+    return _otaController.startFirmwareUpgrade(
+      timeoutSeconds: timeoutSeconds,
+      emptyRecordError: '没有要升级的固件',
+      dispatchFailedError: '下发固件升级失败',
+      timeoutError: 'OTA 升级超时',
+    );
   }
 
-  void _startOtaPolling(String id, String targetVersion, int timeoutSeconds) {
-    _otaPollingTimer?.cancel();
-    final startTime = DateTime.now();
-
-    _otaPollingTimer = Timer.periodic(const Duration(seconds: 3), (timer) async {
-      if (_isDisposed) {
-        stopOtaPolling();
-        return;
-      }
-      if (DateTime.now().difference(startTime).inSeconds >= timeoutSeconds) {
-        stopOtaPolling();
-        setError('OTA 升级超时');
-        notifyListeners();
-        return;
-      }
-      try {
-        await _deviceRepo.fetchDeviceProperties(id);
-        if (_isDisposed) return;
-        if (firmwareVersion == targetVersion) {
-          stopOtaPolling();
-          notifyListeners();
-        }
-      } catch (e) {
-        debugPrint('Feeder OTA Polling Exception: $e');
-      }
-    });
-  }
-
-  void stopOtaPolling() {
-    _otaPollingTimer?.cancel();
-    _otaPollingTimer = null;
-    _isOtaUpdating = false;
-  }
+  void stopOtaPolling() => _otaController.stopPolling();
 
   /// 重命名设备（直接更新底表 2）
   Future<bool> updateDeviceName(String newName) async {

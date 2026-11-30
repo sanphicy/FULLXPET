@@ -9,6 +9,7 @@ import 'package:fullxpet/core/services/nav_service.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
+import 'package:fullxpet/features/device/device_ota_controller.dart';
 import 'package:fullxpet/features/device/models/device_hardware_info.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/models/device_log.dart';
@@ -51,19 +52,15 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   bool get isLoadingMoreLogs => _isLoadingMoreLogs;
   bool get hasMoreLogs => _hasMoreLogs;
 
-  bool _hasNewFirmware = false;
-  String _newFirmwareVersion = '';
-  String _pendingOtaRecordId = '';
-  bool _isOtaUpdating = false;
-  Timer? _otaPollingTimer;
+  late final DeviceOtaController _otaController;
 
   int _savedCalibrationWeight = 5000;
   String _currentTimeZoneId = 'Asia/Shanghai';
   String _currentTimeZoneOffset = 'UTC+08:00';
 
-  bool get hasNewFirmware => _hasNewFirmware;
-  String get newFirmwareVersion => _newFirmwareVersion;
-  bool get isOtaUpdating => _isOtaUpdating;
+  bool get hasNewFirmware => _otaController.hasNewFirmware;
+  String get newFirmwareVersion => _otaController.newFirmwareVersion;
+  bool get isOtaUpdating => _otaController.isOtaUpdating;
   int get savedCalibrationWeight => _savedCalibrationWeight;
   String get currentTimeZoneId => _currentTimeZoneId;
 
@@ -93,6 +90,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   Timer? _optimisticResetTimer;
 
   LitterBoxViewModel() {
+    _otaController = DeviceOtaController(
+      deviceRepo: _deviceRepo,
+      getDeviceId: () => _deviceId,
+      getCurrentFirmwareVersion: () => firmwareVersion,
+      onStateChanged: notifyListeners,
+      onError: setError,
+      setLoading: setLoading,
+    );
     _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
       if (_isDisposed) return;
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
@@ -121,7 +126,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     _isDisposed = true;
     _logsRequestSeq++;
     _optimisticResetTimer?.cancel();
-    stopOtaPolling();
+    _otaController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _mqttReportSub?.cancel();
     _dpidSub?.cancel();
@@ -366,6 +371,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     clearError();
     if (isSwitchingDevice) {
       _resetLogsState();
+      _otaController.reset();
     }
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -662,72 +668,18 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     );
   }
 
-  Future<void> checkFirmwareUpdate() async {
-    if (_deviceId.isEmpty) return;
-    final otaData = await _deviceRepo.checkPendingFirmware(_deviceId);
-    if (_isDisposed) return;
-    if (otaData != null && otaData['recordId'] != null) {
-      _hasNewFirmware = true;
-      _newFirmwareVersion = otaData['version']?.toString() ?? (_s?.latestVersion ?? '最新');
-      _pendingOtaRecordId = otaData['recordId'].toString();
-    } else {
-      _hasNewFirmware = false;
-      _newFirmwareVersion = '';
-      _pendingOtaRecordId = '';
-    }
-    notifyListeners();
-  }
+  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s?.latestVersion ?? '最新');
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
     if (!_checkOnline()) return false;
-    if (_pendingOtaRecordId.isEmpty) return false;
-
-    setLoading(true);
-    final targetVersion = _newFirmwareVersion;
-    final success = await _deviceRepo.dispatchFirmwareUpgrade(_deviceId, _pendingOtaRecordId);
-    setLoading(false);
-
-    if (success) {
-      _hasNewFirmware = false;
-      _isOtaUpdating = true;
-      notifyListeners();
-      _startOtaPolling(_deviceId, targetVersion, timeoutSeconds);
-      return true;
-    } else {
-      setError(_s?.operationFailed ?? '下发固件升级失败');
-      return false;
-    }
+    return _otaController.startFirmwareUpgrade(
+      timeoutSeconds: timeoutSeconds,
+      dispatchFailedError: _s?.operationFailed ?? '下发固件升级失败',
+      timeoutError: _s?.operationFailed ?? 'OTA 超时',
+    );
   }
 
-  void _startOtaPolling(String id, String targetVersion, int timeoutSeconds) {
-    _otaPollingTimer?.cancel();
-    final startTime = DateTime.now();
-
-    _otaPollingTimer = Timer.periodic(const Duration(seconds: 3), (timer) async {
-      if (_isDisposed) {
-        stopOtaPolling();
-        return;
-      }
-      if (DateTime.now().difference(startTime).inSeconds >= timeoutSeconds) {
-        stopOtaPolling();
-        setError(_s?.operationFailed ?? 'OTA 超时');
-        notifyListeners();
-        return;
-      }
-      await _deviceRepo.fetchDeviceProperties(id);
-      if (_isDisposed) return;
-      if (firmwareVersion == targetVersion) {
-        stopOtaPolling();
-        notifyListeners();
-      }
-    });
-  }
-
-  void stopOtaPolling() {
-    _otaPollingTimer?.cancel();
-    _otaPollingTimer = null;
-    _isOtaUpdating = false;
-  }
+  void stopOtaPolling() => _otaController.stopPolling();
 
   Future<bool> updateDeviceName(String newName) async {
     if (_deviceId.isEmpty) return false;
