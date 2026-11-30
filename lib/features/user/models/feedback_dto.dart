@@ -1,7 +1,7 @@
 /// 反馈类型枚举
 enum FeedbackKind {
-  general('general', '普通反馈'),
-  device('device', '设备反馈');
+  general('general', '使用反馈'),
+  device('device', '设备问题');
 
   final String value;
   final String label;
@@ -147,7 +147,7 @@ class FeedbackPageResult {
           for (final e in rawItems)
             if (e is Map<String, dynamic>) FeedbackItemDto.fromJson(e),
       ],
-      page: int.tryParse(json['page']?.toString() ?? '') ?? 1,
+      page: int.tryParse(json['page']?.toString() ?? '') ?? 0,
       size: int.tryParse(json['size']?.toString() ?? '') ?? 20,
       total: int.tryParse(json['total']?.toString() ?? '') ?? 0,
     );

@@ -48,14 +48,14 @@ class FeedbackRepository {
     return '';
   }
 
-  /// 分页查询我的反馈列表（page 从 1 开始）
-  Future<FeedbackPageResult> getMyFeedbacks({int page = 1, int size = 20}) async {
+  /// 分页查询我的反馈列表（默认从 0 开始，后续页码以接口返回为准）
+  Future<FeedbackPageResult> getMyFeedbacks({int page = 0, int size = 20}) async {
     final res = await _dio.get(ApiEndpoints.feedbacks, queryParameters: {'page': page, 'size': size});
     final data = res.data;
     if (data is Map<String, dynamic>) {
       return FeedbackPageResult.fromJson(data);
     }
-    return const FeedbackPageResult(items: [], page: 1, size: 20, total: 0);
+    return const FeedbackPageResult(items: [], page: 0, size: 20, total: 0);
   }
 
   /// 查询反馈详情

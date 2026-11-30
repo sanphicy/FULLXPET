@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/locator.dart';
@@ -17,26 +18,26 @@ class FeedbackListPage extends StatefulWidget {
 }
 
 class _FeedbackListPageState extends State<FeedbackListPage> {
+  static const int _initialPage = 0;
   static const int _pageSize = 20;
 
   final FeedbackRepository _repo = locator<FeedbackRepository>();
   final List<FeedbackItemDto> _items = [];
 
-  int _currentPage = 0;
+  int _currentPage = _initialPage;
   int _total = 0;
+  bool _hasMore = false;
   bool _isInitialLoading = true;
   bool _isLoadingMore = false;
   String _errorMsg = '';
 
-  bool get _hasMore => _items.length < _total;
-
   @override
   void initState() {
     super.initState();
-    _loadPage(page: 1, reset: true);
+    _loadPage(reset: true);
   }
 
-  Future<void> _loadPage({required int page, bool reset = false}) async {
+  Future<void> _loadPage({bool reset = false}) async {
     if (reset) {
       setState(() {
         _isInitialLoading = true;
@@ -47,24 +48,31 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
       setState(() => _isLoadingMore = true);
     }
 
+    final targetPage = reset ? _initialPage : _currentPage + 1;
+
     try {
-      final result = await _repo.getMyFeedbacks(page: page, size: _pageSize);
+      final result = await _repo.getMyFeedbacks(page: targetPage, size: _pageSize);
       if (!mounted) return;
       setState(() {
         if (reset) _items.clear();
         _items.addAll(result.items);
         _currentPage = result.page;
         _total = result.total;
+        _hasMore = result.items.isNotEmpty && _items.length < _total;
         _isInitialLoading = false;
         _isLoadingMore = false;
       });
     } catch (e) {
       if (!mounted) return;
+      final msg = ApiException.from(e).message;
       setState(() {
         _isInitialLoading = false;
         _isLoadingMore = false;
-        _errorMsg = ApiException.from(e).message;
+        if (reset) _errorMsg = msg;
       });
+      if (!reset) {
+        context.showAppToast(message: msg, type: AppToastType.error);
+      }
     }
   }
 
@@ -75,7 +83,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
       case FeedbackStatus.processing:
         return AppTheme.primaryPurple;
       case FeedbackStatus.closed:
-        return Colors.grey;
+        return const Color(0xFF999999);
       case FeedbackStatus.pending:
         return const Color(0xFFE68A2E);
     }
@@ -84,13 +92,14 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FC),
+      backgroundColor: const Color(0xFFF7F7FA),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        scrolledUnderElevation: 0,
         title: const Text(
-          '我的反馈',
+          '反馈记录',
           style: TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
@@ -108,57 +117,117 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     }
     if (_errorMsg.isNotEmpty && _items.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_errorMsg, style: const TextStyle(color: Colors.grey, fontSize: 14)),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => _loadPage(page: 1, reset: true),
-              child: const Text('重试', style: TextStyle(color: AppTheme.primaryPurple)),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
+              const SizedBox(height: 12),
+              Text(
+                _errorMsg,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF777777), fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primaryPurple,
+                  side: const BorderSide(color: AppTheme.primaryPurple),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                ),
+                onPressed: () => _loadPage(reset: true),
+                child: const Text('重新加载'),
+              ),
+            ],
+          ),
         ),
       );
     }
     if (_items.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade300),
-            const SizedBox(height: 12),
-            const Text('暂无反馈记录', style: TextStyle(color: Colors.grey, fontSize: 14)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryPurple.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.chat_bubble_outline_rounded, size: 32, color: AppTheme.primaryPurple),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                '暂无反馈记录',
+                style: TextStyle(color: Color(0xFF333333), fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                '使用过程中有任何问题或建议，欢迎随时告诉我们',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF999999), fontSize: 13),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryPurple,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 11),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                ),
+                onPressed: () => context.pop(),
+                child: const Text(
+                  '去提交反馈',
+                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     return ListView.separated(
       physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      itemCount: _items.length + (_hasMore ? 1 : 0),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      itemCount: _items.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         if (index == _items.length) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Center(
-              child: _isLoadingMore
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple),
-                    )
-                  : TextButton(
-                      onPressed: () => _loadPage(page: _currentPage + 1),
-                      child: const Text('加载更多', style: TextStyle(color: AppTheme.primaryPurple)),
-                    ),
-            ),
-          );
+          return _buildFooter();
         }
         return _buildItemCard(_items[index]);
       },
+    );
+  }
+
+  Widget _buildFooter() {
+    if (_hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Center(
+          child: _isLoadingMore
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple),
+                )
+              : TextButton(
+                  onPressed: () => _loadPage(),
+                  child: const Text('加载更多', style: TextStyle(color: AppTheme.primaryPurple, fontSize: 13)),
+                ),
+        ),
+      );
+    }
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: Text('已显示全部记录', style: TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
+      ),
     );
   }
 
@@ -166,82 +235,111 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     final status = item.feedbackStatus;
     final statusColor = _statusColor(status);
 
-    return GestureDetector(
-      onTap: () => context.push(AppRoutes.feedbackDetailPath(item.feedbackId)),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 4)),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          onTap: () => context.push(AppRoutes.feedbackDetailPath(item.feedbackId)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryPurple.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.feedbackKind.label,
-                    style: const TextStyle(fontSize: 11, color: AppTheme.primaryPurple, fontWeight: FontWeight.w500),
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryPurple.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        item.feedbackKind.label,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.primaryPurple,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            status.label,
+                            style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    status.label,
-                    style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
-                  ),
+                const SizedBox(height: 11),
+                Text(
+                  item.title.isNotEmpty ? item.title : '无标题反馈',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              item.title.isNotEmpty ? item.title : '无标题反馈',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
-            ),
-            if (item.body.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                item.body,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.45),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
-                const Spacer(),
-                if (item.hasReply)
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.mark_chat_read_outlined, size: 14, color: Color(0xFF2E9E6B)),
-                      SizedBox(width: 4),
-                      Text('已回复', style: TextStyle(fontSize: 12, color: Color(0xFF2E9E6B))),
+                if (item.body.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    item.body,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.45),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                    const Spacer(),
+                    if (item.attachments.isNotEmpty) ...[
+                      const Icon(Icons.image_outlined, size: 14, color: Color(0xFF999999)),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${item.attachments.length}',
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
+                      ),
+                      const SizedBox(width: 10),
                     ],
-                  ),
-                const SizedBox(width: 4),
-                const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.grey),
+                    if (item.hasReply) ...[
+                      const Icon(Icons.mark_chat_read_outlined, size: 14, color: Color(0xFF2E9E6B)),
+                      const SizedBox(width: 3),
+                      const Text(
+                        '已回复',
+                        style: TextStyle(fontSize: 12, color: Color(0xFF2E9E6B), fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFFBBBBBB)),
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
