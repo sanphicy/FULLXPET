@@ -4,228 +4,277 @@ import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_b
 
 class PlasmaScheduleSheet {
   static void show(BuildContext context, LitterBoxViewModel vm, S s) {
-    final currentSched = vm.plasmaSchedule;
-    bool isAlwaysOn = vm.isPlasmaAlwaysOn;
-    bool isFineGrained = false;
-
-    int initialRunTotal = isAlwaysOn ? 3600 : (currentSched['runTime'] ?? 3600);
-    int initialOutTotal = isAlwaysOn ? 1800 : (currentSched['outTime'] ?? 1800);
-
-    int runMinutes = initialRunTotal ~/ 60;
-    int runSeconds = initialRunTotal % 60;
-    int outMinutes = initialOutTotal ~/ 60;
-    int outSeconds = initialOutTotal % 60;
-
-    if (runSeconds > 0 ||
-        outSeconds > 0 ||
-        (runMinutes == 0 && initialRunTotal > 0) ||
-        (outMinutes == 0 && initialOutTotal > 0)) {
-      isFineGrained = true;
-    }
-    if (runSeconds == 0) runSeconds = 30;
-    if (outSeconds == 0) outSeconds = 30;
-
-    final normalRunMinList = List.generate(120, (i) => i + 1);
-    final normalOutMinList = List.generate(360, (i) => i + 1);
-    final fineRunMinList = List.generate(121, (i) => i);
-    final fineOutMinList = List.generate(361, (i) => i);
-    final secList = List.generate(59, (i) => i + 1);
-
-    late FixedExtentScrollController runMinCtrl;
-    late FixedExtentScrollController runSecCtrl;
-    late FixedExtentScrollController outMinCtrl;
-    late FixedExtentScrollController outSecCtrl;
-
-    void initControllers(bool fine) {
-      if (fine) {
-        runMinCtrl = FixedExtentScrollController(initialItem: runMinutes.clamp(0, 120));
-        outMinCtrl = FixedExtentScrollController(initialItem: outMinutes.clamp(0, 360));
-      } else {
-        runMinCtrl = FixedExtentScrollController(initialItem: (runMinutes - 1).clamp(0, 119));
-        outMinCtrl = FixedExtentScrollController(initialItem: (outMinutes - 1).clamp(0, 359));
-      }
-      runSecCtrl = FixedExtentScrollController(initialItem: (runSeconds - 1).clamp(0, 58));
-      outSecCtrl = FixedExtentScrollController(initialItem: (outSeconds - 1).clamp(0, 58));
-    }
-
-    initControllers(isFineGrained);
-
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final currentRunMinList = isFineGrained ? fineRunMinList : normalRunMinList;
-            final currentOutMinList = isFineGrained ? fineOutMinList : normalOutMinList;
+      builder: (_) => _PlasmaScheduleSheetBody(vm: vm, s: s),
+    );
+  }
+}
 
-            final currentRunTotalSec = isFineGrained ? (runMinutes * 60 + runSeconds) : (runMinutes * 60);
-            final currentOutTotalSec = isFineGrained ? (outMinutes * 60 + outSeconds) : (outMinutes * 60);
-            final bool isTooShort = !isAlwaysOn && (currentRunTotalSec < 30 || currentOutTotalSec < 30);
+class _PlasmaScheduleSheetBody extends StatefulWidget {
+  final LitterBoxViewModel vm;
+  final S s;
 
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: Text(s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
-                        ),
-                        const Text(
-                          '等离子工作模式',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
-                        ),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            if (isAlwaysOn) {
-                              vm.setPlasmaSchedule(runSeconds: 0, outSeconds: 0);
-                            } else {
-                              vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
-                            }
-                          },
-                          child: const Text(
-                            '确定',
-                            style: TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF9F9FC),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        children: [
-                          RadioListTile<bool>(
-                            value: true,
-                            groupValue: isAlwaysOn,
-                            activeColor: const Color(0xFF917CEE),
-                            title: const Text('常开模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                            subtitle: const Text('开启后持续工作，直到手动关闭', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                            onChanged: (_) => setSheetState(() => isAlwaysOn = true),
-                          ),
-                          const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
-                          RadioListTile<bool>(
-                            value: false,
-                            groupValue: isAlwaysOn,
-                            activeColor: const Color(0xFF917CEE),
-                            title: const Text('循环模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                            subtitle: const Text(
-                              '运行指定时间后自动休眠，循环往复',
-                              style: TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                            onChanged: (_) => setSheetState(() => isAlwaysOn = false),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!isAlwaysOn) ...[
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '精细调节 (精确到秒)',
-                            style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
-                          ),
-                          Switch(
-                            value: isFineGrained,
-                            activeColor: const Color(0xFF917CEE),
-                            onChanged: (val) {
-                              setSheetState(() {
-                                isFineGrained = val;
-                                if (!isFineGrained) {
-                                  if (runMinutes == 0) runMinutes = 1;
-                                  if (outMinutes == 0) outMinutes = 1;
-                                }
-                                initControllers(isFineGrained);
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildTimePickerColumn(
-                              title: '运行工作',
-                              minuteCtrl: runMinCtrl,
-                              secondCtrl: runSecCtrl,
-                              minList: currentRunMinList,
-                              secList: secList,
-                              showSeconds: isFineGrained,
-                              onMinChanged: (idx) => setSheetState(() => runMinutes = currentRunMinList[idx]),
-                              onSecChanged: (idx) => setSheetState(() => runSeconds = secList[idx]),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildTimePickerColumn(
-                              title: '停歇休眠',
-                              minuteCtrl: outMinCtrl,
-                              secondCtrl: outSecCtrl,
-                              minList: currentOutMinList,
-                              secList: secList,
-                              showSeconds: isFineGrained,
-                              onMinChanged: (idx) => setSheetState(() => outMinutes = currentOutMinList[idx]),
-                              onSecChanged: (idx) => setSheetState(() => outSeconds = secList[idx]),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (isTooShort) ...[
-                        const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF9DB),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFFFE066)),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
-                              SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  '单次启闭低于30秒可能会加速除臭模块损耗',
-                                  style: TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                    const SizedBox(height: 16),
-                  ],
+  const _PlasmaScheduleSheetBody({required this.vm, required this.s});
+
+  @override
+  State<_PlasmaScheduleSheetBody> createState() => _PlasmaScheduleSheetBodyState();
+}
+
+class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
+  static final List<int> _normalRunMinList = List.generate(120, (i) => i + 1);
+  static final List<int> _normalOutMinList = List.generate(360, (i) => i + 1);
+  static final List<int> _fineRunMinList = List.generate(121, (i) => i);
+  static final List<int> _fineOutMinList = List.generate(361, (i) => i);
+  static final List<int> _secList = List.generate(59, (i) => i + 1);
+
+  late bool _isAlwaysOn;
+  bool _isFineGrained = false;
+  late int _runMinutes;
+  late int _runSeconds;
+  late int _outMinutes;
+  late int _outSeconds;
+
+  late FixedExtentScrollController _runMinCtrl;
+  late FixedExtentScrollController _runSecCtrl;
+  late FixedExtentScrollController _outMinCtrl;
+  late FixedExtentScrollController _outSecCtrl;
+  int _wheelVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final currentSched = widget.vm.plasmaSchedule;
+    _isAlwaysOn = widget.vm.isPlasmaAlwaysOn;
+
+    final int initialRunTotal = _isAlwaysOn ? 3600 : (currentSched['runTime'] ?? 3600);
+    final int initialOutTotal = _isAlwaysOn ? 1800 : (currentSched['outTime'] ?? 1800);
+
+    _runMinutes = initialRunTotal ~/ 60;
+    _runSeconds = initialRunTotal % 60;
+    _outMinutes = initialOutTotal ~/ 60;
+    _outSeconds = initialOutTotal % 60;
+
+    if (_runSeconds > 0 ||
+        _outSeconds > 0 ||
+        (_runMinutes == 0 && initialRunTotal > 0) ||
+        (_outMinutes == 0 && initialOutTotal > 0)) {
+      _isFineGrained = true;
+    }
+    if (_runSeconds == 0) _runSeconds = 30;
+    if (_outSeconds == 0) _outSeconds = 30;
+
+    _createControllers();
+  }
+
+  void _createControllers() {
+    if (_isFineGrained) {
+      _runMinCtrl = FixedExtentScrollController(initialItem: _runMinutes.clamp(0, 120));
+      _outMinCtrl = FixedExtentScrollController(initialItem: _outMinutes.clamp(0, 360));
+    } else {
+      _runMinCtrl = FixedExtentScrollController(initialItem: (_runMinutes - 1).clamp(0, 119));
+      _outMinCtrl = FixedExtentScrollController(initialItem: (_outMinutes - 1).clamp(0, 359));
+    }
+    _runSecCtrl = FixedExtentScrollController(initialItem: (_runSeconds - 1).clamp(0, 58));
+    _outSecCtrl = FixedExtentScrollController(initialItem: (_outSeconds - 1).clamp(0, 58));
+  }
+
+  void _rebuildControllers() {
+    final oldRunMin = _runMinCtrl;
+    final oldRunSec = _runSecCtrl;
+    final oldOutMin = _outMinCtrl;
+    final oldOutSec = _outSecCtrl;
+
+    _createControllers();
+    _wheelVersion++;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      oldRunMin.dispose();
+      oldRunSec.dispose();
+      oldOutMin.dispose();
+      oldOutSec.dispose();
+    });
+  }
+
+  @override
+  void dispose() {
+    _runMinCtrl.dispose();
+    _runSecCtrl.dispose();
+    _outMinCtrl.dispose();
+    _outSecCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentRunMinList = _isFineGrained ? _fineRunMinList : _normalRunMinList;
+    final currentOutMinList = _isFineGrained ? _fineOutMinList : _normalOutMinList;
+
+    final currentRunTotalSec = _isFineGrained ? (_runMinutes * 60 + _runSeconds) : (_runMinutes * 60);
+    final currentOutTotalSec = _isFineGrained ? (_outMinutes * 60 + _outSeconds) : (_outMinutes * 60);
+    final bool isTooShort = !_isAlwaysOn && (currentRunTotalSec < 30 || currentOutTotalSec < 30);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(widget.s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
                 ),
+                const Text(
+                  '等离子工作模式',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    if (_isAlwaysOn) {
+                      widget.vm.setPlasmaSchedule(runSeconds: 0, outSeconds: 0);
+                    } else {
+                      widget.vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
+                    }
+                  },
+                  child: const Text(
+                    '确定',
+                    style: TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              decoration: BoxDecoration(color: const Color(0xFFF9F9FC), borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                children: [
+                  RadioListTile<bool>(
+                    value: true,
+                    groupValue: _isAlwaysOn,
+                    activeColor: const Color(0xFF917CEE),
+                    title: const Text('常开模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    subtitle: const Text('开启后持续工作，直到手动关闭', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    onChanged: (_) => setState(() => _isAlwaysOn = true),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
+                  RadioListTile<bool>(
+                    value: false,
+                    groupValue: _isAlwaysOn,
+                    activeColor: const Color(0xFF917CEE),
+                    title: const Text('循环模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    subtitle: const Text('运行指定时间后自动休眠，循环往复', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    onChanged: (_) {
+                      if (!_isAlwaysOn) return;
+                      setState(() {
+                        _isAlwaysOn = false;
+                        _rebuildControllers();
+                      });
+                    },
+                  ),
+                ],
               ),
-            );
-          },
-        );
-      },
+            ),
+            if (!_isAlwaysOn) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '精细调节 (精确到秒)',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
+                  ),
+                  Switch(
+                    value: _isFineGrained,
+                    activeThumbColor: const Color(0xFF917CEE),
+                    onChanged: (val) {
+                      setState(() {
+                        _isFineGrained = val;
+                        if (!_isFineGrained) {
+                          if (_runMinutes == 0) _runMinutes = 1;
+                          if (_outMinutes == 0) _outMinutes = 1;
+                        }
+                        _rebuildControllers();
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                key: ValueKey(_wheelVersion),
+                children: [
+                  Expanded(
+                    child: _buildTimePickerColumn(
+                      title: '运行工作',
+                      minuteCtrl: _runMinCtrl,
+                      secondCtrl: _runSecCtrl,
+                      minList: currentRunMinList,
+                      secList: _secList,
+                      showSeconds: _isFineGrained,
+                      onMinChanged: (idx) => setState(() => _runMinutes = currentRunMinList[idx]),
+                      onSecChanged: (idx) => setState(() => _runSeconds = _secList[idx]),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildTimePickerColumn(
+                      title: '停歇休眠',
+                      minuteCtrl: _outMinCtrl,
+                      secondCtrl: _outSecCtrl,
+                      minList: currentOutMinList,
+                      secList: _secList,
+                      showSeconds: _isFineGrained,
+                      onMinChanged: (idx) => setState(() => _outMinutes = currentOutMinList[idx]),
+                      onSecChanged: (idx) => setState(() => _outSeconds = _secList[idx]),
+                    ),
+                  ),
+                ],
+              ),
+              if (isTooShort) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF9DB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFFE066)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '单次启闭低于30秒可能会加速除臭模块损耗',
+                          style: TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
     );
   }
 
-  static Widget _buildTimePickerColumn({
+  Widget _buildTimePickerColumn({
     required String title,
     required FixedExtentScrollController minuteCtrl,
     required FixedExtentScrollController secondCtrl,

@@ -323,50 +323,24 @@ class DeviceSettingScaffold extends StatelessWidget {
   }
 
   /// 统一重命名弹窗（内置 16 字符上限限制）
-  void _showEditNameDialog(BuildContext context, S s, String currentName) {
-    final TextEditingController controller = TextEditingController(text: currentName);
-    showDialog(
+  Future<void> _showEditNameDialog(BuildContext context, S s, String currentName) async {
+    final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(s.renameDevice, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: kMaxNicknameLength,
-            decoration: InputDecoration(
-              hintText: s.enterNewDeviceName,
-              counterText: '',
-              focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: primaryPurple)),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () async {
-                FocusManager.instance.primaryFocus?.unfocus();
-                final newName = controller.text.trim();
-                Navigator.pop(ctx);
-                if (newName.isNotEmpty && newName != currentName) {
-                  final ok = await onRename(newName);
-                  if (ok && context.mounted) {
-                    context.showAppToast(message: s.nameUpdated, type: AppToastType.success);
-                  }
-                }
-              },
-              child: Text(
-                s.confirm,
-                style: const TextStyle(color: primaryPurple, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _RenameDeviceDialog(
+        currentName: currentName,
+        maxLength: kMaxNicknameLength,
+        title: s.renameDevice,
+        hintText: s.enterNewDeviceName,
+        cancelText: s.cancel,
+        confirmText: s.confirm,
+      ),
     );
+    if (newName == null || newName.isEmpty || newName == currentName) return;
+
+    final ok = await onRename(newName);
+    if (ok && context.mounted) {
+      context.showAppToast(message: s.nameUpdated, type: AppToastType.success);
+    }
   }
 
   /// 统一 OTA 升级确认弹窗
@@ -457,6 +431,77 @@ class DeviceSettingScaffold extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _RenameDeviceDialog extends StatefulWidget {
+  final String currentName;
+  final int maxLength;
+  final String title;
+  final String hintText;
+  final String cancelText;
+  final String confirmText;
+
+  const _RenameDeviceDialog({
+    required this.currentName,
+    required this.maxLength,
+    required this.title,
+    required this.hintText,
+    required this.cancelText,
+    required this.confirmText,
+  });
+
+  @override
+  State<_RenameDeviceDialog> createState() => _RenameDeviceDialogState();
+}
+
+class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.currentName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: widget.maxLength,
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          counterText: '',
+          focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: DeviceSettingScaffold.primaryPurple)),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(widget.cancelText, style: const TextStyle(color: Colors.grey)),
+        ),
+        TextButton(
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.pop(context, _controller.text.trim());
+          },
+          child: Text(
+            widget.confirmText,
+            style: const TextStyle(color: DeviceSettingScaffold.primaryPurple, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
     );
   }
 }
