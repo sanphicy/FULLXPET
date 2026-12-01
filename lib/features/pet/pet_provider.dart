@@ -14,6 +14,15 @@ class PetProvider extends BaseProvider {
   PetDto? _selectedPet;
   PetDto? get selectedPet => _selectedPet;
 
+  /// 清空宠物列表与选中态（退出登录 / 注销账号 / 401 强退时调用）
+  void reset() {
+    _pets = [];
+    _selectedPet = null;
+    clearError();
+    setLoading(false);
+    notifyListeners();
+  }
+
   void selectPet(PetDto pet) {
     _selectedPet = pet;
     notifyListeners();

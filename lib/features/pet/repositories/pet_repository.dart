@@ -14,6 +14,12 @@ class PetRepository {
   String? _cachedHomeId;
   final Map<String, List<PetBreedDto>> _breedCache = {};
 
+  /// 清空账号级内存缓存（退出登录 / 注销账号 / 401 强退时调用）
+  void clearCache() {
+    _cachedHomeId = null;
+    _breedCache.clear();
+  }
+
   String _resolveLocale(String? locale) {
     if (locale != null && locale.isNotEmpty) return locale;
     return locator<LocaleProvider>().apiLocale;

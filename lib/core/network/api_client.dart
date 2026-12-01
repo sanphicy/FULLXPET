@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
+import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
-import 'package:fullxpet/routes/app_router.dart';
+import 'package:fullxpet/locator.dart';
 
 class ApiClient {
   late final Dio dio;
@@ -109,8 +109,7 @@ class ApiClient {
     if (_isHandling401) return;
     _isHandling401 = true;
     try {
-      await TokenManager.clearToken();
-      NavService.go(AppRoutes.login);
+      await locator<UserProvider>().clearSession();
     } finally {
       Future.delayed(const Duration(seconds: 2), () {
         _isHandling401 = false;

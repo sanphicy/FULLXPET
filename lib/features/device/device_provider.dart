@@ -3,16 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
+import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/models/product_dto.dart';
 import 'package:fullxpet/features/device/products/feeder/models/feeder_thing_model.dart';
 import 'package:fullxpet/features/device/products/litter_box/models/device_thing_model.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
 import 'package:fullxpet/locator.dart';
-import 'package:fullxpet/features/device/constants/product_constants.dart';
 
 /// 通用筛选胶囊模型（一级大类与二级子型号）
 class DeviceFilterTab {
@@ -60,10 +60,7 @@ class DeviceProvider extends BaseProvider {
     });
   }
 
-  S? get _s {
-    final BuildContext? ctx = NavService.rootNavigatorKey.currentContext;
-    return ctx != null ? S.of(ctx) : null;
-  }
+  S get _s => locator<LocaleProvider>().l10n;
 
   @override
   void dispose() {
@@ -374,7 +371,7 @@ class DeviceProvider extends BaseProvider {
     final success = await _deviceRepo.renameDevice(deviceId, newName);
     setLoading(false);
     if (!success) {
-      setError(_s?.operationFailed ?? '更新名称失败');
+      setError(_s.operationFailed);
     }
     return success;
   }
@@ -389,10 +386,10 @@ class DeviceProvider extends BaseProvider {
         notifyListeners();
         return true;
       } else {
-        setError(_s?.deleteFailed ?? '删除设备失败，请稍后重试');
+        setError(_s.deleteFailed);
       }
     } catch (_) {
-      setError(_s?.deleteFailed ?? '删除设备失败，请稍后重试');
+      setError(_s.deleteFailed);
     } finally {
       setLoading(false);
     }
@@ -435,4 +432,14 @@ class DeviceProvider extends BaseProvider {
   }
 
   String resolveDisplayId(DeviceItemDto item) => DeviceBatchHelper().getDisplayBatchNo(item.deviceId);
+
+  /// 清空筛选状态并终止进行中的属性预拉取（退出登录 / 注销账号 / 401 强退时调用）
+  void reset() {
+    _prefetchEpoch++;
+    _selectedCategoryKey = 'ALL';
+    _selectedProductId = 'ALL';
+    clearError();
+    setLoading(false);
+    notifyListeners();
+  }
 }
