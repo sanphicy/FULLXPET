@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:fullxpet/common/widgets/app_dialogs.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 
 abstract class BaseProvider extends ChangeNotifier {
   bool _isLoading = false;
@@ -44,10 +43,7 @@ abstract class BaseProvider extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
 
-    final context = NavService.rootNavigatorKey.currentContext;
-    if (context != null) {
-      context.showAppToast(message: message, type: AppToastType.error);
-    }
+    showGlobalAppToast(message: message, type: AppToastType.error);
   }
 
   void clearError() {

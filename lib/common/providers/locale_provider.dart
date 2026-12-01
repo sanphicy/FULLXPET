@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 
 /// 全局语言状态管理（默认跟随系统，预留手动切换入口）
 class LocaleProvider extends ChangeNotifier {
@@ -10,6 +11,9 @@ class LocaleProvider extends ChangeNotifier {
 
   /// 供接口 locale Query 参数使用（始终与当前界面生效语言一致：zh / en）
   String get apiLocale => _overrideLocale != null ? _normalize(_overrideLocale) : _activeLocaleCode;
+
+  /// 供非 UI 层（Provider / ViewModel / Repository）无 BuildContext 读取多语言文案
+  S get l10n => lookupS(Locale(apiLocale));
 
   /// 传给 MaterialApp.router 的 localeResolutionCallback
   Locale resolveAppLocale(Locale? deviceLocale, Iterable<Locale> supportedLocales) {

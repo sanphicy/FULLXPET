@@ -5,7 +5,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
@@ -142,10 +142,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
-  S? get _s {
-    final BuildContext? ctx = NavService.rootNavigatorKey.currentContext;
-    return ctx != null ? S.of(ctx) : null;
-  }
+  S get _s => locator<LocaleProvider>().l10n;
 
   // ================= 1. 从底表 1、底表 2、硬件表读取设备信息 =================
 
@@ -405,7 +402,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   bool _checkOnline() {
     if (!isOnline) {
-      setError(_s?.offline ?? '设备已离线');
+      setError(_s.offline);
       return false;
     }
     return true;
@@ -434,7 +431,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       _optimisticOverrides
         ..clear()
         ..addAll(previousOverrides.cast());
-      setError(errorMsg ?? (_s?.operationFailed ?? '操作失败'));
+      setError(errorMsg ?? _s.operationFailed);
       notifyListeners();
       return false;
     }
@@ -470,11 +467,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       optimistic[DeviceThingModel.notdisturbModeStatus.dpid] = false;
     }
 
-    await _executeOptimistic(
-      optimisticChanges: optimistic,
-      commandPayload: payload,
-      errorMsg: _s?.operationFailed ?? '切换模式失败',
-    );
+    await _executeOptimistic(optimisticChanges: optimistic, commandPayload: payload, errorMsg: _s.operationFailed);
   }
 
   Future<void> toggleDnd() async {
@@ -485,7 +478,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.notdisturbModeStatus.dpid, 'value': target},
       ],
-      errorMsg: _s?.operationFailed ?? '切换勿扰状态失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -507,7 +500,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': targetDpid, 'value': true},
       ],
-      errorMsg: _s?.operationFailed ?? '执行动作失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -519,7 +512,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.palsmaState.dpid, 'value': target},
       ],
-      errorMsg: _s?.operationFailed ?? '切换等离子状态失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -531,7 +524,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.childLockSwitch.dpid, 'value': target},
       ],
-      errorMsg: _s?.operationFailed ?? '切换童锁状态失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -547,7 +540,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.autoModeDelay.dpid, 'value': seconds.toString()},
       ],
-      errorMsg: _s?.operationFailed ?? '自动清理延迟设置失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -562,7 +555,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.notdisturbModeSchedule.dpid, 'value': newJsonStr},
       ],
-      errorMsg: _s?.operationFailed ?? '设置勿扰时间段失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -580,7 +573,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.timeZone.dpid, 'value': dpValue},
       ],
-      errorMsg: _s?.operationFailed ?? '设置时区失败',
+      errorMsg: _s.operationFailed,
     );
 
     if (ok) {
@@ -601,7 +594,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.timerModeSchedule.dpid, 'value': timersJsonString},
       ],
-      errorMsg: _s?.operationFailed ?? '定时列表设置失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
@@ -614,7 +607,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       ]),
     );
     setLoading(false);
-    if (!success) setError(_s?.operationFailed ?? '校准启动失败');
+    if (!success) setError(_s.operationFailed);
     return success;
   }
 
@@ -634,7 +627,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       ]),
     );
     setLoading(false);
-    if (!success) setError(_s?.operationFailed ?? '校准失败');
+    if (!success) setError(_s.operationFailed);
     return success;
   }
 
@@ -647,7 +640,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       ]),
     );
     setLoading(false);
-    if (!success) setError(_s?.operationFailed ?? '重置WiFi失败');
+    if (!success) setError(_s.operationFailed);
   }
 
   Future<void> setPlasmaSchedule({required int runSeconds, required int outSeconds}) async {
@@ -664,18 +657,18 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': DeviceThingModel.plasmaSchedule.dpid, 'value': newJsonStr},
       ],
-      errorMsg: _s?.operationFailed ?? '设置除臭模式失败',
+      errorMsg: _s.operationFailed,
     );
   }
 
-  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s?.latestVersion ?? '最新');
+  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
     if (!_checkOnline()) return false;
     return _otaController.startFirmwareUpgrade(
       timeoutSeconds: timeoutSeconds,
-      dispatchFailedError: _s?.operationFailed ?? '下发固件升级失败',
-      timeoutError: _s?.operationFailed ?? 'OTA 超时',
+      dispatchFailedError: _s.operationFailed,
+      timeoutError: _s.operationFailed,
     );
   }
 
@@ -686,7 +679,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     setLoading(true);
     final ok = await _deviceRepo.renameDevice(_deviceId, newName);
     setLoading(false);
-    if (!ok) setError(_s?.operationFailed ?? '重命名失败');
+    if (!ok) setError(_s.operationFailed);
     return ok;
   }
 

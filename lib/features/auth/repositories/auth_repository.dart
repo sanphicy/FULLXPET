@@ -1,27 +1,16 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
-import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
 import 'package:fullxpet/locator.dart';
 
 class AuthRepository {
   // 严格对齐新网络架构：直接使用 GetIt 获取全局唯一的 Dio 实例
   final Dio _dio = locator<ApiClient>().dio;
 
-  String get _tokenParseErrorMsg {
-    final BuildContext? ctx = NavService.rootNavigatorKey.currentContext;
-    if (ctx != null) {
-      final s = S.of(ctx);
-      if (s != null) {
-        return s.tokenParseError;
-      }
-    }
-    return "Token 解析失败";
-  }
+  String get _tokenParseErrorMsg => locator<LocaleProvider>().l10n.tokenParseError;
 
   /// 手机号登录：成功返回 true，并自动持久化 Token
   Future<bool> loginByPhone(PhoneLoginRequest request) async {
