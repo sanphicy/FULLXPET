@@ -4,11 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/routes/app_router.dart';
 import '../models/pet_dto.dart';
 import '../pet_provider.dart';
-import 'package:fullxpet/common/widgets/app_dialogs.dart';
 
 class PetListPage extends StatefulWidget {
   const PetListPage({super.key});
@@ -99,7 +100,7 @@ class _PetListPageState extends State<PetListPage> {
             color: _primaryPurple,
             onRefresh: () => provider.fetchPets(),
             child: provider.isLoading && provider.pets.isEmpty
-                ? const Center(child: CircularProgressIndicator(color: _primaryPurple))
+                ? _buildSkeletonList()
                 : provider.pets.isEmpty
                 ? _buildEmptyState()
                 : ListView.separated(
@@ -118,10 +119,57 @@ class _PetListPageState extends State<PetListPage> {
     );
   }
 
+  Widget _buildSkeletonList() {
+    return SkeletonPulse(
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        itemCount: 3,
+        separatorBuilder: (_, __) => const SizedBox(height: 14),
+        itemBuilder: (_, __) => Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4)),
+            ],
+          ),
+          child: const Row(
+            children: [
+              SkeletonBox(width: 68, height: 68, borderRadius: 34),
+              SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SkeletonBox(width: 82, height: 17, borderRadius: 6),
+                        SizedBox(width: 8),
+                        SkeletonBox(width: 44, height: 18, borderRadius: 6),
+                      ],
+                    ),
+                    SizedBox(height: 10),
+                    SkeletonBox(width: 156, height: 13, borderRadius: 5),
+                    SizedBox(height: 8),
+                    SkeletonBox(width: 126, height: 12, borderRadius: 5),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8),
+              SkeletonBox(width: 14, height: 14, borderRadius: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildEmptyState() {
     return ListView(
       children: [
-        SizedBox(height: 120),
+        const SizedBox(height: 120),
         Icon(Icons.pets_rounded, size: 80, color: Colors.grey.shade300),
         const SizedBox(height: 16),
         const Center(

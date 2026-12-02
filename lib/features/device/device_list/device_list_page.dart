@@ -5,6 +5,7 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/features/device/device_list/device_card.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
@@ -251,14 +252,14 @@ class _DeviceListPageState extends State<DeviceListPage> {
                   const SizedBox(height: 14),
                 ],
 
-                // 3. 设备列表 / 双列宫格
+                // 3. 设备列表 / 双列宫格 / 骨架屏
                 Expanded(
                   child: RefreshIndicator(
                     color: _primaryPurple,
                     backgroundColor: Colors.white,
                     onRefresh: () => provider.fetchDevices(),
                     child: provider.isLoading && filteredDevices.isEmpty
-                        ? const Center(child: CircularProgressIndicator(color: _primaryPurple))
+                        ? _buildSkeletonView(isGrid: provider.isGridView)
                         : filteredDevices.isEmpty
                         ? _buildEmptyState(context, s)
                         : provider.isGridView
@@ -284,6 +285,104 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkeletonView({required bool isGrid}) {
+    if (isGrid) {
+      return SkeletonPulse(
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 4,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.05,
+          ),
+          itemBuilder: (_, __) => Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _pillGray, width: 1),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 48, height: 48, borderRadius: 16),
+                    SkeletonBox(width: 46, height: 20, borderRadius: 12),
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 90, height: 14, borderRadius: 6),
+                    SizedBox(height: 6),
+                    SkeletonBox(width: 64, height: 11, borderRadius: 5),
+                  ],
+                ),
+                SkeletonBox(width: 72, height: 20, borderRadius: 8),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SkeletonPulse(
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 3,
+        itemBuilder: (_, __) => Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _pillGray, width: 1),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  SkeletonBox(width: 60, height: 60, borderRadius: 16),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(width: 130, height: 16, borderRadius: 6),
+                        SizedBox(height: 8),
+                        SkeletonBox(width: 88, height: 12, borderRadius: 5),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 10),
+                  SkeletonBox(width: 52, height: 22, borderRadius: 12),
+                ],
+              ),
+              SizedBox(height: 12),
+              Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    SkeletonBox(width: 72, height: 22, borderRadius: 8),
+                    SizedBox(width: 8),
+                    SkeletonBox(width: 64, height: 22, borderRadius: 8),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

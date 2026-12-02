@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 
 class DeviceCard extends StatelessWidget {
@@ -104,8 +105,8 @@ class DeviceCard extends StatelessWidget {
                 ],
               ),
 
-              // 下半层：动态数据微摘要区（仅当该设备有 DP 数据时才显示）
-              if (badges.isNotEmpty) ...[
+              // 下半层：在线设备固定预留数据微摘要区，防止异步 DP 返回时卡片高度跳动
+              if (isOnline) ...[
                 const SizedBox(height: 12),
                 Container(
                   width: double.infinity,
@@ -116,11 +117,15 @@ class DeviceCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: badges.map((b) => _buildDataBadge(b)).toList(),
-                        ),
+                        child: badges.isNotEmpty
+                            ? Wrap(spacing: 8, runSpacing: 6, children: badges.map((b) => _buildDataBadge(b)).toList())
+                            : const Wrap(
+                                spacing: 8,
+                                children: [
+                                  SkeletonBox(width: 72, height: 22, borderRadius: 8),
+                                  SkeletonBox(width: 64, height: 22, borderRadius: 8),
+                                ],
+                              ),
                       ),
                       const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFFCCCCCC)),
                     ],
@@ -183,7 +188,12 @@ class DeviceCard extends StatelessWidget {
                 ],
               ],
             ),
-            if (primaryBadge != null) _buildDataBadge(primaryBadge) else const SizedBox(height: 18),
+            if (primaryBadge != null)
+              _buildDataBadge(primaryBadge)
+            else if (isOnline)
+              const SkeletonBox(width: 72, height: 20, borderRadius: 8)
+            else
+              const SizedBox(height: 20),
           ],
         ),
       ),
