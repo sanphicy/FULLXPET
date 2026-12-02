@@ -23,8 +23,6 @@ import 'package:fullxpet/features/auth/viewmodels/register_view_model.dart';
 // Home Shell & Tabs
 import 'package:fullxpet/features/home/home_shell_page.dart';
 import 'package:fullxpet/features/device/device_list/device_list_page.dart';
-import 'package:fullxpet/features/device/device_usage/device_usage_page.dart';
-import 'package:fullxpet/features/device/device_usage/device_usage_provider.dart';
 import 'package:fullxpet/features/user/pages/user_page.dart';
 
 // Device
@@ -50,6 +48,10 @@ import 'package:fullxpet/features/user/pages/feedback_page.dart';
 import 'package:fullxpet/features/user/pages/personal_info_page.dart';
 import 'package:fullxpet/features/user/pages/feedback_detail_page.dart';
 import 'package:fullxpet/features/user/pages/feedback_list_page.dart';
+
+//统计
+import 'package:fullxpet/features/health/pages/health_stats_page.dart';
+import 'package:fullxpet/features/health/providers/health_stats_provider.dart';
 
 class AppRoutes {
   // Splash & Auth
@@ -168,10 +170,8 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.tabUsage,
-            builder: (context, state) => ChangeNotifierProvider(
-              create: (_) => DeviceUsageProvider()..selectDevice(0),
-              child: const DeviceUsagePage(),
-            ),
+            builder: (context, state) =>
+                ChangeNotifierProvider(create: (_) => HealthStatsProvider(), child: const HealthStatsPage()),
           ),
         ],
       ),

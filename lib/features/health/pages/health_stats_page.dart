@@ -1,0 +1,683 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/common/widgets/skeleton_box.dart';
+import 'package:fullxpet/features/device/constants/product_constants.dart';
+import 'package:fullxpet/features/device/device_provider.dart';
+import 'package:fullxpet/features/device/models/device_item_dto.dart';
+import 'package:fullxpet/features/health/models/health_stats_dto.dart';
+import 'package:fullxpet/features/health/providers/health_stats_provider.dart';
+import 'package:fullxpet/features/health/widgets/health_bar_chart.dart';
+import 'package:fullxpet/features/health/widgets/health_date_picker_sheet.dart';
+import 'package:fullxpet/features/health/widgets/health_device_picker_sheet.dart';
+import 'package:fullxpet/routes/app_router.dart';
+
+class HealthStatsPage extends StatefulWidget {
+  const HealthStatsPage({super.key});
+
+  @override
+  State<HealthStatsPage> createState() => _HealthStatsPageState();
+}
+
+class _HealthStatsPageState extends State<HealthStatsPage> {
+  static const Color _primaryPurple = AppTheme.primaryPurple;
+  static const Color _bgPage = Color(0xFFF9F9FC);
+  static const Color _pillGray = Color(0xFFF0EFF5);
+  static const Color _onlineColor = Color(0xFF8CC152);
+  static const Color _offlineColor = Color(0xFFF39191);
+  static const Color _textMain = Color(0xFF333333);
+  static const Color _textSub = Color(0xFF666666);
+  static const Color _textMuted = Color(0xFF999999);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final devices = context.read<DeviceProvider>().devices;
+      context.read<HealthStatsProvider>().syncDevices(_supportedDevices(devices));
+    });
+  }
+
+  List<DeviceItemDto> _supportedDevices(List<DeviceItemDto> all) {
+    return all
+        .where((d) => ProductConstants.isLitterBox(d.productId) || ProductConstants.isFeeder(d.productId))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deviceProvider = context.watch<DeviceProvider>();
+    final devices = _supportedDevices(deviceProvider.devices);
+    final vm = context.watch<HealthStatsProvider>();
+
+    if (devices.isNotEmpty && !devices.any((d) => d.deviceId == vm.selectedDeviceId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<HealthStatsProvider>().syncDevices(devices);
+      });
+    }
+
+    final currentDevice = devices.where((d) => d.deviceId == vm.selectedDeviceId).firstOrNull ?? devices.firstOrNull;
+    final currentImageUrl = currentDevice != null ? deviceProvider.resolveImageUrl(currentDevice) : '';
+
+    return Scaffold(
+      backgroundColor: _bgPage,
+      body: SafeArea(
+        child: ResponsiveFormContainer(
+          maxWidth: 600,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                child: Row(
+                  children: [
+                    const Text(
+                      '健康统计',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textMain),
+                    ),
+                    const Spacer(),
+                    if (currentDevice != null)
+                      GestureDetector(
+                        onTap: () => HealthDevicePickerSheet.show(
+                          context,
+                          devices: devices,
+                          selectedDeviceId: vm.selectedDeviceId,
+                          deviceProvider: deviceProvider,
+                          onSelected: vm.selectDevice,
+                        ),
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 200),
+                          padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: const Color(0xFFE5E5EC)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.03),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildMiniDeviceThumb(currentImageUrl, currentDevice.online),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  currentDevice.nickname.isNotEmpty ? currentDevice.nickname : '智能设备',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textMain),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: _textSub),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (devices.isEmpty)
+                Expanded(child: _buildNoDeviceEmpty(context))
+              else ...[
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildPeriodBar(vm)),
+                const SizedBox(height: 8),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildDateNavigator(vm)),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: RefreshIndicator(
+                    color: _primaryPurple,
+                    onRefresh: () => vm.fetchStats(),
+                    child: _buildContent(vm),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniDeviceThumb(String imageUrl, bool isOnline) {
+    final fallbackDot = Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(color: isOnline ? _onlineColor : _offlineColor, shape: BoxShape.circle),
+      ),
+    );
+
+    if (imageUrl.isEmpty) return fallbackDot;
+
+    return Container(
+      width: 22,
+      height: 22,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: _bgPage, borderRadius: BorderRadius.circular(7)),
+      child: Image.network(
+        imageUrl,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Center(
+          child: Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: isOnline ? _onlineColor : _offlineColor, shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoDeviceEmpty(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.bar_chart_rounded, size: 68, color: Colors.grey.shade300),
+            const SizedBox(height: 14),
+            const Text(
+              '暂无可统计的智能设备',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              '绑定猫砂盆或喂食器后，即可查看日/周/月/年使用趋势',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: _textMuted),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _primaryPurple,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              ),
+              onPressed: () => context.push(AppRoutes.deviceAddSearch),
+              child: const Text(
+                '去添加设备',
+                style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPeriodBar(HealthStatsProvider vm) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: HealthPeriod.values.map((p) {
+          final selected = vm.period == p;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () => vm.selectPeriod(p),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected ? Colors.white : Colors.white.withValues(alpha: 0),
+                  borderRadius: BorderRadius.circular(11),
+                  boxShadow: selected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : const [],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  p.label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? _primaryPurple : _textSub,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildDateNavigator(HealthStatsProvider vm) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        IconButton(
+          onPressed: vm.canGoPrev ? () => vm.shiftDate(-1) : null,
+          icon: Icon(Icons.chevron_left_rounded, color: vm.canGoPrev ? _textMain : const Color(0xFFD5D5DC)),
+          splashRadius: 20,
+        ),
+        GestureDetector(
+          onTap: () => HealthDatePickerSheet.show(
+            context,
+            period: vm.period,
+            initialDate: vm.anchorDate,
+            minDate: vm.minAvailableDate,
+            onSelected: vm.selectDate,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _pillGray),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.calendar_today_rounded, size: 13, color: _primaryPurple),
+                const SizedBox(width: 6),
+                Text(
+                  vm.dateRangeTitle,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+                ),
+                const SizedBox(width: 2),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: _textSub),
+              ],
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: vm.canGoNext ? () => vm.shiftDate(1) : null,
+          icon: Icon(Icons.chevron_right_rounded, color: vm.canGoNext ? _textMain : const Color(0xFFD5D5DC)),
+          splashRadius: 20,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildContent(HealthStatsProvider vm) {
+    if (vm.isLoading && vm.stats == null) return _buildSkeleton();
+
+    if (vm.loadError.isNotEmpty && vm.stats == null) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        children: [
+          const SizedBox(height: 90),
+          Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(vm.loadError, style: const TextStyle(fontSize: 13, color: _textSub)),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _primaryPurple,
+                side: const BorderSide(color: _primaryPurple),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              ),
+              onPressed: () => vm.fetchStats(),
+              child: const Text('重新加载'),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final stats = vm.stats;
+    if (stats == null) return const SizedBox.shrink();
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      children: [
+        if (vm.isFeeder) ...[
+          _buildFeederSummaryCards(stats),
+          if (stats.summary.feedAmountG > 0) ...[const SizedBox(height: 12), _buildFeedAttributionCard(stats.summary)],
+        ] else
+          _buildLitterBoxSummaryCards(stats),
+        const SizedBox(height: 14),
+        _buildChartCard(vm, stats),
+      ],
+    );
+  }
+
+  Widget _buildLitterBoxSummaryCards(HealthStatsDto stats) {
+    final s = stats.summary;
+    final c = stats.comparison;
+    final hasWeight = s.weightKgSnapshot != null;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildMetricCard(
+            title: '如厕次数',
+            value: '${s.toiletCount}',
+            unit: '次',
+            deltaText: _formatDelta(c.baselineLabel, c.toiletCountDelta, '次', c.toiletCountDeltaPct),
+            deltaPositive: c.toiletCountDelta >= 0,
+            isNeutral: c.toiletCountDelta == 0 && c.toiletCountDeltaPct == null,
+          ),
+        ),
+        if (hasWeight) ...[
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildMetricCard(
+              title: '最新体重',
+              value: s.weightKgSnapshot!.toStringAsFixed(2),
+              unit: 'kg',
+              deltaText: c.weightKgDelta != null
+                  ? _formatDelta(c.baselineLabel, c.weightKgDelta!, 'kg', c.weightKgDeltaPct, isDecimal: true)
+                  : null,
+              deltaPositive: (c.weightKgDelta ?? 0) >= 0,
+              isNeutral: c.weightKgDelta == 0 && c.weightKgDeltaPct == null,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildFeederSummaryCards(HealthStatsDto stats) {
+    final s = stats.summary;
+    final c = stats.comparison;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildMetricCard(
+            title: '进食总量',
+            value: s.feedAmountG.round().toString(),
+            unit: 'g',
+            deltaText: _formatDelta(c.baselineLabel, c.feedAmountGDelta, 'g', c.feedAmountGDeltaPct),
+            deltaPositive: c.feedAmountGDelta >= 0,
+            isNeutral: c.feedAmountGDelta == 0 && c.feedAmountGDeltaPct == null,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _buildMetricCard(
+            title: '进食次数',
+            value: '${s.feedCount}',
+            unit: '次',
+            deltaText: _formatDelta(c.baselineLabel, c.feedCountDelta, '次', c.feedCountDeltaPct),
+            deltaPositive: c.feedCountDelta >= 0,
+            isNeutral: c.feedCountDelta == 0 && c.feedCountDeltaPct == null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetricCard({
+    required String title,
+    required String value,
+    required String unit,
+    String? deltaText,
+    bool deltaPositive = true,
+    bool isNeutral = false,
+  }) {
+    final Color deltaFg = isNeutral ? _textMuted : (deltaPositive ? const Color(0xFF2E9E6B) : const Color(0xFFE56B6F));
+    final Color deltaBg = isNeutral ? _bgPage : (deltaPositive ? const Color(0xFFEDF8F2) : const Color(0xFFFFF1F1));
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _pillGray),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 3,
+                height: 12,
+                decoration: BoxDecoration(color: _primaryPurple, borderRadius: BorderRadius.circular(2)),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                title,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textSub),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _textMain),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                unit,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textMuted),
+              ),
+            ],
+          ),
+          if (deltaText != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              decoration: BoxDecoration(color: deltaBg, borderRadius: BorderRadius.circular(8)),
+              child: Text(
+                deltaText,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: deltaFg),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedAttributionCard(HealthSummaryDto summary) {
+    final total = summary.feedAmountG;
+    final attributed = summary.attributedFeedAmountG.clamp(0.0, total);
+    final unallocated = summary.unallocatedFeedAmountG.clamp(0.0, total);
+    final ratio = total > 0 ? (attributed / total).clamp(0.0, 1.0) : 0.0;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _pillGray),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '已归属宠物 ${attributed.round()}g',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _primaryPurple),
+              ),
+              Text('未归属 ${unallocated.round()}g', style: const TextStyle(fontSize: 12, color: _textMuted)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: _pillGray,
+              valueColor: const AlwaysStoppedAnimation<Color>(_primaryPurple),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChartCard(HealthStatsProvider vm, HealthStatsDto stats) {
+    final bool useHourly = vm.period == HealthPeriod.day && stats.hourly != null && stats.hourly!.isNotEmpty;
+    final String unit = vm.isFeeder ? (vm.feederMetric == FeederChartMetric.amount ? 'g' : '次') : '次';
+
+    final List<HealthBarItem> barItems = useHourly
+        ? stats.hourly!.map((h) {
+            final double val = vm.isFeeder
+                ? (vm.feederMetric == FeederChartMetric.amount ? h.feedAmountG : h.feedCount.toDouble())
+                : h.toiletCount.toDouble();
+            final shortHour = h.hour.length >= 2 ? h.hour.substring(0, 2) : h.hour;
+            return HealthBarItem(label: shortHour, tooltipTitle: h.hour, value: val);
+          }).toList()
+        : stats.series.map((s) {
+            final double val = vm.isFeeder
+                ? (vm.feederMetric == FeederChartMetric.amount ? s.feedAmountG : s.feedCount.toDouble())
+                : s.toiletCount.toDouble();
+            return HealthBarItem(
+              label: s.bucketLabel.isNotEmpty ? s.bucketLabel : s.bucket,
+              tooltipTitle: s.bucketLabel.isNotEmpty ? '${s.bucket} (${s.bucketLabel})' : s.bucket,
+              value: val,
+            );
+          }).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _pillGray),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                useHourly ? '今日分时段分布' : '${vm.period.label}趋势统计',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+              ),
+              const Spacer(),
+              if (vm.isFeeder)
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildMiniToggle(
+                        '进食量',
+                        vm.feederMetric == FeederChartMetric.amount,
+                        () => vm.setFeederMetric(FeederChartMetric.amount),
+                      ),
+                      _buildMiniToggle(
+                        '次数',
+                        vm.feederMetric == FeederChartMetric.count,
+                        () => vm.setFeederMetric(FeederChartMetric.count),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          if (vm.period == HealthPeriod.day && !useHourly)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('仅支持查看今日 24 小时分布，历史日期展示当日汇总', style: TextStyle(fontSize: 11, color: _textMuted)),
+            ),
+          const SizedBox(height: 12),
+          HealthBarChart(items: barItems, unit: unit),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniToggle(String label, bool selected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? _primaryPurple : _textSub,
+          ),
+        ),
+      ),
+    );
+  }
+
+  String? _formatDelta(String prefix, double delta, String unit, double? pct, {bool isDecimal = false}) {
+    if (delta == 0 && pct == null) return '$prefix 持平';
+    final sign = delta > 0 ? '+' : '';
+    final valStr = isDecimal ? delta.toStringAsFixed(2) : delta.round().toString();
+    final pctStr = pct != null ? ' (${pct > 0 ? '+' : ''}${pct.toStringAsFixed(1)}%)' : '';
+    return '$prefix $sign$valStr$unit$pctStr';
+  }
+
+  Widget _buildSkeleton() {
+    return SkeletonPulse(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        children: [
+          Row(
+            children: [
+              Expanded(child: _skeletonCard(height: 104)),
+              const SizedBox(width: 12),
+              Expanded(child: _skeletonCard(height: 104)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _skeletonCard(height: 220),
+        ],
+      ),
+    );
+  }
+
+  Widget _skeletonCard({required double height}) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _pillGray),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SkeletonBox(width: 72, height: 14, borderRadius: 6),
+          SizedBox(height: 14),
+          SkeletonBox(width: 110, height: 24, borderRadius: 8),
+        ],
+      ),
+    );
+  }
+}

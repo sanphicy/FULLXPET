@@ -37,6 +37,10 @@ class ApiEndpoints {
   static String deviceLogs(String deviceId) => '$_apiV1/devices/$deviceId/attr-logs';
   static String deviceLiveVideo(String deviceId) => '$_apiV1/devices/$deviceId/live/publisher-token';
 
+  // --- 设备&宠物统计 ---
+  static String deviceHealthStats(String homeId, String deviceId) =>
+      '$_apiV1/homes/$homeId/devices/$deviceId/health/stats';
+
   // --- 宠物档案相关 ---
   static String pets(String homeId) => '$_apiV1/homes/$homeId/pets';
   static String petAvatar(String homeId) => '$_apiV1/homes/$homeId/pets/avatar';

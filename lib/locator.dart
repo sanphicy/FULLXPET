@@ -17,6 +17,7 @@ import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/features/pet/pet_provider.dart';
 import 'package:fullxpet/features/pet/repositories/pet_repository.dart';
 import 'package:fullxpet/features/user/repositories/feedback_repository.dart';
+import 'package:fullxpet/features/health/repositories/health_repository.dart';
 
 final locator = GetIt.instance;
 
@@ -50,4 +51,6 @@ void setupLocator({AppConfig? config}) {
   // 宠物
   locator.registerLazySingleton<PetRepository>(() => PetRepository());
   locator.registerLazySingleton<PetProvider>(() => PetProvider());
+  //统计
+  locator.registerLazySingleton<HealthRepository>(() => HealthRepository());
 }
