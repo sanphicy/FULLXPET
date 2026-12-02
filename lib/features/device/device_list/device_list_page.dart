@@ -407,7 +407,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hello, $userName',
+                    _buildGreeting(context, userName),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -637,5 +637,27 @@ class _DeviceListPageState extends State<DeviceListPage> {
         ),
       ],
     );
+  }
+
+  String _buildGreeting(BuildContext context, String userName) {
+    final hour = DateTime.now().hour;
+    final isZh = Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+
+    if (isZh) {
+      final prefix = switch (hour) {
+        >= 5 && < 12 => '早上好',
+        >= 12 && < 14 => '中午好',
+        >= 14 && < 18 => '下午好',
+        _ => '晚上好',
+      };
+      return '$prefix，$userName';
+    }
+
+    final prefix = switch (hour) {
+      >= 5 && < 12 => 'Good morning',
+      >= 12 && < 18 => 'Good afternoon',
+      _ => 'Good evening',
+    };
+    return '$prefix, $userName';
   }
 }

@@ -7,6 +7,8 @@ enum AppToastType { success, error, warning, info }
 
 enum AppToastPosition { top, center, bottom }
 
+const String _kToastLogoAsset = 'assets/images/logo.png';
+
 OverlayEntry? _toastEntry;
 ValueNotifier<bool>? _toastVisible;
 Timer? _toastTimer;
@@ -62,7 +64,7 @@ void _showToastOnOverlay(
                 child: Material(
                   color: Colors.transparent,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.96),
                       borderRadius: BorderRadius.circular(24),
@@ -78,10 +80,37 @@ void _showToastOnOverlay(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(5),
+                              child: Image.asset(
+                                _kToastLogoAsset,
+                                width: 18,
+                                height: 18,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: -2,
+                              bottom: -2,
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: dotColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 1.2),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(width: 9),
                         Flexible(
