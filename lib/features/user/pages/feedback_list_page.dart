@@ -20,10 +20,14 @@ class FeedbackListPage extends StatefulWidget {
 class _FeedbackListPageState extends State<FeedbackListPage> {
   static const int _initialPage = 0;
   static const int _pageSize = 20;
+  static const double _scrollToTopThreshold = 300;
 
   final FeedbackRepository _repo = locator<FeedbackRepository>();
+  final ScrollController _scrollController = ScrollController();
   final List<FeedbackItemDto> _items = [];
 
+  FeedbackStatus? _selectedStatus;
+  bool _showBackToTop = false;
   int _currentPage = _initialPage;
   int _total = 0;
   bool _hasMore = false;
@@ -34,7 +38,41 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _loadPage(reset: true);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final shouldShow = _scrollController.offset > _scrollToTopThreshold;
+    if (shouldShow != _showBackToTop) {
+      setState(() => _showBackToTop = shouldShow);
+    }
+  }
+
+  void _scrollToTop() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+  }
+
+  void _selectStatus(FeedbackStatus? status) {
+    if (_selectedStatus == status) return;
+    setState(() => _selectedStatus = status);
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  List<FeedbackItemDto> get _visibleItems {
+    if (_selectedStatus == null) return _items;
+    return _items.where((e) => e.feedbackStatus == _selectedStatus).toList();
   }
 
   Future<void> _loadPage({bool reset = false}) async {
@@ -107,6 +145,16 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
           onPressed: () => context.pop(),
         ),
       ),
+      floatingActionButton: _showBackToTop
+          ? FloatingActionButton.small(
+              heroTag: 'feedback_back_to_top',
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.primaryPurple,
+              elevation: 3,
+              onPressed: _scrollToTop,
+              child: const Icon(Icons.vertical_align_top_rounded, size: 20),
+            )
+          : null,
       body: SafeArea(child: ResponsiveFormContainer(maxWidth: 600, child: _buildBody())),
     );
   }
@@ -191,17 +239,114 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
       );
     }
 
-    return ListView.separated(
-      physics: const ClampingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-      itemCount: _items.length + 1,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        if (index == _items.length) {
-          return _buildFooter();
-        }
-        return _buildItemCard(_items[index]);
-      },
+    final visibleItems = _visibleItems;
+
+    return Column(
+      children: [
+        _buildFilterBar(),
+        Expanded(
+          child: RefreshIndicator(
+            color: AppTheme.primaryPurple,
+            onRefresh: () => _loadPage(reset: true),
+            child: visibleItems.isEmpty
+                ? _buildFilteredEmpty()
+                : ListView.separated(
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+                    itemCount: visibleItems.length + 1,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      if (index == visibleItems.length) {
+                        return _buildFooter();
+                      }
+                      return _buildItemCard(visibleItems[index]);
+                    },
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterBar() {
+    final options = <FeedbackStatus?>[null, ...FeedbackStatus.values];
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+        itemCount: options.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final status = options[index];
+          final isSelected = _selectedStatus == status;
+          final label = status == null ? '全部' : status.label;
+          final count = status == null ? _items.length : _items.where((e) => e.feedbackStatus == status).length;
+
+          return GestureDetector(
+            onTap: () => _selectStatus(status),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected ? AppTheme.primaryPurple : Colors.white,
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: isSelected ? AppTheme.primaryPurple : const Color(0xFFE5E5EC), width: 1),
+              ),
+              child: Text(
+                count > 0 ? '$label ($count)' : label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  color: isSelected ? Colors.white : const Color(0xFF666666),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFilteredEmpty() {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+      children: [
+        const SizedBox(height: 100),
+        Icon(Icons.filter_list_off_rounded, size: 48, color: Colors.grey.shade300),
+        const SizedBox(height: 12),
+        Center(
+          child: Text(
+            '当前暂无“${_selectedStatus?.label ?? ''}”状态的反馈',
+            style: const TextStyle(color: Color(0xFF888888), fontSize: 14),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: Wrap(
+            spacing: 10,
+            children: [
+              if (_hasMore)
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.primaryPurple,
+                    side: const BorderSide(color: AppTheme.primaryPurple),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  ),
+                  onPressed: _isLoadingMore ? null : () => _loadPage(),
+                  child: Text(_isLoadingMore ? '加载中...' : '继续加载更多'),
+                ),
+              TextButton(
+                onPressed: () => _selectStatus(null),
+                child: const Text('查看全部', style: TextStyle(color: AppTheme.primaryPurple)),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
