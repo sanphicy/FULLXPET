@@ -33,6 +33,11 @@
         <key>NSMicrophoneUsageDescription</key>
         <string>App需要您的同意，才能使用麦克风进行语音对讲或音视频通话。</string>
 
+		<key>UIBackgroundModes</key>
+		<array>
+    		<string>bluetooth-central</string>
+		</array>
+
         <!-- 网络通信安全 -->
         <key>NSAppTransportSecurity</key>
         <dict>

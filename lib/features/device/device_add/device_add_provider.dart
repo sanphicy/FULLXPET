@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
@@ -16,6 +17,8 @@ typedef ScanResultList = List<ScanResult>;
 
 class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   static const String kBleDisconnectedPrompt = "蓝牙断开，请返回列表重新配对";
+  static const String _kSecureWifiMapKey = 'secure_saved_wifi_passwords';
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
   final BluetoothManager _bleManager = locator<BluetoothManager>();
   final DeviceAddRepository _repository = DeviceAddRepository();
@@ -59,7 +62,47 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     await prefs.setBool('pref_auto_fetch_wifi', autoFetchWifi);
     await startSearchDevices();
   }
-  // ================================================
+
+  // ================= Wi-Fi 密码安全存储（Keystore / Keychain） =================
+  Future _loadSavedWifiMap() async {
+    try {
+      final raw = await _secureStorage.read(key: _kSecureWifiMapKey);
+      if (raw == null || raw.isEmpty) return {};
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  Future<String?> getSavedWifiPassword(String ssid) async {
+    final key = ssid.trim();
+    if (key.isEmpty) return null;
+    final map = await _loadSavedWifiMap();
+    return map[key];
+  }
+
+  Future<void> saveWifiPassword(String ssid, String password) async {
+    final key = ssid.trim();
+    if (key.isEmpty || password.isEmpty) return;
+    final map = await _loadSavedWifiMap();
+    map[key] = password;
+    await _secureStorage.write(key: _kSecureWifiMapKey, value: jsonEncode(map));
+  }
+
+  Future<void> removeSavedWifiPassword(String ssid) async {
+    final key = ssid.trim();
+    if (key.isEmpty) return;
+    final map = await _loadSavedWifiMap();
+    if (map.remove(key) != null) {
+      await _secureStorage.write(key: _kSecureWifiMapKey, value: jsonEncode(map));
+    }
+  }
+  // =========================================================================
+
+  bool _isDisposed = false;
+  int _provisionSessionEpoch = 0;
 
   bool _isScanning = false;
   List<DiscoveredDevice> _discoveredDevices = [];
@@ -67,6 +110,10 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   StreamSubscription<bool>? _scanStateSub;
   StreamSubscription<BluetoothConnectionState>? _connectionStateSub;
   final Set<String> _printedDeviceIds = {};
+
+  /// 单次连接复用的通知流，避免重复调用 subscribeToNotifications
+  Stream<BlePacket>? _activeNotifyStream;
+  String? _activeNotifyDeviceId;
 
   bool get isScanning => _isScanning;
   List<DiscoveredDevice> get discoveredDevices => _discoveredDevices;
@@ -82,6 +129,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   String? get boundProductId => _boundProductId;
   bool _isBleConnected = false;
   bool get isBleConnected => _isBleConnected;
+
+  bool _isReconnecting = false;
+  bool get isReconnecting => _isReconnecting;
 
   int _configStep = 0;
   bool _isFetchingWifi = false;
@@ -104,10 +154,12 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      if (_activeTargetDevice != null && _configStep == 0) {
+      // 用户切去后台看密码/开热点回来，若处于 Wi-Fi 输入阶段且蓝牙已断开，静默重连
+      if (_activeTargetDevice != null && _configStep == 0 && !_isFetchingWifi && !_isReconnecting) {
         final rawDevice = _activeTargetDevice!.device;
-        if (rawDevice != null && !rawDevice.isConnected && _isBleConnected) {
-          _handleUnexpectedBleDisconnect();
+        if (rawDevice != null && (!rawDevice.isConnected || !_isBleConnected)) {
+          _addLog("检测到回到前台且蓝牙已断开，开始静默重连...");
+          unawaited(reconnectSilently());
         }
       }
     }
@@ -117,14 +169,98 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _activeTargetDevice = device;
   }
 
+  Future<Stream<BlePacket>> _ensureNotifyStream(String deviceId) async {
+    if (_activeNotifyStream != null && _activeNotifyDeviceId == deviceId) {
+      return _activeNotifyStream!;
+    }
+    final stream = await _bleManager.subscribeToNotifications(deviceId: deviceId);
+    _activeNotifyStream = stream;
+    _activeNotifyDeviceId = deviceId;
+    return stream;
+  }
+
+  Future<void> _releaseNotifyStream({String? deviceId}) async {
+    final targetId = deviceId ?? _activeNotifyDeviceId;
+    _activeNotifyStream = null;
+    _activeNotifyDeviceId = null;
+    if (targetId != null && targetId.isNotEmpty) {
+      try {
+        await _bleManager.unsubscribeFromNotifications(deviceId: targetId);
+      } catch (_) {}
+    }
+  }
+
+  void _attachConnectionListener(BluetoothDevice rawDevice) {
+    _connectionStateSub?.cancel();
+    _connectionStateSub = rawDevice.connectionState.listen((state) {
+      if (state == BluetoothConnectionState.disconnected) {
+        if (_isBleConnected) {
+          _handleUnexpectedBleDisconnect();
+        }
+      } else if (state == BluetoothConnectionState.connected) {
+        _isBleConnected = true;
+      }
+    });
+  }
+
   void _handleUnexpectedBleDisconnect() {
     _isBleConnected = false;
+    _activeNotifyStream = null;
+    _activeNotifyDeviceId = null;
     if (_configStep == 0) {
+      // Wi-Fi 输入阶段断开（如切后台看密码）不直接弹红字赶回列表，等待切回前台或点击配网时自动重连
       _isFetchingWifi = false;
       _isReadyForWifi = true;
-      _addLog(kBleDisconnectedPrompt, isError: true);
-      setError(kBleDisconnectedPrompt);
+      _addLog("蓝牙连接已断开（待回到前台或下发前自动重连）");
       notifyListeners();
+    }
+  }
+
+  /// 静默重连蓝牙与通知通道（不重复扫描设备周围 Wi-Fi，保留表单内容）
+  Future<bool> reconnectSilently() async {
+    final targetDevice = _activeTargetDevice;
+    if (_isDisposed || targetDevice?.device == null || _configStep != 0) return false;
+    if (_isReconnecting) return false;
+
+    if (targetDevice!.device!.isConnected && _isBleConnected && _activeNotifyStream != null) {
+      return true;
+    }
+
+    final int epoch = _provisionSessionEpoch;
+    _isReconnecting = true;
+    clearError();
+    notifyListeners();
+
+    try {
+      await _releaseNotifyStream(deviceId: targetDevice.id);
+      final ok = await _bleManager
+          .connectToDevice(targetDevice.device!)
+          .timeout(const Duration(seconds: 8), onTimeout: () => false);
+      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+      if (!ok) {
+        _isBleConnected = false;
+        _addLog("蓝牙静默重连失败", isError: true);
+        return false;
+      }
+
+      _isBleConnected = true;
+      _attachConnectionListener(targetDevice.device!);
+      await targetDevice.device!.discoverServices();
+      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+
+      await _ensureNotifyStream(targetDevice.id);
+      _isReadyForWifi = true;
+      _addLog("蓝牙静默重连成功", isHighlight: true);
+      return true;
+    } catch (e) {
+      _isBleConnected = false;
+      _addLog("蓝牙静默重连异常: $e", isError: true);
+      return false;
+    } finally {
+      if (!_isDisposed && epoch == _provisionSessionEpoch) {
+        _isReconnecting = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -183,9 +319,13 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _isDisposed = true;
+    _provisionSessionEpoch++;
     WidgetsBinding.instance.removeObserver(this);
     _cancelSubscriptions();
     _connectionStateSub?.cancel();
+    _activeNotifyStream = null;
+    _activeNotifyDeviceId = null;
     _bleManager.stopScan();
     if (_configStep != 4) {
       _bleManager.disconnectActiveDevice();
@@ -195,13 +335,18 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
 
   void resetStateForRescan() {
+    _provisionSessionEpoch++;
     _connectionStateSub?.cancel();
     _connectionStateSub = null;
+    final String? prevNotifyId = _activeNotifyDeviceId;
+    _activeNotifyStream = null;
+    _activeNotifyDeviceId = null;
     _activeTargetDevice = null;
     _connectingDeviceId = null;
     _boundDeviceId = null;
     _boundProductId = null;
     _isBleConnected = false;
+    _isReconnecting = false;
     _configStep = 0;
     _progress = 0.0;
     _isFetchingWifi = false;
@@ -211,8 +356,11 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _provisionLogs.clear();
     clearError();
     Future.microtask(() async {
+      await _releaseNotifyStream(deviceId: prevNotifyId);
       await _bleManager.disconnectActiveDevice();
-      await startSearchDevices();
+      if (!_isDisposed) {
+        await startSearchDevices();
+      }
     });
   }
 
@@ -232,6 +380,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _cancelSubscriptions();
 
     _repository.fetchProductList().then((products) {
+      if (_isDisposed) return;
       if (products.isNotEmpty && _discoveredDevices.isNotEmpty) {
         _discoveredDevices = _discoveredDevices.map((d) {
           final matched = d.hasShortPid
@@ -372,7 +521,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   void _printScanResultDetails(ScanResult r, DiscoveredDevice parsedDevice) {
     final adv = r.advertisementData;
     debugPrint("╔══════════════════════════════════════════════════════════");
-    debugPrint("║ 【扫描列表设备广播详情】名称: ${parsedDevice.name} | 信号: ${r.rssi} dBm");
+    debugPrint("║ 【扫描列表设备广播详情】原始名: ${parsedDevice.name} -> 展示名: ${parsedDevice.displayName} | 信号: ${r.rssi} dBm");
     debugPrint("║ • 标记配网方式 : ${parsedDevice.provisionMode.name}");
     debugPrint("║ • 短产品ID     : ${parsedDevice.shortPid.isEmpty ? '无(走hooget名称映射)' : parsedDevice.shortPid}");
     debugPrint("║ • 完整产品PID  : ${parsedDevice.pid.isEmpty ? '暂未匹配' : parsedDevice.pid}");
@@ -413,7 +562,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> prepareAndFetchWifi(DiscoveredDevice targetDevice) async {
     await _stopSearchDevices();
+    await _releaseNotifyStream();
 
+    final int sessionEpoch = ++_provisionSessionEpoch;
     clearLogs();
     clearError();
     _configStep = 0;
@@ -423,6 +574,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _isFetchingWifi = true;
     _isReadyForWifi = false;
     _isBleConnected = false;
+    _isReconnecting = false;
     _deviceWifiList.clear();
     notifyListeners();
 
@@ -433,6 +585,8 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _addLog("设备开始连接");
 
     final connectSuccess = await _bleManager.connectToDevice(targetDevice.device!);
+    if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
+
     if (!connectSuccess) {
       _connectingDeviceId = null;
       _isFetchingWifi = false;
@@ -447,23 +601,15 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _isBleConnected = true;
     _progress = 0.15;
     _addLog("蓝牙底层连接成功", isHighlight: true);
-
-    _connectionStateSub?.cancel();
-    _connectionStateSub = targetDevice.device!.connectionState.listen((state) {
-      if (state == BluetoothConnectionState.disconnected) {
-        if (_isBleConnected) {
-          _handleUnexpectedBleDisconnect();
-        }
-      } else if (state == BluetoothConnectionState.connected) {
-        _isBleConnected = true;
-      }
-    });
+    _attachConnectionListener(targetDevice.device!);
 
     StreamSubscription<BlePacket>? notifySub;
     bool isSuccess = false;
 
     try {
       final List<BluetoothService> services = await targetDevice.device!.discoverServices();
+      if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
+
       for (final service in services) {
         final String sUuid = _shortUuid(service.uuid.toString());
         _addLog("寻找到服务$sUuid");
@@ -474,7 +620,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
       _addLog("获取服务成功");
 
-      final stream = await _bleManager.subscribeToNotifications(deviceId: _connectingDeviceId!);
+      final stream = await _ensureNotifyStream(_connectingDeviceId!);
       _progress = 0.25;
       _addLog("特征值订阅成功", isHighlight: true);
 
@@ -526,6 +672,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
       isSuccess = true;
     } catch (e) {
+      if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
       if (!_isBleConnected || (targetDevice.device != null && !targetDevice.device!.isConnected)) {
         _addLog(kBleDisconnectedPrompt, isError: true);
         setError(kBleDisconnectedPrompt);
@@ -535,18 +682,39 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
     } finally {
       notifySub?.cancel();
-      _isFetchingWifi = false;
-      _isReadyForWifi = true;
-      notifyListeners();
+      if (!_isDisposed && sessionEpoch == _provisionSessionEpoch) {
+        _isFetchingWifi = false;
+        _isReadyForWifi = true;
+        notifyListeners();
+      }
     }
 
     return isSuccess;
   }
 
-  Future<bool> startWifiProvisioning(String ssid, String password, DiscoveredDevice targetDevice) async {
+  Future<bool> startWifiProvisioning(
+    String ssid,
+    String password,
+    DiscoveredDevice targetDevice, {
+    bool rememberPassword = true,
+  }) async {
     if (ssid.isEmpty || password.isEmpty) {
       setError("Wi-Fi 或密码不能为空");
       return false;
+    }
+
+    // 下发前兜底重连：如果用户切后台看密码导致断开，先尝试无感重连一次
+    if (targetDevice.device != null && (!_isBleConnected || !targetDevice.device!.isConnected)) {
+      _addLog("下发前检测到蓝牙未连接，尝试兜底重连...");
+      final reconnected = await reconnectSilently();
+      if (!reconnected) {
+        _configStep = 0;
+        _isReadyForWifi = true;
+        _addLog(kBleDisconnectedPrompt, isError: true);
+        setError(kBleDisconnectedPrompt);
+        notifyListeners();
+        return false;
+      }
     }
 
     if (targetDevice.device == null || !_isBleConnected) {
@@ -558,6 +726,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       return false;
     }
 
+    final int sessionEpoch = ++_provisionSessionEpoch;
+    bool isSessionCancelled() => _isDisposed || sessionEpoch != _provisionSessionEpoch;
+
     clearError();
     _configStep = 1;
     _isReadyForWifi = false;
@@ -566,9 +737,11 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     if (_repository.cachedProducts.isEmpty) {
       await _repository.fetchProductList();
     }
+    if (isSessionCancelled()) return false;
 
     _addLog("拉取云端注册配置");
     final cloudRegisterUrl = await _repository.getDeviceMqttRui(mode: targetDevice.provisionMode);
+    if (isSessionCancelled()) return false;
     _addLog("下发请求地址:$cloudRegisterUrl");
 
     if (cloudRegisterUrl == null) {
@@ -600,7 +773,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     Timer? stage0DelayTimer;
 
     void triggerJunvineBind({required String mac, required String pid, required String deviceId}) {
-      if (isBindingStarted) return;
+      if (isBindingStarted || isSessionCancelled()) return;
       if (mac.isEmpty || pid.isEmpty) {
         _addLog("无法绑定：未获取到有效 MAC($mac) 或 产品ID($pid)", isError: true);
         if (!completer.isCompleted) {
@@ -615,30 +788,43 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _boundProductId = pid;
       notifyListeners();
 
-      final defaultNickname = targetDevice.name.isNotEmpty ? targetDevice.name : "FULLXPET";
-      _addLog("开始向云端轮询绑定设备 (MAC: $mac, PID: $pid)", isHighlight: true);
+      final defaultNickname = targetDevice.displayName.isNotEmpty
+          ? targetDevice.displayName
+          : DiscoveredDevice.kUnifiedBrandPrefix;
+      _addLog("开始向云端轮询绑定设备 (MAC: $mac, PID: $pid, 名称: $defaultNickname)", isHighlight: true);
 
-      _repository.bindDeviceToCloud(mac: mac, pid: pid, nickname: defaultNickname, mode: ProvisionMode.junvine).then((
-        isBindSuccess,
-      ) {
-        if (isBindSuccess) {
-          clearError();
-          _progress = 1.0;
-          _configStep = 3;
-          _addLog("设备云端注册绑定完成！", isHighlight: true);
-          if (!completer.isCompleted) completer.complete(true);
-        } else {
-          if (!completer.isCompleted) {
-            completer.completeError(Exception("绑定设备超时或失败，请重试"));
-          }
-        }
-      });
+      _repository
+          .bindDeviceToCloud(
+            mac: mac,
+            pid: pid,
+            nickname: defaultNickname,
+            mode: ProvisionMode.junvine,
+            isCancelled: isSessionCancelled,
+          )
+          .then((isBindSuccess) {
+            if (isSessionCancelled()) {
+              if (!completer.isCompleted) completer.complete(false);
+              return;
+            }
+            if (isBindSuccess) {
+              clearError();
+              _progress = 1.0;
+              _configStep = 3;
+              _addLog("设备云端注册绑定完成！", isHighlight: true);
+              if (!completer.isCompleted) completer.complete(true);
+            } else {
+              if (!completer.isCompleted) {
+                completer.completeError(Exception("绑定设备超时或失败，请重试"));
+              }
+            }
+          });
     }
 
     try {
-      final stream = await _bleManager.subscribeToNotifications(deviceId: targetDevice.id);
+      final stream = await _ensureNotifyStream(targetDevice.id);
 
       notifySub = stream.listen((value) async {
+        if (isSessionCancelled()) return;
         final completeBytes = codec.onReceiveChunk(value);
         if (completeBytes == null) return;
 
@@ -670,7 +856,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                 _configStep = 2;
                 notifyListeners();
               } else if (stage == 2 && code == 0) {
-                if (isBindingStarted) return;
+                if (isBindingStarted || isSessionCancelled()) return;
 
                 final String mac = payload['mac']?.toString().trim() ?? '';
                 final String callbackPid = payload['pid']?.toString().trim() ?? '';
@@ -694,11 +880,23 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                 _boundProductId = finalPid;
                 notifyListeners();
 
-                final defaultNickname = targetDevice.name.isNotEmpty ? targetDevice.name : "FULLXPET";
+                final defaultNickname = targetDevice.displayName.isNotEmpty
+                    ? targetDevice.displayName
+                    : DiscoveredDevice.kUnifiedBrandPrefix;
 
                 _repository
-                    .bindDeviceToCloud(mac: mac, pid: finalPid, nickname: defaultNickname, mode: ProvisionMode.hooget)
+                    .bindDeviceToCloud(
+                      mac: mac,
+                      pid: finalPid,
+                      nickname: defaultNickname,
+                      mode: ProvisionMode.hooget,
+                      isCancelled: isSessionCancelled,
+                    )
                     .then((isBindSuccess) {
+                      if (isSessionCancelled()) {
+                        if (!completer.isCompleted) completer.complete(false);
+                        return;
+                      }
                       if (isBindSuccess) {
                         clearError();
                         _progress = 1.0;
@@ -782,6 +980,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
       return await completer.future.timeout(const Duration(seconds: 60));
     } catch (e) {
+      if (isSessionCancelled()) return false;
       _configStep = 0;
       _isReadyForWifi = true;
       final String friendlyError = _formatBleError(e);
@@ -791,11 +990,14 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     } finally {
       stage0DelayTimer?.cancel();
       notifySub?.cancel();
-      try {
-        await _bleManager.unsubscribeFromNotifications(deviceId: targetDevice.id);
-      } catch (_) {}
 
-      if (!hasError && _configStep == 3) {
+      if (!isSessionCancelled() && !hasError && _configStep == 3) {
+        await _releaseNotifyStream(deviceId: targetDevice.id);
+        if (rememberPassword) {
+          await saveWifiPassword(ssid, password);
+        } else {
+          await removeSavedWifiPassword(ssid);
+        }
         _configStep = 4;
         notifyListeners();
       }

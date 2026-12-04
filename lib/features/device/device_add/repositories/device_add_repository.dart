@@ -130,29 +130,34 @@ class DeviceAddRepository {
     return candidates.toList();
   }
 
-  /// 6. 向云端轮询绑定设备
+  /// 6. 向云端轮询绑定设备（支持页面退出/重置时立即取消轮询）
   Future<bool> bindDeviceToCloud({
     required String mac,
     required String pid,
     required String nickname,
     required ProvisionMode mode,
+    bool Function()? isCancelled,
   }) async {
+    bool cancelled() => isCancelled?.call() ?? false;
+
     final String cleanMac = mac.trim();
     final String cleanPid = pid.trim();
-    if (cleanMac.isEmpty || cleanPid.isEmpty) {
-      debugPrint("【绑定拦截】MAC($cleanMac) 或 PID($cleanPid) 为空，无法向云端发起绑定");
+    if (cleanMac.isEmpty || cleanPid.isEmpty || cancelled()) {
+      debugPrint("【绑定拦截】MAC($cleanMac) 或 PID($cleanPid) 为空或已取消，无法向云端发起绑定");
       return false;
     }
 
     try {
       if (_cachedHomeId == null || _cachedHomeId!.isEmpty) {
         final homeListRes = await _dio.get(ApiEndpoints.homeList);
+        if (cancelled()) return false;
         final listData = homeListRes.data;
         final items = (listData is Map) ? listData['items'] as List? : null;
         if (items == null || items.isEmpty) return false;
 
         _cachedHomeId = items[0]['id']?.toString() ?? '';
         final homeInfo = await _dio.get(ApiEndpoints.homeInfo(_cachedHomeId!));
+        if (cancelled()) return false;
 
         final infoData = homeInfo.data;
         if (infoData is Map && infoData['rooms'] is List) {
@@ -165,9 +170,9 @@ class DeviceAddRepository {
 
       final String homeId = _cachedHomeId ?? '';
       final String roomId = _cachedRoomId ?? '';
-      if (homeId.isEmpty) return false;
+      if (homeId.isEmpty || cancelled()) return false;
 
-      final String effectiveNickname = nickname.isNotEmpty ? nickname : "FULLXPET";
+      final String effectiveNickname = nickname.isNotEmpty ? nickname : DiscoveredDevice.kUnifiedBrandPrefix;
 
       if (mode == ProvisionMode.hooget) {
         final JsonMap bindPayload = {
@@ -181,10 +186,12 @@ class DeviceAddRepository {
 
         final DateTime endTime = DateTime.now().add(const Duration(minutes: 1));
         while (DateTime.now().isBefore(endTime)) {
+          if (cancelled()) return false;
           try {
             await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
-            return true;
+            return !cancelled();
           } catch (_) {}
+          if (cancelled()) return false;
           await Future.delayed(const Duration(seconds: 3));
         }
         return false;
@@ -195,6 +202,7 @@ class DeviceAddRepository {
       int attempt = 0;
 
       while (DateTime.now().isBefore(endTime)) {
+        if (cancelled()) return false;
         final String currentMac = (attempt < 2 || macCandidates.isEmpty)
             ? cleanMac
             : macCandidates[attempt % macCandidates.length];
@@ -211,10 +219,11 @@ class DeviceAddRepository {
 
           await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
           debugPrint("【绑定成功】生效 hardwareId: $currentMac, productId:$cleanPid");
-          return true;
+          return !cancelled();
         } catch (_) {}
 
         attempt++;
+        if (cancelled()) return false;
         await Future.delayed(const Duration(seconds: 2));
       }
       return false;

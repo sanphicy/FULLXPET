@@ -49,8 +49,10 @@ class HoogetProductCatalog {
 
 /// 蓝牙设备模型
 class DiscoveredDevice {
+  static const String kUnifiedBrandPrefix = 'FULLXPet';
+
   final String id;
-  final String name;
+  final String name; // 原始蓝牙广播名（保留用于关键字过滤与 Hooget 映射）
   final int rssi;
   final BluetoothDevice? device;
   final String mac; // 广播解析出的 MAC 地址
@@ -74,6 +76,24 @@ class DiscoveredDevice {
   });
 
   bool get hasShortPid => shortPid.isNotEmpty;
+
+  /// 统一对外展示及默认绑定的设备名称：
+  /// 1. 广播名含 '-'：将第一个 '-' 前的品牌前缀统一替换为 FULLXPet，保留后续版本与 MAC 后四位
+  /// 2. 广播名不含 '-'：统一替换为 FULLXPet（若解析出 MAC，则拼为 FULLXPet-后四位）
+  static String formatDisplayName(String rawName, {String mac = ''}) {
+    final trimmed = rawName.trim();
+    final int dashIndex = trimmed.indexOf('-');
+    if (dashIndex > 0 && dashIndex < trimmed.length - 1) {
+      return '$kUnifiedBrandPrefix-${trimmed.substring(dashIndex + 1)}';
+    }
+    final cleanMac = mac.replaceAll(':', '').trim().toUpperCase();
+    if (cleanMac.length >= 4) {
+      return '$kUnifiedBrandPrefix-${cleanMac.substring(cleanMac.length - 4)}';
+    }
+    return kUnifiedBrandPrefix;
+  }
+
+  String get displayName => formatDisplayName(name, mac: mac);
 
   /// 当产品列表 API 返回后，回填完整 PID 与网络图片地址
   DiscoveredDevice applyProductInfo(ProductDto? product) {
