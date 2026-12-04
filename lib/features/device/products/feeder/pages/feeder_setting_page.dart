@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/routes/app_router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
@@ -90,6 +92,35 @@ class _FeederSettingView extends StatelessWidget {
       wifiSsid: vm.wifiSsid,
       onWifiTap: () => FeederWifiSheet.show(context, vm),
       customSections: [
+        const DeviceSettingSectionTitle(title: '画面设置'),
+        DeviceSettingCardGroup(
+          children: [
+            DeviceSettingTile(
+              icon: Icons.flip_camera_android_rounded,
+              iconColor: primaryPurple,
+              title: '画面翻转',
+              showDivider: true,
+              trailingWidget: Switch(
+                value: vm.isVideoFlipped,
+                activeThumbColor: primaryPurple,
+                onChanged: (_) => vm.toggleVideoFlip(),
+              ),
+              onTap: () => vm.toggleVideoFlip(),
+            ),
+            DeviceSettingTile(
+              icon: Icons.access_time_rounded,
+              iconColor: const Color(0xFF3B9EBA),
+              title: '时间水印',
+              showDivider: false,
+              trailingWidget: Switch(
+                value: vm.isTimeWatermarkEnabled,
+                activeThumbColor: primaryPurple,
+                onChanged: (_) => vm.toggleTimeWatermark(),
+              ),
+              onTap: () => vm.toggleTimeWatermark(),
+            ),
+          ],
+        ),
         DeviceSettingSectionTitle(title: s.modeAndParams),
         DeviceSettingCardGroup(
           children: [
@@ -117,6 +148,13 @@ class _FeederSettingView extends StatelessWidget {
                   : '未设置',
               showDivider: false,
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
+            ),
+            DeviceSettingTile(
+              icon: Icons.record_voice_over_outlined,
+              iconColor: primaryPurple,
+              title: '呼唤录音',
+              showDivider: false,
+              onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
             ),
           ],
         ),

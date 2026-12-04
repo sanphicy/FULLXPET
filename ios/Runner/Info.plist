@@ -25,6 +25,13 @@
         <string>App需要访问您的相册，以便您上传和更换个人用户头像。</string>
         <key>NSCameraUsageDescription</key>
         <string>App需要使用相机拍摄照片，以便您设置个人用户头像。</string>
+        <!-- 保存图片到相册的权限 -->
+        <key>NSPhotoLibraryAddUsageDescription</key>
+        <string>App需要您的同意，才能将监控截图保存到您的相册中。</string>
+
+		<!-- 麦克风权限 (用于音视频通话、语音对讲等功能) -->
+        <key>NSMicrophoneUsageDescription</key>
+        <string>App需要您的同意，才能使用麦克风进行语音对讲或音视频通话。</string>
 
         <!-- 网络通信安全 -->
         <key>NSAppTransportSecurity</key>

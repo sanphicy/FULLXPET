@@ -15,6 +15,8 @@ enum FeederThingModel {
   deviceVersion('14', '设备当前版本', 'string'),
   timerModeSchedule('15', '定时模式-定时设置', 'raw'),
   timeZone('16', '设备时区', 'string'),
+  basicOsd('103', '时间水印', 'bool'),
+  basicFlip('106', '画面翻转', 'bool'),
   excretionTimesDay('207', '每日进食次数', 'ro'),
   excretionTimeDay('208', '每日进食时长', 'ro'),
   aiResultInform('228', 'AI结果通知', 'ro');

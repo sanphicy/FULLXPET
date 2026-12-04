@@ -1,0 +1,396 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import '../viewmodels/feeder_audio_viewmodel.dart';
+
+class FeederAudioRecordSheet extends StatefulWidget {
+  final FeederAudioViewModel vm;
+
+  const FeederAudioRecordSheet({super.key, required this.vm});
+
+  static Future<void> show(BuildContext context, FeederAudioViewModel vm) {
+    return showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => FeederAudioRecordSheet(vm: vm),
+    );
+  }
+
+  @override
+  State<FeederAudioRecordSheet> createState() => _FeederAudioRecordSheetState();
+}
+
+class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
+  static const Color _primary = Color(0xFF917CEE);
+  static const Color _textMain = Color(0xFF333333);
+  static const Color _textSub = Color(0xFF666666);
+  static const int _minDurationMs = 1000;
+  static const int _maxDurationMs = 30000;
+
+  final AudioRecorder _recorder = AudioRecorder();
+  final AudioPlayer _previewPlayer = AudioPlayer();
+  final TextEditingController _nameController = TextEditingController();
+
+  bool _isRecording = false;
+  bool _isPreviewPlaying = false;
+  bool _isSubmitting = false;
+
+  String? _recordedFilePath;
+  int _elapsedMs = 0;
+  DateTime? _recordStartAt;
+  Timer? _tickTimer;
+  StreamSubscription? _previewCompleteSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final nextIndex = widget.vm.items.length + 1;
+    _nameController.text = '呼唤录音$nextIndex';
+    _previewCompleteSub = _previewPlayer.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _isPreviewPlaying = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    _previewCompleteSub?.cancel();
+    _previewPlayer.dispose();
+    _recorder.dispose();
+    _nameController.dispose();
+    _cleanupTempFile();
+    super.dispose();
+  }
+
+  Future<void> _cleanupTempFile() async {
+    final path = _recordedFilePath;
+    if (path == null) return;
+    try {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+  }
+
+  Future<void> _startRecording() async {
+    final hasPerm = await _recorder.hasPermission();
+    if (!hasPerm) {
+      if (mounted) {
+        context.showAppToast(message: '请先授予麦克风权限', type: AppToastType.info);
+      }
+      return;
+    }
+
+    await _stopPreview();
+    await _cleanupTempFile();
+
+    final tempDir = await getTemporaryDirectory();
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final path = '${tempDir.path}/feeder_voice_$ts.m4a';
+
+    await _recorder.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000, sampleRate: 44100, numChannels: 1),
+      path: path,
+    );
+
+    _recordStartAt = DateTime.now();
+    setState(() {
+      _isRecording = true;
+      _recordedFilePath = null;
+      _elapsedMs = 0;
+    });
+
+    _tickTimer?.cancel();
+    _tickTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (!mounted || !_isRecording || _recordStartAt == null) return;
+      final ms = DateTime.now().difference(_recordStartAt!).inMilliseconds;
+      if (ms >= _maxDurationMs) {
+        _elapsedMs = _maxDurationMs;
+        unawaited(_stopRecording(autoReachedLimit: true));
+      } else {
+        setState(() => _elapsedMs = ms);
+      }
+    });
+  }
+
+  Future<void> _stopRecording({bool autoReachedLimit = false}) async {
+    if (!_isRecording) return;
+    _tickTimer?.cancel();
+
+    final finalPath = await _recorder.stop();
+    final rawMs = _recordStartAt != null ? DateTime.now().difference(_recordStartAt!).inMilliseconds : _elapsedMs;
+    final clampedMs = rawMs.clamp(0, _maxDurationMs);
+
+    if (!mounted) return;
+
+    if (clampedMs < _minDurationMs || finalPath == null || finalPath.isEmpty) {
+      setState(() {
+        _isRecording = false;
+        _elapsedMs = 0;
+        _recordedFilePath = null;
+      });
+      if (finalPath != null) {
+        try {
+          final f = File(finalPath);
+          if (await f.exists()) await f.delete();
+        } catch (_) {}
+      }
+      if (mounted) {
+        context.showAppToast(message: '录音时长不能少于 1 秒', type: AppToastType.info);
+      }
+      return;
+    }
+
+    setState(() {
+      _isRecording = false;
+      _elapsedMs = clampedMs;
+      _recordedFilePath = finalPath;
+    });
+
+    if (autoReachedLimit) {
+      context.showAppToast(message: '已达到最长 30 秒，自动停止录音', type: AppToastType.info);
+    }
+  }
+
+  Future<void> _togglePreview() async {
+    final path = _recordedFilePath;
+    if (path == null) return;
+    if (_isPreviewPlaying) {
+      await _stopPreview();
+      return;
+    }
+    try {
+      await _previewPlayer.play(DeviceFileSource(path));
+      if (mounted) setState(() => _isPreviewPlaying = true);
+    } catch (_) {
+      if (mounted) {
+        context.showAppToast(message: '本地试听失败', type: AppToastType.error);
+      }
+    }
+  }
+
+  Future<void> _stopPreview() async {
+    try {
+      await _previewPlayer.stop();
+    } catch (_) {}
+    if (mounted && _isPreviewPlaying) {
+      setState(() => _isPreviewPlaying = false);
+    }
+  }
+
+  Future<void> _submit() async {
+    final path = _recordedFilePath;
+    final name = _nameController.text.trim();
+    if (path == null || _elapsedMs < _minDurationMs) {
+      context.showAppToast(message: '请先录制 1-30 秒的语音', type: AppToastType.info);
+      return;
+    }
+    if (name.isEmpty) {
+      context.showAppToast(message: '请输入录音名称', type: AppToastType.info);
+      return;
+    }
+
+    await _stopPreview();
+    setState(() => _isSubmitting = true);
+
+    final ok = await widget.vm.uploadAndCreateAudio(
+      filePath: path,
+      durationMs: _elapsedMs.clamp(_minDurationMs, _maxDurationMs),
+      name: name,
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (ok) {
+      context.showAppToast(message: '已上传，正在同步至设备', type: AppToastType.success);
+      Navigator.pop(context);
+    }
+  }
+
+  String _formatMs(int ms) {
+    final sec = (ms / 1000).floor().clamp(0, 30);
+    return '00:${sec.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bool hasRecorded = _recordedFilePath != null && !_isRecording;
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  '录制呼唤语音',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                  onPressed: _isSubmitting ? null : () => Navigator.pop(context),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // 计时显示
+            Text(
+              '${_formatMs(_elapsedMs)} / 00:30',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: _isRecording ? _primary : _textMain,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _isRecording ? '正在录音，点击下方按钮结束' : (hasRecorded ? '录制完成，可试听或重新录制' : '支持 1-30 秒语音，点击麦克风开始'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: _textSub),
+            ),
+            const SizedBox(height: 20),
+
+            // 录音 / 试听主操作区
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (hasRecorded) ...[
+                  _buildCircleAction(
+                    icon: _isPreviewPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                    label: _isPreviewPlaying ? '停止' : '试听',
+                    bgColor: const Color(0xFFF3F0FF),
+                    iconColor: _primary,
+                    onTap: _isSubmitting ? null : _togglePreview,
+                  ),
+                  const SizedBox(width: 28),
+                ],
+                GestureDetector(
+                  onTap: _isSubmitting ? null : (_isRecording ? _stopRecording : _startRecording),
+                  child: Column(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          color: _isRecording ? const Color(0xFFFF5A5F) : _primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (_isRecording ? const Color(0xFFFF5A5F) : _primary).withValues(alpha: 0.3),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          _isRecording ? Icons.stop_rounded : Icons.mic_rounded,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _isRecording ? '结束录音' : (hasRecorded ? '重新录制' : '开始录音'),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            if (hasRecorded) ...[
+              const SizedBox(height: 20),
+              TextField(
+                controller: _nameController,
+                enabled: !_isSubmitting,
+                maxLength: 20,
+                decoration: InputDecoration(
+                  labelText: '录音名称',
+                  counterText: '',
+                  filled: true,
+                  fillColor: const Color(0xFFF7F7FA),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: _isSubmitting ? null : _submit,
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('上传并同步到设备', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCircleAction({
+    required IconData icon,
+    required String label,
+    required Color bgColor,
+    required Color iconColor,
+    required VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
+          ),
+        ],
+      ),
+    );
+  }
+}

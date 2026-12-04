@@ -1,6 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
 
 class AgoraVideoWidget extends StatefulWidget {
@@ -24,6 +28,10 @@ class AgoraVideoWidget extends StatefulWidget {
 }
 
 class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
+  static const Color _primary = Color(0xFF917CEE);
+  static const Color _textMain = Color(0xFF333333);
+  static const Color _divider = Color(0xFFF0EFF5);
+
   RtcEngine? _engine;
   int? _remoteUid;
   String _currentChannel = '';
@@ -34,6 +42,12 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   bool _isDisposed = false;
   bool _isInitializing = false;
   String _engineError = '';
+
+  // 端侧快捷操作状态
+  bool _isMuted = false;
+  bool _isTakingSnapshot = false;
+  bool _showShutterFlash = false;
+  Timer? _snapshotTimeoutTimer;
 
   @override
   void initState() {
@@ -95,6 +109,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     _isInitializing = false;
     _engineError = '';
     _remoteUid = null;
+    _isTakingSnapshot = false;
+    _snapshotTimeoutTimer?.cancel();
     unawaited(_enqueue(_releaseEngineInternal));
   }
 
@@ -148,6 +164,10 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
               setState(() => _remoteUid = null);
             }
           },
+          onSnapshotTaken: (RtcConnection connection, int uid, String filePath, int width, int height, int errCode) {
+            if (connection.channelId != targetChannel) return;
+            unawaited(_handleSnapshotTaken(filePath, errCode));
+          },
           onError: (ErrorCodeType err, String msg) {
             debugPrint('===== 声网回调异常: $err, $msg =====');
           },
@@ -173,6 +193,10 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
         ),
       );
       hasJoined = true;
+
+      if (_isMuted) {
+        await createdEngine.muteAllRemoteAudioStreams(true);
+      }
 
       if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline) {
         await _disposeTempEngine(createdEngine, joined: true);
@@ -225,16 +249,126 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     }
   }
 
+  Future<void> _toggleMute() async {
+    final engine = _engine;
+    if (engine == null) return;
+    final nextMuted = !_isMuted;
+    try {
+      await engine.muteAllRemoteAudioStreams(nextMuted);
+      if (mounted) {
+        setState(() => _isMuted = nextMuted);
+      }
+    } catch (e) {
+      debugPrint('===== 切换静音失败: $e =====');
+    }
+  }
+
+  Future<void> _takeSnapshot() async {
+    final engine = _engine;
+    final remoteUid = _remoteUid;
+    if (engine == null || remoteUid == null || _isTakingSnapshot) return;
+
+    try {
+      final hasAccess = await Gal.hasAccess(toAlbum: false);
+      if (!hasAccess) {
+        final granted = await Gal.requestAccess(toAlbum: false);
+        if (!granted) {
+          if (mounted) {
+            context.showAppToast(message: '请先授予相册权限以保存截图', type: AppToastType.info);
+          }
+          return;
+        }
+      }
+
+      final tempDir = await getTemporaryDirectory();
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final filePath = '${tempDir.path}/feeder_snap_$ts.jpg';
+
+      if (mounted) {
+        setState(() {
+          _isTakingSnapshot = true;
+          _showShutterFlash = true;
+        });
+      }
+      Future.delayed(const Duration(milliseconds: 140), () {
+        if (mounted) setState(() => _showShutterFlash = false);
+      });
+
+      _snapshotTimeoutTimer?.cancel();
+      _snapshotTimeoutTimer = Timer(const Duration(seconds: 5), () {
+        if (!_isDisposed && mounted && _isTakingSnapshot) {
+          setState(() => _isTakingSnapshot = false);
+          context.showAppToast(message: '截图超时，请重试', type: AppToastType.error);
+        }
+      });
+
+      await engine.takeSnapshot(uid: remoteUid, filePath: filePath);
+    } catch (e) {
+      _snapshotTimeoutTimer?.cancel();
+      if (mounted) {
+        setState(() => _isTakingSnapshot = false);
+        context.showAppToast(message: '截图失败，请稍后重试', type: AppToastType.error);
+      }
+    }
+  }
+
+  Future<void> _handleSnapshotTaken(String filePath, int errCode) async {
+    _snapshotTimeoutTimer?.cancel();
+    if (_isDisposed) return;
+
+    if (errCode != 0 || filePath.isEmpty) {
+      if (mounted) {
+        setState(() => _isTakingSnapshot = false);
+        context.showAppToast(message: '截图失败 ($errCode)', type: AppToastType.error);
+      }
+      return;
+    }
+
+    try {
+      await Gal.putImage(filePath);
+      if (mounted) {
+        context.showAppToast(message: '截图已保存到系统相册', type: AppToastType.success);
+      }
+    } catch (e) {
+      if (mounted) {
+        context.showAppToast(message: '保存相册失败，请检查权限', type: AppToastType.error);
+      }
+    } finally {
+      try {
+        final file = File(filePath);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+      if (mounted) {
+        setState(() => _isTakingSnapshot = false);
+      }
+    }
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
     _initSeq++;
+    _snapshotTimeoutTimer?.cancel();
     unawaited(_enqueue(_releaseEngineInternal));
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool isStreamReady = widget.isOnline && _engine != null && _remoteUid != null;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AspectRatio(aspectRatio: 16 / 10, child: _buildVideoSurface()),
+        _buildActionBar(isStreamReady),
+      ],
+    );
+  }
+
+  Widget _buildVideoSurface() {
     // 1. 设备离线：不拉流，显示深灰静默离线态
     if (!widget.isOnline) {
       return Container(
@@ -261,7 +395,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     if (widget.isLoading || _isInitializing) {
       return Container(
         color: Colors.black,
-        child: const Center(child: CircularProgressIndicator(color: Color(0xFF917CEE))),
+        child: const Center(child: CircularProgressIndicator(color: _primary)),
       );
     }
 
@@ -279,20 +413,97 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       );
     }
 
-    // 4. 正常播放 / 等待设备端推流
+    // 4. 正常播放 / 等待设备端推流（画面完全无遮挡）
     return Container(
       color: Colors.black,
-      child: _remoteUid != null
-          ? AgoraVideoView(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_remoteUid != null)
+            AgoraVideoView(
               controller: VideoViewController.remote(
                 rtcEngine: _engine!,
                 canvas: VideoCanvas(uid: _remoteUid),
                 connection: RtcConnection(channelId: _currentChannel),
               ),
             )
-          : const Center(
+          else
+            const Center(
               child: Text('等待设备端推流...', style: TextStyle(color: Colors.white70, fontSize: 13)),
             ),
+
+          // 快门闪光反馈层
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _showShutterFlash ? 0.55 : 0.0,
+              duration: const Duration(milliseconds: 120),
+              child: Container(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 视频下方一体式纯白快捷条（静音 / 截图）
+  Widget _buildActionBar(bool enabled) {
+    return Container(
+      color: Colors.white,
+      height: 50,
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildActionItem(
+              icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+              label: _isMuted ? '已静音' : '声音',
+              enabled: enabled,
+              active: _isMuted,
+              onTap: _toggleMute,
+            ),
+          ),
+          Container(width: 1, height: 20, color: _divider),
+          Expanded(
+            child: _buildActionItem(
+              icon: Icons.camera_alt_outlined,
+              label: '截图',
+              enabled: enabled && !_isTakingSnapshot,
+              loading: _isTakingSnapshot,
+              onTap: _takeSnapshot,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionItem({
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+    bool active = false,
+    bool loading = false,
+  }) {
+    final Color color = !enabled ? const Color(0xFFC4C4CE) : (active ? _primary : _textMain);
+
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (loading)
+              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 1.8, color: _primary))
+            else
+              Icon(icon, size: 18, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w600, color: color),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

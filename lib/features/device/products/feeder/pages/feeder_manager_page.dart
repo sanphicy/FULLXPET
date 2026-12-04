@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/widgets/device_detail_app_bar.dart';
 import 'package:fullxpet/routes/app_router.dart';
+import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 import '../widgets/agora_video_widget.dart';
 import '../widgets/feeder_control_board.dart';
@@ -45,21 +47,22 @@ class _FeederManagerView extends StatelessWidget {
         },
       ),
       body: SafeArea(
-        child: ResponsiveFormContainer(
-          maxWidth: 600,
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        top: false,
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: ResponsiveFormContainer(
+            maxWidth: 600,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildMediaViewport(vm),
                 const SizedBox(height: 14),
-                _buildDoorStatusCard(vm),
+                _buildPushRodCard(context, vm),
                 const SizedBox(height: 14),
                 const FeederControlBoard(),
                 const SizedBox(height: 14),
-                _buildQuickToolsCard(context, vm),
+                _buildChildLockCard(vm),
                 const SizedBox(height: 20),
               ],
             ),
@@ -70,97 +73,110 @@ class _FeederManagerView extends StatelessWidget {
   }
 
   Widget _buildMediaViewport(FeederViewModel vm) {
-    return AspectRatio(
-      aspectRatio: 16 / 10,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF18181E),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8)),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: AgoraVideoWidget(
-            isOnline: vm.isOnline,
-            liveInfo: vm.liveInfo,
-            isLoading: vm.isLiveLoading,
-            errorMsg: vm.liveErrorMsg,
-            onRetry: () => vm.fetchLiveStreamInfo(),
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AgoraVideoWidget(
+          isOnline: vm.isOnline,
+          liveInfo: vm.liveInfo,
+          isLoading: vm.isLiveLoading,
+          errorMsg: vm.liveErrorMsg,
+          onRetry: () => vm.fetchLiveStreamInfo(),
         ),
       ),
     );
   }
 
-  Widget _buildDoorStatusCard(FeederViewModel vm) {
-    final isDispensed = vm.isDoorDispensed;
+  Widget _buildPushRodCard(BuildContext context, FeederViewModel vm) {
+    final bool isDispensed = vm.isDoorDispensed;
+    final bool canManualControl = vm.currentMode == FeederMode.open;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: _cardBg,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 12, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 14, offset: const Offset(0, 4)),
+        ],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.door_sliding_outlined, color: _primary, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    '推杆限位状态',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _textMain),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isDispensed ? '推杆已推出，仓口敞开' : '推杆已收回，仓口闭合',
-                    style: const TextStyle(fontSize: 11, color: _textSub),
-                  ),
-                ],
-              ),
-            ],
-          ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: isDispensed ? const Color(0xFFE8F5E9) : const Color(0xFFF0F0F5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              isDispensed ? '已推出 (开)' : '已收回 (关)',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: isDispensed ? _online : const Color(0xFF777777),
-              ),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: _primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.door_sliding_outlined, color: _primary, size: 21),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '推拉杆',
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isDispensed ? _online : const Color(0xFFB4B4BF),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isDispensed ? '已推出' : '已收回',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDispensed ? _online : _textSub,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
+          if (canManualControl)
+            Switch(value: isDispensed, activeThumbColor: _primary, onChanged: (_) => vm.toggleFeedSwitch())
+          else
+            GestureDetector(
+              onTap: () {
+                context.showAppToast(message: '仅敞开模式下支持手动推拉', type: AppToastType.info);
+              },
+              child: Opacity(
+                opacity: 0.42,
+                child: AbsorbPointer(
+                  child: Switch(value: isDispensed, activeThumbColor: _primary, onChanged: (_) {}),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildQuickToolsCard(BuildContext context, FeederViewModel vm) {
+  Widget _buildChildLockCard(FeederViewModel vm) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: _cardBg,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 14, offset: const Offset(0, 4)),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -168,9 +184,13 @@ class _FeederManagerView extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: _primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: Icon(vm.isChildLock ? Icons.lock_rounded : Icons.lock_open_rounded, color: _primary, size: 18),
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: _primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(vm.isChildLock ? Icons.lock_rounded : Icons.lock_open_rounded, color: _primary, size: 19),
               ),
               const SizedBox(width: 12),
               const Column(
@@ -178,10 +198,10 @@ class _FeederManagerView extends StatelessWidget {
                 children: [
                   Text(
                     '童锁保护',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _textMain),
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
                   ),
                   SizedBox(height: 2),
-                  Text('开启后物理按键锁定，防止误触', style: TextStyle(fontSize: 11, color: _textSub)),
+                  Text('开启后物理按键锁定，防止误触', style: TextStyle(fontSize: 11.5, color: _textSub)),
                 ],
               ),
             ],

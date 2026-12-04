@@ -80,8 +80,20 @@ dependencies:
 
   # iOS 风格图标库
   cupertino_icons: ^1.0.8
+
+  #声网
   agora_rtc_engine: ^6.6.4
+
+  #存储路径查找与保存
+  path_provider: ^2.1.5
+  gal: ^2.3.2
+
+  #uuid
   uuid: ^4.6.0
+
+  # 呼唤录音（原生录制 .m4a）与音频试听
+  record: ^6.0.0
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:

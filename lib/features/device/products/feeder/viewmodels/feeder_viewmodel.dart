@@ -193,6 +193,18 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     return val == true || val?.toString() == 'true';
   }
 
+  /// 时间水印开关 (DP 103)
+  bool get isTimeWatermarkEnabled {
+    final val = _getDpid(FeederThingModel.basicOsd);
+    return val == true || val?.toString() == 'true';
+  }
+
+  /// 画面翻转开关 (DP 106)
+  bool get isVideoFlipped {
+    final val = _getDpid(FeederThingModel.basicFlip);
+    return val == true || val?.toString() == 'true';
+  }
+
   int get deviceStatus {
     final val = _getDpid(FeederThingModel.deviceStatus);
     return int.tryParse(val?.toString() ?? '') ?? 0;
@@ -439,6 +451,34 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         {'dpid': FeederThingModel.childLockSwitch.dpid, 'type': 1, 'value': targetState},
       ],
       errorMsg: '设置童锁失败',
+    );
+  }
+
+  /// 切换时间水印 (DP 103)
+  Future<bool> toggleTimeWatermark() async {
+    if (_deviceId.isEmpty) return false;
+    final targetState = !isTimeWatermarkEnabled;
+
+    return await _executeOptimistic(
+      optimisticChanges: {FeederThingModel.basicOsd.dpid: targetState},
+      commandPayload: [
+        {'dpid': FeederThingModel.basicOsd.dpid, 'type': 1, 'value': targetState},
+      ],
+      errorMsg: '设置时间水印失败',
+    );
+  }
+
+  /// 切换画面翻转 (DP 106)
+  Future<bool> toggleVideoFlip() async {
+    if (_deviceId.isEmpty) return false;
+    final targetState = !isVideoFlipped;
+
+    return await _executeOptimistic(
+      optimisticChanges: {FeederThingModel.basicFlip.dpid: targetState},
+      commandPayload: [
+        {'dpid': FeederThingModel.basicFlip.dpid, 'type': 1, 'value': targetState},
+      ],
+      errorMsg: '设置画面翻转失败',
     );
   }
 

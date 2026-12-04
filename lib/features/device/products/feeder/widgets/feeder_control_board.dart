@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
@@ -8,22 +7,105 @@ class FeederControlBoard extends StatelessWidget {
   const FeederControlBoard({super.key});
 
   static const Color _primary = Color(0xFF917CEE);
-  static const Color _bg = Color(0xFFF9F9FC);
+  static const Color _primaryLight = Color(0xFFF3F0FF);
+  static const Color _pillGray = Color(0xFFF0EFF5);
   static const Color _cardBg = Colors.white;
   static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF888888);
+  static const Color _textSub = Color(0xFF666666);
+  static const Color _textMuted = Color(0xFF8E8E9A);
 
-  Future<void> _handleSwitchMode(BuildContext context, FeederViewModel vm, FeederMode mode) async {
-    vm.switchMode(mode);
+  void _showModeHelpDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  '工作模式说明',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                ),
+                const SizedBox(height: 16),
+                Flexible(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHelpItem('敞开模式', '仅该模式下支持在控制页手动切换推拉杆的推出与收回。'),
+                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
+                        _buildHelpItem('红外模式', '红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'),
+                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
+                        _buildHelpItem('猫脸识别', '摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'),
+                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
+                        _buildHelpItem('定时模式（设置页配置）', '需在敞开模式下执行；到达设定时间段自动推出，结束时自动收回。'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 42,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('我知道了', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
-  Future<void> _handleToggleFeed(BuildContext context, FeederViewModel vm) async {
-    vm.toggleFeedSwitch();
+  Widget _buildHelpItem(String title, String desc) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 3,
+              height: 12,
+              decoration: BoxDecoration(color: _primary, borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(width: 7),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 10),
+          child: Text(desc, style: const TextStyle(fontSize: 12, color: _textSub, height: 1.45)),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<FeederViewModel>();
+    final timerRange = vm.singleTimerRange;
+    final String timerBadgeText = timerRange != null ? '定时 ${timerRange.start}-${timerRange.end}' : '定时已开';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -31,177 +113,109 @@ class FeederControlBoard extends StatelessWidget {
         color: _cardBg,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 20, offset: const Offset(0, 6)),
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 16, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(left: 4),
-            child: Text(
-              '工作模式',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _textSub),
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
-              _buildModePill('敞开模式', Icons.lock_open_rounded, vm.currentMode == FeederMode.open, () {
-                _handleSwitchMode(context, vm, FeederMode.open);
-              }),
-              const SizedBox(width: 8),
-              _buildModePill('红外模式', Icons.sensors_rounded, vm.currentMode == FeederMode.infrared, () {
-                _handleSwitchMode(context, vm, FeederMode.infrared);
-              }),
-              const SizedBox(width: 8),
-              _buildModePill('猫脸识别', Icons.pets_rounded, vm.currentMode == FeederMode.faceAi, () {
-                _handleSwitchMode(context, vm, FeederMode.faceAi);
-              }),
+              const Text(
+                '工作模式',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textSub),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => _showModeHelpDialog(context),
+                behavior: HitTestBehavior.opaque,
+                child: const Padding(
+                  padding: EdgeInsets.all(2),
+                  child: Icon(Icons.help_outline_rounded, size: 16, color: _textMuted),
+                ),
+              ),
+              const Spacer(),
+              if (vm.isTimerEnabled)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    timerBadgeText,
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _primary),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 16),
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 250),
-            crossFadeState: vm.currentMode == FeederMode.open ? CrossFadeState.showFirst : CrossFadeState.showSecond,
-            firstChild: Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: _bg,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFECECF2)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _buildModePill(
+                title: '敞开模式',
+                icon: Icons.lock_open_rounded,
+                isActive: vm.currentMode == FeederMode.open,
+                onTap: () => vm.switchMode(FeederMode.open),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vm.isDoorDispensed ? '出粮推杆：已推出出粮' : '出粮推杆：已收回关闭',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: _textMain),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        vm.isDoorDispensed ? '点击切换将电机收回闭合' : '点击切换将电机推出出粮',
-                        style: const TextStyle(fontSize: 11, color: _textSub),
-                      ),
-                    ],
-                  ),
-                  Switch(
-                    value: vm.isDoorDispensed,
-                    activeThumbColor: _primary,
-                    onChanged: (_) => _handleToggleFeed(context, vm),
-                  ),
-                ],
+              const SizedBox(width: 10),
+              _buildModePill(
+                title: '红外模式',
+                icon: Icons.sensors_rounded,
+                isActive: vm.currentMode == FeederMode.infrared,
+                onTap: () => vm.switchMode(FeederMode.infrared),
               ),
-            ),
-            secondChild: const SizedBox(width: double.infinity),
+              const SizedBox(width: 10),
+              _buildModePill(
+                title: '猫脸识别',
+                icon: Icons.pets_rounded,
+                isActive: vm.currentMode == FeederMode.faceAi,
+                onTap: () => vm.switchMode(FeederMode.faceAi),
+              ),
+            ],
           ),
-          _buildModeDetailPanel(context, vm),
         ],
       ),
     );
   }
 
-  Widget _buildModePill(String title, IconData icon, bool isActive, VoidCallback onTap) {
+  Widget _buildModePill({
+    required String title,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          height: 96,
+          duration: const Duration(milliseconds: 200),
+          height: 98,
           decoration: BoxDecoration(
-            color: isActive ? _primary : const Color(0xFFF0EFF5),
-            borderRadius: BorderRadius.circular(24),
+            color: isActive ? _primary : _pillGray,
+            borderRadius: BorderRadius.circular(22),
             boxShadow: isActive
-                ? [BoxShadow(color: _primary.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6))]
+                ? [BoxShadow(color: _primary.withValues(alpha: 0.26), blurRadius: 12, offset: const Offset(0, 5))]
                 : null,
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(icon, color: isActive ? _primary : Colors.grey.shade600, size: 22),
+                child: Icon(icon, color: isActive ? _primary : Colors.grey.shade500, size: 21),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 title,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                  color: isActive ? Colors.white : const Color(0xFF666666),
+                  fontSize: 12.5,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                  color: isActive ? Colors.white : _textSub,
                 ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildModeDetailPanel(BuildContext context, FeederViewModel vm) {
-    String title;
-    String desc;
-    String linkText;
-    VoidCallback? onLinkTap;
-
-    switch (vm.currentMode) {
-      case FeederMode.open:
-        title = '敞开模式说明';
-        desc = '仓口保持常开，可通过上方开关直接推粮或收回';
-        linkText = '出粮开关';
-        onLinkTap = () => _handleToggleFeed(context, vm);
-        break;
-      case FeederMode.infrared:
-        title = '红外模式说明';
-        desc = '红外感应到宠物靠近时自动推开出粮，离开后自动收回';
-        linkText = '';
-        onLinkTap = null;
-        break;
-      case FeederMode.faceAi:
-        title = '猫脸识别智能出粮';
-        desc = '摄像头识别到目标猫咪时自动推开，离开后收回';
-        linkText = '';
-        onLinkTap = null;
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(color: _bg, borderRadius: BorderRadius.circular(18)),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: _textMain),
-                ),
-                const SizedBox(height: 2),
-                Text(desc, style: const TextStyle(fontSize: 11, color: _textSub)),
-              ],
-            ),
-          ),
-          if (linkText.isNotEmpty)
-            InkWell(
-              onTap: onLinkTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Text(
-                  linkText,
-                  style: const TextStyle(fontSize: 12, color: _primary, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

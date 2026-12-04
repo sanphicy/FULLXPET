@@ -24,6 +24,7 @@ class ApiEndpoints {
   static const String feedbacks = '$_apiV1/me/feedbacks';
   static const String feedbackImages = '$_apiV1/me/feedbacks/images';
   static String feedbackDetail(String feedbackId) => '$_apiV1/me/feedbacks/$feedbackId';
+
   // --- 设备与硬件控制相关 ---
   static const String products = '$_apiV1/products';
   static const String devices = '$_apiV1/me/devices';
@@ -36,6 +37,22 @@ class ApiEndpoints {
   static String deviceUnBind(String homeId, String deviceId) => '$_apiV1/homes/$homeId/devices/$deviceId';
   static String deviceLogs(String deviceId) => '$_apiV1/devices/$deviceId/attr-logs';
   static String deviceLiveVideo(String deviceId) => '$_apiV1/devices/$deviceId/live/publisher-token';
+
+  // --- 设备呼唤录音相关 ---
+  /// POST 上传音频文件
+  static String deviceAudioFiles(String homeId, String deviceId) =>
+      '$_apiV1/homes/$homeId/devices/$deviceId/audios/files';
+
+  /// GET 音频列表 / POST 新增设备音频
+  static String deviceAudios(String homeId, String deviceId) => '$_apiV1/homes/$homeId/devices/$deviceId/audios';
+
+  /// PATCH 修改名称 / DELETE 删除设备音频
+  static String deviceAudioItem(String homeId, String deviceId, String audioId) =>
+      '$_apiV1/homes/$homeId/devices/$deviceId/audios/$audioId';
+
+  /// GET 查询设备音频同步状态
+  static String deviceAudioSyncStatus(String homeId, String deviceId, String audioId) =>
+      '$_apiV1/homes/$homeId/devices/$deviceId/audios/$audioId/sync-status';
 
   // --- 设备&宠物统计 ---
   static String deviceHealthStats(String homeId, String deviceId) =>

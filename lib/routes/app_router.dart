@@ -41,7 +41,8 @@ import 'package:fullxpet/features/device/products/litter_box/pages/wifi_info_pag
 import 'package:fullxpet/features/device/products/feeder/viewmodels/feeder_viewmodel.dart';
 import 'package:fullxpet/features/device/products/feeder/pages/feeder_manager_page.dart';
 import 'package:fullxpet/features/device/products/feeder/pages/feeder_setting_page.dart';
-
+import 'package:fullxpet/features/device/products/feeder/viewmodels/feeder_audio_viewmodel.dart';
+import 'package:fullxpet/features/device/products/feeder/pages/feeder_audio_page.dart';
 // User
 import 'package:fullxpet/features/user/pages/about_us_page.dart';
 import 'package:fullxpet/features/user/pages/feedback_page.dart';
@@ -78,6 +79,8 @@ class AppRoutes {
   // Device - Feeder 域
   static const feederManager = '/device/feeder/:id';
   static const feederSetting = 'setting';
+  static const feederAudio = 'audio';
+  static String feederAudioPath(String id) => '/device/feeder/$id/setting/audio';
 
   // Device - 未登记品类拦截页
   static const deviceUnsupported = '/device/unsupported';
@@ -233,6 +236,18 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.feederSetting,
               builder: (context, state) => FeederSettingPage(deviceId: state.pathParameters['id'] ?? ''),
+              routes: [
+                GoRoute(
+                  path: AppRoutes.feederAudio,
+                  builder: (context, state) {
+                    final id = state.pathParameters['id'] ?? '';
+                    return ChangeNotifierProvider<FeederAudioViewModel>(
+                      create: (_) => FeederAudioViewModel(deviceId: id)..loadAudios(),
+                      child: const FeederAudioPage(),
+                    );
+                  },
+                ),
+              ],
             ),
           ],
         ),
