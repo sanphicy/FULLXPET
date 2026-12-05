@@ -66,7 +66,7 @@ class PetProvider extends BaseProvider {
     }
   }
 
-  /// 新增宠物
+  /// 新增宠物（支持多设备绑定，空头像/空设备列表不传字段）
   Future<bool> savePet({
     required String petType,
     required String name,
@@ -78,7 +78,7 @@ class PetProvider extends BaseProvider {
     required int weight,
     required String breedCode,
     String extInfo = '',
-    String? deviceId,
+    List<String>? deviceIds,
   }) async {
     setLoading(true);
     clearError();
@@ -89,11 +89,16 @@ class PetProvider extends BaseProvider {
       final photosList = [
         for (final k in keys) {'key': k},
       ];
+      final validDeviceIds = (deviceIds ?? const <String>[])
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
 
-      final payload = {
+      final payload = <String, dynamic>{
         'petType': petType,
         'name': name,
-        'avatar': avatarPath,
+        if (avatarPath.isNotEmpty) 'avatar': avatarPath,
         'photos': photosList,
         'sex': sex,
         'activeness': activeness,
@@ -101,7 +106,7 @@ class PetProvider extends BaseProvider {
         'weight': weight,
         'breedCode': breedCode,
         'extInfo': extInfo,
-        if (deviceId != null && deviceId.isNotEmpty) 'deviceId': deviceId,
+        if (validDeviceIds.isNotEmpty) 'deviceIds': validDeviceIds,
       };
 
       final createdPet = await _petRepo.createPet(payload);
@@ -117,7 +122,7 @@ class PetProvider extends BaseProvider {
     }
   }
 
-  /// 更新宠物
+  /// 更新宠物（支持多设备改绑/多绑，空头像/未变更或空设备列表不传字段）
   Future<bool> updatePet({
     required String petId,
     required String petType,
@@ -130,14 +135,21 @@ class PetProvider extends BaseProvider {
     required int weight,
     required String breedCode,
     String extInfo = '',
+    List<String>? deviceIds,
   }) async {
     setLoading(true);
     clearError();
     try {
-      final payload = {
+      final validDeviceIds = (deviceIds ?? const <String>[])
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+
+      final payload = <String, dynamic>{
         'petType': petType,
         'name': name,
-        'avatar': avatarPath,
+        if (avatarPath.isNotEmpty) 'avatar': avatarPath,
         'photos': [
           for (final k in photoKeys) {'key': k},
         ],
@@ -147,6 +159,7 @@ class PetProvider extends BaseProvider {
         'weight': weight,
         'breedCode': breedCode,
         'extInfo': extInfo,
+        if (validDeviceIds.isNotEmpty) 'deviceIds': validDeviceIds,
       };
 
       final updatedPet = await _petRepo.updatePet(petId, payload);

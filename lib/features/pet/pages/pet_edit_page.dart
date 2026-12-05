@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +10,8 @@ import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
+import 'package:fullxpet/features/device/repositories/device_repository.dart';
+import 'package:fullxpet/locator.dart';
 import '../models/pet_dto.dart';
 import '../pet_provider.dart';
 import '../widgets/breed_picker_sheet.dart';
@@ -28,6 +31,10 @@ class _PetEditPageState extends State<PetEditPage> {
   final TextEditingController _weightCtrl = TextEditingController();
   final TextEditingController _extInfoCtrl = TextEditingController();
 
+  final List<PetPhotoDto> _photos = [];
+  final Set<String> _selectedDeviceIds = {};
+  final Set<String> _initialDeviceIds = {};
+
   String _petType = 'cat';
   int _sex = 1;
   int _activeness = 1;
@@ -37,9 +44,15 @@ class _PetEditPageState extends State<PetEditPage> {
   String _breedCode = '';
   String _breedName = '';
   bool _isSaving = false;
-  String? _selectedDeviceId;
+  bool _isUploadingAvatar = false;
+  bool _isUploadingPhoto = false;
 
   bool get _isEditMode => widget.initialPet != null;
+
+  bool get _hasDeviceSelectionChanged {
+    if (_selectedDeviceIds.length != _initialDeviceIds.length) return true;
+    return !_selectedDeviceIds.containsAll(_initialDeviceIds);
+  }
 
   @override
   void initState() {
@@ -47,7 +60,9 @@ class _PetEditPageState extends State<PetEditPage> {
     final p = widget.initialPet;
     if (p != null) {
       _nameCtrl.text = p.name;
-      _weightCtrl.text = (p.weight / 1000.0).toStringAsFixed(1);
+      if (p.weight > 0) {
+        _weightCtrl.text = (p.weight / 1000.0).toStringAsFixed(1);
+      }
       _extInfoCtrl.text = p.extInfo;
       _petType = p.petType;
       _sex = p.sex;
@@ -58,11 +73,26 @@ class _PetEditPageState extends State<PetEditPage> {
       _breedCode = p.breedCode;
       _breedName = p.breedName;
       _photos.addAll(p.photos);
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<DeviceProvider>().fetchDevices();
-      });
+
+      for (final d in p.linkedDevices) {
+        final id = d.deviceId.trim();
+        if (id.isNotEmpty) {
+          _selectedDeviceIds.add(id);
+          _initialDeviceIds.add(id);
+        }
+      }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<DeviceProvider>().fetchDevices();
+      final deviceRepo = locator<DeviceRepository>();
+      if (deviceRepo.cachedProducts.isEmpty) {
+        deviceRepo.fetchProducts().then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    });
   }
 
   @override
@@ -71,6 +101,15 @@ class _PetEditPageState extends State<PetEditPage> {
     _weightCtrl.dispose();
     _extInfoCtrl.dispose();
     super.dispose();
+  }
+
+  String _formatDateFromTimestamp(int timestamp) {
+    final ms = timestamp < 100000000000 ? timestamp * 1000 : timestamp;
+    final dt = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
   }
 
   void _onPetTypeChanged(String newType) {
@@ -93,6 +132,7 @@ class _PetEditPageState extends State<PetEditPage> {
   }
 
   void _showImagePicker({bool isAvatar = true}) {
+    if (_isUploadingAvatar || _isUploadingPhoto) return;
     final s = S.of(context)!;
     final provider = context.read<PetProvider>();
 
@@ -136,116 +176,289 @@ class _PetEditPageState extends State<PetEditPage> {
     );
   }
 
-  // 1. 状态字段声明
-  final List<PetPhotoDto> _photos = [];
-  // 2. _handleAvatarUpload
   Future<void> _handleAvatarUpload(PetProvider provider, ImageSource source, S s) async {
-    final uploadRes = await provider.uploadAvatar(source);
-    if (!mounted) return;
+    if (_isUploadingAvatar) return;
+    setState(() => _isUploadingAvatar = true);
+    try {
+      final uploadRes = await provider.uploadAvatar(source);
+      if (!mounted) return;
 
-    if (uploadRes != null) {
-      setState(() {
-        _avatarPath = uploadRes.avatar;
-        _avatarDisplay = uploadRes.avatarDisplay;
-      });
-      context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
-    } else if (provider.errorMsg.isNotEmpty) {
-      context.showAppToast(message: provider.errorMsg, type: AppToastType.error);
+      if (uploadRes != null) {
+        setState(() {
+          _avatarPath = uploadRes.avatar;
+          _avatarDisplay = uploadRes.avatarDisplay;
+        });
+        context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
+      } else if (provider.errorMsg.isNotEmpty) {
+        context.showAppToast(message: provider.errorMsg, type: AppToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingAvatar = false);
     }
   }
 
-  // 3. _handlePhotoUpload
   Future<void> _handlePhotoUpload(PetProvider provider, ImageSource source, S s) async {
-    final uploadRes = await provider.uploadAvatar(source);
-    if (!mounted) return;
+    if (_isUploadingPhoto) return;
+    setState(() => _isUploadingPhoto = true);
+    try {
+      final uploadRes = await provider.uploadAvatar(source);
+      if (!mounted) return;
 
-    if (uploadRes != null && uploadRes.avatar.isNotEmpty) {
-      setState(() {
-        _photos.add(PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay));
-      });
-      context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
-    } else if (provider.errorMsg.isNotEmpty) {
-      context.showAppToast(message: provider.errorMsg, type: AppToastType.error);
+      if (uploadRes != null && uploadRes.avatar.isNotEmpty) {
+        setState(() {
+          _photos.add(PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay));
+        });
+        context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
+      } else if (provider.errorMsg.isNotEmpty) {
+        context.showAppToast(message: provider.errorMsg, type: AppToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
     }
   }
 
-  void _showDevicePickerDialog(BuildContext context, List<DeviceItemDto> devices) {
+  Widget _buildDeviceThumbnail({
+    required String productId,
+    required IconData fallbackIcon,
+    required Color fallbackColor,
+    double size = 40,
+  }) {
+    final imageUrl = productId.isNotEmpty
+        ? (locator<DeviceRepository>().getProduct(productId)?.thumbnailUrl ?? '')
+        : '';
+    if (imageUrl.isEmpty) {
+      return Icon(fallbackIcon, color: fallbackColor, size: size * 0.5);
+    }
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: Image.network(
+        imageUrl,
+        width: size - 8,
+        height: size - 8,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Icon(fallbackIcon, color: fallbackColor, size: size * 0.5),
+      ),
+    );
+  }
+
+  /// 多选设备弹窗（新增与编辑共用）
+  void _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) {
+    final deviceProvider = context.read<DeviceProvider>();
+    final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
+    final bool requireAtLeastOne = _isEditMode && _initialDeviceIds.isNotEmpty;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16.0),
-                child: Text(
-                  '选择要绑定的设备',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
-                ),
+        return StatefulBuilder(
+          builder: (sheetCtx, setSheetState) {
+            return Container(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              const Divider(height: 1),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  physics: const ClampingScrollPhysics(),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.link_off_rounded, color: Colors.grey),
-                      title: const Text('不绑定设备'),
-                      trailing: (_selectedDeviceId == null || _selectedDeviceId!.isEmpty)
-                          ? const Icon(Icons.check, color: _primaryPurple)
-                          : null,
-                      onTap: () {
-                        setState(() => _selectedDeviceId = null);
-                        Navigator.pop(ctx);
-                      },
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(color: const Color(0xFFE2E2EA), borderRadius: BorderRadius.circular(2)),
                     ),
-                    if (devices.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(24.0),
-                        child: Center(
-                          child: Text('暂无可用设备', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                        ),
-                      )
-                    else
-                      ...devices.map((d) {
-                        final isSelected = _selectedDeviceId == d.deviceId;
-                        return ListTile(
-                          leading: const Icon(Icons.devices_rounded, color: _primaryPurple),
-                          title: Text(d.nickname),
-                          subtitle: Text('ID: ${context.read<DeviceProvider>().resolveDisplayId(d)}'),
-                          trailing: isSelected ? const Icon(Icons.check, color: _primaryPurple) : null,
-                          onTap: () {
-                            setState(() => _selectedDeviceId = d.deviceId);
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '选择绑定设备（可多选）',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  requireAtLeastOne ? '勾选即绑定，取消勾选即换绑（至少保留 1 台）' : '可同时关联多台智能设备',
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, color: Color(0xFFF0F0F5)),
+                    Flexible(
+                      child: devices.isEmpty
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 36),
+                              child: Center(
+                                child: Text('暂无可绑定的智能设备', style: TextStyle(color: Color(0xFF8C8C96), fontSize: 13)),
+                              ),
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                              itemCount: devices.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 10),
+                              itemBuilder: (_, index) {
+                                final d = devices[index];
+                                final isSelected = tempSelected.contains(d.deviceId);
+                                final displayId = deviceProvider.resolveDisplayId(d);
+
+                                return _buildDevicePickerOption(
+                                  title: d.nickname.isNotEmpty ? d.nickname : displayId,
+                                  subtitle: 'ID: $displayId',
+                                  icon: Icons.devices_rounded,
+                                  productId: d.productId,
+                                  isSelected: isSelected,
+                                  onTap: () {
+                                    setSheetState(() {
+                                      if (isSelected) {
+                                        if (requireAtLeastOne && tempSelected.length <= 1) {
+                                          context.showAppToast(message: '已绑定设备至少需保留 1 台', type: AppToastType.info);
+                                          return;
+                                        }
+                                        tempSelected.remove(d.deviceId);
+                                      } else {
+                                        tempSelected.add(d.deviceId);
+                                      }
+                                    });
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _primaryPurple,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: () {
+                            if (requireAtLeastOne && tempSelected.isEmpty) {
+                              context.showAppToast(message: '已绑定设备至少需保留 1 台', type: AppToastType.warning);
+                              return;
+                            }
+                            setState(() {
+                              _selectedDeviceIds
+                                ..clear()
+                                ..addAll(tempSelected);
+                            });
                             Navigator.pop(ctx);
                           },
-                        );
-                      }),
+                          child: Text(
+                            tempSelected.isEmpty ? '确定（暂不绑定）' : '确定（已选 ${tempSelected.length} 台）',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-            ],
-          ),
+            );
+          },
         );
       },
+    );
+  }
+
+  Widget _buildDevicePickerOption({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    String productId = '',
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: isSelected ? _primaryPurple.withValues(alpha: 0.08) : const Color(0xFFF7F7FA),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11)),
+                child: _buildDeviceThumbnail(
+                  productId: productId,
+                  fallbackIcon: icon,
+                  fallbackColor: isSelected ? _primaryPurple : const Color(0xFF8C8C96),
+                  size: 38,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                        color: isSelected ? _primaryPurple : const Color(0xFF222222),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                size: 21,
+                color: isSelected ? _primaryPurple : const Color(0xFFC5C5D0),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Future<void> _pickBirthDate() async {
     final now = DateTime.now();
     final initialDate = _birthTimestamp != null
-        ? DateTime.fromMillisecondsSinceEpoch(_birthTimestamp!)
+        ? DateTime.fromMillisecondsSinceEpoch(_birthTimestamp!, isUtc: true).toLocal()
         : DateTime(now.year - 1, now.month, now.day);
 
     final picked = await showDatePicker(
       context: context,
-      initialDate: initialDate,
+      initialDate: initialDate.isAfter(now) ? now : initialDate,
       firstDate: DateTime(2000),
       lastDate: now,
       helpText: '选择宠物出生日期',
@@ -258,6 +471,11 @@ class _PetEditPageState extends State<PetEditPage> {
   }
 
   Future<void> _submit() async {
+    if (_isUploadingAvatar || _isUploadingPhoto) {
+      context.showAppToast(message: '图片正在上传，请稍候', type: AppToastType.info);
+      return;
+    }
+
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       context.showAppToast(message: '请输入宠物昵称', type: AppToastType.warning);
@@ -287,6 +505,7 @@ class _PetEditPageState extends State<PetEditPage> {
         weight: weightGrams,
         breedCode: _breedCode,
         extInfo: _extInfoCtrl.text.trim(),
+        deviceIds: (_hasDeviceSelectionChanged && _selectedDeviceIds.isNotEmpty) ? _selectedDeviceIds.toList() : null,
       );
     } else {
       ok = await provider.savePet(
@@ -300,7 +519,7 @@ class _PetEditPageState extends State<PetEditPage> {
         weight: weightGrams,
         breedCode: _breedCode,
         extInfo: _extInfoCtrl.text.trim(),
-        deviceId: _selectedDeviceId,
+        deviceIds: _selectedDeviceIds.isNotEmpty ? _selectedDeviceIds.toList() : null,
       );
     }
 
@@ -320,8 +539,6 @@ class _PetEditPageState extends State<PetEditPage> {
 
   @override
   Widget build(BuildContext context) {
-    final linkedDevices = widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[];
-
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9FC),
       appBar: AppBar(
@@ -350,8 +567,22 @@ class _PetEditPageState extends State<PetEditPage> {
                   child: GestureDetector(
                     onTap: () => _showImagePicker(isAvatar: true),
                     child: Stack(
+                      alignment: Alignment.center,
                       children: [
                         AppAvatar(avatarUrl: _avatarDisplay, radius: 46),
+                        if (_isUploadingAvatar)
+                          Container(
+                            width: 92,
+                            height: 92,
+                            decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
+                            child: const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              ),
+                            ),
+                          ),
                         Positioned(
                           right: 0,
                           bottom: 0,
@@ -426,9 +657,7 @@ class _PetEditPageState extends State<PetEditPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _birthTimestamp != null
-                                ? DateTime.fromMillisecondsSinceEpoch(_birthTimestamp!).toString().split(' ').first
-                                : '请选择生日',
+                            _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : '请选择生日',
                             style: TextStyle(
                               color: _birthTimestamp != null ? const Color(0xFF333333) : Colors.grey,
                               fontSize: 14,
@@ -440,209 +669,19 @@ class _PetEditPageState extends State<PetEditPage> {
                       ),
                       onTap: _pickBirthDate,
                     ),
-                    if (!_isEditMode) ...[
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
-                      Consumer<DeviceProvider>(
-                        builder: (context, deviceProvider, _) {
-                          final devices = deviceProvider.devices;
-                          final selectedDevice = devices.firstWhere(
-                            (d) => d.deviceId == _selectedDeviceId,
-                            orElse: () => const DeviceItemDto(deviceId: '', productId: '', nickname: '不绑定设备'),
-                          );
-
-                          return ListTile(
-                            title: const Text('绑定设备', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  (_selectedDeviceId == null || _selectedDeviceId!.isEmpty)
-                                      ? '不绑定'
-                                      : (selectedDevice.nickname.isNotEmpty
-                                            ? selectedDevice.nickname
-                                            : _selectedDeviceId!),
-                                  style: TextStyle(
-                                    color: (_selectedDeviceId != null && _selectedDeviceId!.isNotEmpty)
-                                        ? const Color(0xFF333333)
-                                        : Colors.grey,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
-                              ],
-                            ),
-                            onTap: () => _showDevicePickerDialog(context, devices),
-                          );
-                        },
-                      ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 16),
 
-                // 编辑模式：只读回显已绑定设备（PATCH 接口不支持修改设备绑定）
-                if (_isEditMode) ...[
-                  // 宠物照片卡片（新增与编辑模式共用）
-                  _buildCardGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                        child: Text(
-                          '宠物照片',
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: [
-                            ..._photos.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final url = entry.value.url;
-                              return Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.network(
-                                      url,
-                                      width: 76,
-                                      height: 76,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: 76,
-                                        height: 76,
-                                        color: const Color(0xFFF0EFF5),
-                                        child: const Icon(Icons.pets, color: Colors.grey),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: -6,
-                                    right: -6,
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _photos.removeAt(index)),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                                        child: const Icon(Icons.close, color: Colors.white, size: 14),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }),
-                            GestureDetector(
-                              onTap: () => _showImagePicker(isAvatar: false),
-                              child: Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF9F9FC),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFE5E5E5), width: 1.5),
-                                ),
-                                child: const Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 26),
-                                    SizedBox(height: 4),
-                                    Text('上传照片', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                // 绑定设备卡片（新增与编辑共用，支持多选与改绑）
+                Consumer<DeviceProvider>(
+                  builder: (context, deviceProvider, _) => _buildBoundDevicesCard(context, deviceProvider),
+                ),
+                const SizedBox(height: 16),
 
-                // 新增模式：宠物照片上传卡片
-                if (!_isEditMode) ...[
-                  _buildCardGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                        child: Text(
-                          '宠物照片',
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                        child: Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: [
-                            ..._photos.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final url = entry.value.url;
-                              return Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.network(
-                                      url,
-                                      width: 76,
-                                      height: 76,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
-                                        width: 76,
-                                        height: 76,
-                                        color: const Color(0xFFF0EFF5),
-                                        child: const Icon(Icons.pets, color: Colors.grey),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: -6,
-                                    right: -6,
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _photos.removeAt(index)),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                                        child: const Icon(Icons.close, color: Colors.white, size: 14),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }),
-                            GestureDetector(
-                              onTap: () => _showImagePicker(isAvatar: false),
-                              child: Container(
-                                width: 76,
-                                height: 76,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF9F9FC),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFE5E5E5), width: 1.5),
-                                ),
-                                child: const Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 26),
-                                    SizedBox(height: 4),
-                                    Text('上传照片', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                // 宠物照片卡片（新增与编辑共用）
+                _buildPhotosCard(),
+                const SizedBox(height: 16),
 
                 _buildCardGroup(
                   children: [
@@ -761,6 +800,301 @@ class _PetEditPageState extends State<PetEditPage> {
           ),
         ),
       ),
+    );
+  }
+
+  /// 绑定设备统一卡片（展示已选设备 + 支持点击多选/改绑）
+  Widget _buildBoundDevicesCard(BuildContext context, DeviceProvider deviceProvider) {
+    final allDevices = deviceProvider.devices;
+    final linkedMap = <String, LinkedDeviceDto>{
+      for (final d in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[])
+        if (d.deviceId.isNotEmpty) d.deviceId: d,
+    };
+    final deviceMap = <String, DeviceItemDto>{
+      for (final d in allDevices)
+        if (d.deviceId.isNotEmpty) d.deviceId: d,
+    };
+
+    final selectedList = _selectedDeviceIds.toList();
+
+    return _buildCardGroup(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+          child: Row(
+            children: [
+              Text(
+                '绑定设备',
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+              ),
+              if (selectedList.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text('(${selectedList.length} 台)', style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
+              ],
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => _showDeviceMultiPickerDialog(context, allDevices),
+                icon: Icon(
+                  selectedList.isEmpty ? Icons.add_link_rounded : Icons.tune_rounded,
+                  size: 15,
+                  color: _primaryPurple,
+                ),
+                label: Text(
+                  selectedList.isEmpty ? '选择设备' : '修改绑定',
+                  style: const TextStyle(fontSize: 12.5, color: _primaryPurple, fontWeight: FontWeight.w600),
+                ),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (selectedList.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: GestureDetector(
+              onTap: () => _showDeviceMultiPickerDialog(context, allDevices),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
+                child: const Row(
+                  children: [
+                    Icon(Icons.link_off_rounded, size: 18, color: Color(0xFFB0B0BC)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text('暂未绑定智能设备，点击选择', style: TextStyle(fontSize: 13, color: Color(0xFF8C8C96))),
+                    ),
+                    Icon(Icons.arrow_forward_ios_rounded, size: 13, color: Color(0xFFB0B0BC)),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              children: List.generate(selectedList.length, (index) {
+                final id = selectedList[index];
+                final linked = linkedMap[id];
+                final deviceItem = deviceMap[id];
+
+                final productId = (deviceItem?.productId.isNotEmpty == true)
+                    ? deviceItem!.productId
+                    : (linked?.productId ?? '');
+                final displayName = (deviceItem?.nickname.isNotEmpty == true)
+                    ? deviceItem!.nickname
+                    : ((linked?.nickname.isNotEmpty == true) ? linked!.nickname : id);
+                final displayId = deviceItem != null ? deviceProvider.resolveDisplayId(deviceItem) : id;
+                final linkedDateStr = (linked != null && linked.linkedAt > 0)
+                    ? _formatDateFromTimestamp(linked.linkedAt)
+                    : '';
+                final isNewlyAdded = _isEditMode && !_initialDeviceIds.contains(id);
+
+                return Padding(
+                  padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                          child: _buildDeviceThumbnail(
+                            productId: productId,
+                            fallbackIcon: Icons.devices_rounded,
+                            fallbackColor: _primaryPurple,
+                            size: 40,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    displayName,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF333333),
+                                    ),
+                                  ),
+                                  if (isNewlyAdded)
+                                    _buildDeviceTag(
+                                      label: '待保存',
+                                      bgColor: const Color(0xFFFFF4E5),
+                                      textColor: const Color(0xFFD97706),
+                                    ),
+                                  if (linked?.isPrimary == true)
+                                    _buildDeviceTag(
+                                      label: '主设备',
+                                      bgColor: _primaryPurple.withValues(alpha: 0.12),
+                                      textColor: _primaryPurple,
+                                    ),
+                                  if (linked?.isDefaultOnDevice == true)
+                                    _buildDeviceTag(
+                                      label: '默认宠物',
+                                      bgColor: const Color(0xFFEEF7E6),
+                                      textColor: const Color(0xFF6BA832),
+                                    ),
+                                ],
+                              ),
+                              if (linkedDateStr.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  '绑定于 $linkedDateStr',
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                                ),
+                              ],
+                              if (displayId.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () async {
+                                    await Clipboard.setData(ClipboardData(text: displayId));
+                                    if (mounted) {
+                                      context.showAppToast(message: '已复制设备 ID', type: AppToastType.success);
+                                    }
+                                  },
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          'ID: $displayId',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 11, color: Color(0xFFA0A0AC)),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(Icons.copy_rounded, size: 12, color: Color(0xFFA0A0AC)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDeviceTag({required String label, required Color bgColor, required Color textColor}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(6)),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 10, color: textColor, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _buildPhotosCard() {
+    return _buildCardGroup(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Text(
+            '宠物照片',
+            style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              ..._photos.asMap().entries.map((entry) {
+                final index = entry.key;
+                final url = entry.value.url;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        url,
+                        width: 76,
+                        height: 76,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 76,
+                          height: 76,
+                          color: const Color(0xFFF0EFF5),
+                          child: const Icon(Icons.pets, color: Colors.grey),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: -6,
+                      right: -6,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _photos.removeAt(index)),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                          child: const Icon(Icons.close, color: Colors.white, size: 14),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }),
+              GestureDetector(
+                onTap: () => _showImagePicker(isAvatar: false),
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9F9FC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE5E5E5), width: 1.5),
+                  ),
+                  child: _isUploadingPhoto
+                      ? const Center(
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(color: _primaryPurple, strokeWidth: 2),
+                          ),
+                        )
+                      : const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 26),
+                            SizedBox(height: 4),
+                            Text('上传照片', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                          ],
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
