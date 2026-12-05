@@ -92,9 +92,10 @@ class BlePacketCodec {
       final List<int> payloadData = value.sublist(2);
 
       if (totalPackets > 0 && currentPacketIndex > 0 && currentPacketIndex <= totalPackets) {
-        if (_junvineExpectedTotal == 0) {
+        // 防丢包卡死：总包数变化，或在已有残包时重新收到第 1 包，立即重置状态机
+        if (_junvineExpectedTotal != totalPackets || (currentPacketIndex == 1 && _junvinePackets.isNotEmpty)) {
+          reset();
           _junvineExpectedTotal = totalPackets;
-          _junvinePackets.clear();
         }
         _junvinePackets[currentPacketIndex] = payloadData;
 

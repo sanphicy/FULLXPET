@@ -19,11 +19,16 @@ class DeviceAddSearchPage extends StatefulWidget {
 
 class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTickerProviderStateMixin {
   static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _bg = Color(0xFFF7F7FA);
+  static const Color _bg = Color(0xFFF6F7FB);
   static const Color _textMain = Color(0xFF222222);
   static const Color _textSub = Color(0xFF8C8C96);
 
   late final AnimationController _radarCtrl;
+  bool _isProvisionSheetOpen = false;
+
+  // 研发 5 连击顶部标题呼出过滤设置，避免普通用户误改关键字
+  int _titleTapCount = 0;
+  DateTime? _lastTitleTapAt;
 
   @override
   void initState() {
@@ -40,7 +45,33 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     super.dispose();
   }
 
-  void _showHelpDialog(S s) {
+  void _handleTitleTap(DeviceAddProvider provider) {
+    final now = DateTime.now();
+    if (_lastTitleTapAt == null || now.difference(_lastTitleTapAt!) > const Duration(seconds: 2)) {
+      _titleTapCount = 1;
+    } else {
+      _titleTapCount++;
+    }
+    _lastTitleTapAt = now;
+
+    if (_titleTapCount >= 5) {
+      _titleTapCount = 0;
+      DeviceAddFilterSheet.show(context, provider);
+    }
+  }
+
+  Future<void> _openProvisionSheet(DeviceAddProvider provider, DiscoveredDevice device) async {
+    if (_isProvisionSheetOpen) return;
+    _isProvisionSheetOpen = true;
+    try {
+      await DeviceProvisionSheet.show(context, provider: provider, targetDevice: device);
+    } finally {
+      _isProvisionSheetOpen = false;
+    }
+  }
+
+  void _showHelpDialog(DeviceAddProvider provider) {
+    final steps = ["确认设备已接通电源并处于开机状态", "按设备说明书操作，确认设备已进入配网模式", "确认手机蓝牙已开启，并将手机靠近设备 1 米内"];
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -50,15 +81,50 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
           "找不到设备？",
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
         ),
-        content: Text(
-          s.noDeviceFoundDesc,
-          style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.6),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(steps.length, (index) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: index == steps.length - 1 ? 0 : 12.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 20.w,
+                    height: 20.w,
+                    margin: EdgeInsets.only(top: 1.h),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: _primaryPurple.withValues(alpha: 0.12), shape: BoxShape.circle),
+                    child: Text(
+                      "${index + 1}",
+                      style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: _primaryPurple),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      steps[index],
+                      style: TextStyle(fontSize: 13.5.sp, color: const Color(0xFF555555), height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
+            child: Text("我知道了", style: TextStyle(color: Colors.grey.shade600)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              provider.startSearchDevices();
+            },
             child: const Text(
-              "我知道了",
+              "重新扫描",
               style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
             ),
           ),
@@ -84,9 +150,13 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         elevation: 0,
         backgroundColor: _bg,
         centerTitle: true,
-        title: const Text(
-          "添加设备",
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+        title: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _handleTitleTap(provider),
+          child: const Text(
+            "添加设备",
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+          ),
         ),
         leading: BackButton(
           color: _textMain,
@@ -98,12 +168,6 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
             }
           },
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF666666), size: 21),
-            onPressed: () => DeviceAddFilterSheet.show(context, provider),
-          ),
-        ],
       ),
       body: SafeArea(
         top: false,
@@ -112,7 +176,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
             _buildRadarSection(s, provider),
             Expanded(
               child: provider.discoveredDevices.isEmpty
-                  ? _buildEmptyHint(provider)
+                  ? _buildEmptyOrErrorState(provider)
                   : GridView.builder(
                       physics: const BouncingScrollPhysics(),
                       padding: EdgeInsets.fromLTRB(Dimens.pagePadding, 4.h, Dimens.pagePadding, 16.h),
@@ -124,7 +188,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                       ),
                       itemCount: provider.discoveredDevices.length,
                       itemBuilder: (context, index) {
-                        return _buildProductGridCard(context, provider, provider.discoveredDevices[index]);
+                        return _buildProductGridCard(provider, provider.discoveredDevices[index]);
                       },
                     ),
             ),
@@ -132,7 +196,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
               padding: EdgeInsets.only(top: 6.h, bottom: 14.h),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _showHelpDialog(s),
+                onTap: () => _showHelpDialog(provider),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
                   child: Text(
@@ -151,6 +215,16 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
   Widget _buildRadarSection(S s, DeviceAddProvider provider) {
     final bool scanning = provider.isScanning;
     final int count = provider.discoveredDevices.length;
+    final bool hasBleError = provider.hasError && provider.errorMsg.isNotEmpty && !scanning;
+
+    String statusText;
+    if (hasBleError) {
+      statusText = provider.errorMsg;
+    } else if (scanning) {
+      statusText = count > 0 ? "已发现 $count 台附近设备，点击添加" : s.autoSearching;
+    } else {
+      statusText = count > 0 ? "已发现 $count 台设备，点击上方重新扫描" : "扫描已停止，点击上方重新扫描";
+    }
 
     return Padding(
       padding: EdgeInsets.only(top: 12.h, bottom: 18.h),
@@ -181,18 +255,21 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                     decoration: BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFEDEEF4), width: 1),
                       boxShadow: [
                         BoxShadow(
-                          color: _primaryPurple.withValues(alpha: 0.16),
+                          color: (hasBleError ? Colors.redAccent : _primaryPurple).withValues(alpha: 0.14),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: Icon(
-                      scanning ? Icons.bluetooth_searching_rounded : Icons.refresh_rounded,
+                      hasBleError
+                          ? Icons.bluetooth_disabled_rounded
+                          : (scanning ? Icons.bluetooth_searching_rounded : Icons.refresh_rounded),
                       size: 26.w,
-                      color: _primaryPurple,
+                      color: hasBleError ? const Color(0xFFFF5A5F) : _primaryPurple,
                     ),
                   ),
                 ],
@@ -201,10 +278,12 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
           ),
           SizedBox(height: 8.h),
           Text(
-            scanning
-                ? (count > 0 ? "已发现 $count 台附近设备，点击连接" : s.autoSearching)
-                : (count > 0 ? "已发现 $count 台设备，点击上方重新扫描" : "扫描已停止，点击上方重新扫描"),
-            style: TextStyle(fontSize: 13.sp, color: _textSub, fontWeight: FontWeight.w500),
+            statusText,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: hasBleError ? const Color(0xFFFF5A5F) : _textSub,
+              fontWeight: hasBleError ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -213,7 +292,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
 
   Widget _buildRippleCircle(double progress) {
     final double size = 54.w + (58.w * progress);
-    final double opacity = (1.0 - progress).clamp(0.0, 1.0) * 0.28;
+    final double opacity = (1.0 - progress).clamp(0.0, 1.0) * 0.26;
     return Container(
       width: size,
       height: size,
@@ -224,7 +303,9 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     );
   }
 
-  Widget _buildEmptyHint(DeviceAddProvider provider) {
+  Widget _buildEmptyOrErrorState(DeviceAddProvider provider) {
+    final bool hasBleError = provider.hasError && provider.errorMsg.isNotEmpty && !provider.isScanning;
+
     return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 36.w),
@@ -232,21 +313,22 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              provider.isScanning ? "请将设备通电并靠近手机" : "暂未发现附近设备",
-              style: TextStyle(fontSize: 14.sp, color: _textSub),
+              hasBleError ? "请开启手机蓝牙并授予蓝牙权限后重试" : (provider.isScanning ? "请将设备通电并靠近手机" : "暂未发现附近设备"),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13.5.sp, color: _textSub, height: 1.5),
             ),
             if (!provider.isScanning) ...[
-              SizedBox(height: 14.h),
+              SizedBox(height: 16.h),
               TextButton(
                 onPressed: () => provider.startSearchDevices(),
                 style: TextButton.styleFrom(
                   foregroundColor: _primaryPurple,
                   backgroundColor: _primaryPurple.withValues(alpha: 0.1),
-                  padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 8.h),
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 9.h),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
                 ),
                 child: Text(
-                  "重新扫描",
+                  hasBleError ? "重新检测" : "重新扫描",
                   style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -263,10 +345,10 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         return Image.asset(
           device.fallbackAsset,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 42.w),
+          errorBuilder: (_, __, ___) => Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 38.w),
         );
       }
-      return Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 42.w);
+      return Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 38.w);
     }
 
     final netUrl = device.iconUrl;
@@ -275,44 +357,51 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         : buildFallback();
   }
 
-  Widget _buildProductGridCard(BuildContext context, DeviceAddProvider provider, DiscoveredDevice device) {
+  Widget _buildProductGridCard(DeviceAddProvider provider, DiscoveredDevice device) {
     final String shownName = device.displayName.isNotEmpty ? device.displayName : device.name;
 
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20.r),
-      child: InkWell(
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20.r),
-        onTap: () {
-          DeviceProvisionSheet.show(context, provider: provider, targetDevice: device);
-        },
-        child: Container(
-          padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 14.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20.r),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF181828).withValues(alpha: 0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Padding(padding: EdgeInsets.all(6.w), child: _buildProductImage(device)),
-              ),
-              SizedBox(height: 10.h),
-              Text(
-                shownName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: _textMain),
-              ),
-            ],
+        border: Border.all(color: const Color(0xFFEDEEF4), width: 1),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20.r),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _openProvisionSheet(provider, device),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 14.h),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Container(
+                        padding: EdgeInsets.all(10.w),
+                        decoration: const BoxDecoration(color: Color(0xFFF6F6FB), shape: BoxShape.circle),
+                        child: _buildProductImage(device),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  shownName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: _textMain),
+                ),
+              ],
+            ),
           ),
         ),
       ),

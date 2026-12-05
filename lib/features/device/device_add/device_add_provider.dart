@@ -64,7 +64,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
 
   // ================= Wi-Fi 密码安全存储（Keystore / Keychain） =================
-  Future _loadSavedWifiMap() async {
+  Future<Map<String, String>> _loadSavedWifiMap() async {
     try {
       final raw = await _secureStorage.read(key: _kSecureWifiMapKey);
       if (raw == null || raw.isEmpty) return {};
@@ -104,6 +104,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   bool _isDisposed = false;
   int _provisionSessionEpoch = 0;
 
+  bool _isStartingScan = false;
   bool _isScanning = false;
   List<DiscoveredDevice> _discoveredDevices = [];
   StreamSubscription<ScanResultList>? _scanResultsSub;
@@ -154,7 +155,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      // 用户切去后台看密码/开热点回来，若处于 Wi-Fi 输入阶段且蓝牙已断开，静默重连
       if (_activeTargetDevice != null && _configStep == 0 && !_isFetchingWifi && !_isReconnecting) {
         final rawDevice = _activeTargetDevice!.device;
         if (rawDevice != null && (!rawDevice.isConnected || !_isBleConnected)) {
@@ -208,7 +208,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _activeNotifyStream = null;
     _activeNotifyDeviceId = null;
     if (_configStep == 0) {
-      // Wi-Fi 输入阶段断开（如切后台看密码）不直接弹红字赶回列表，等待切回前台或点击配网时自动重连
       _isFetchingWifi = false;
       _isReadyForWifi = true;
       _addLog("蓝牙连接已断开（待回到前台或下发前自动重连）");
@@ -372,150 +371,162 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
 
   Future<void> startSearchDevices() async {
-    await loadSettings();
+    if (_isStartingScan) return;
+    _isStartingScan = true;
 
-    clearError();
-    _discoveredDevices.clear();
-    _printedDeviceIds.clear();
-    _cancelSubscriptions();
-
-    _repository.fetchProductList().then((products) {
+    try {
+      await loadSettings();
       if (_isDisposed) return;
-      if (products.isNotEmpty && _discoveredDevices.isNotEmpty) {
-        _discoveredDevices = _discoveredDevices.map((d) {
-          final matched = d.hasShortPid
-              ? _repository.findProductByShortId(d.shortPid)
-              : _repository.findProductByFullId(d.pid);
-          return d.applyProductInfo(matched);
-        }).toList();
-        notifyListeners();
+
+      clearError();
+      _discoveredDevices.clear();
+      _printedDeviceIds.clear();
+      _cancelSubscriptions();
+
+      _repository.fetchProductList().then((products) {
+        if (_isDisposed) return;
+        if (products.isNotEmpty && _discoveredDevices.isNotEmpty) {
+          _discoveredDevices = _discoveredDevices.map((d) {
+            final matched = d.hasShortPid
+                ? _repository.findProductByShortId(d.shortPid)
+                : _repository.findProductByFullId(d.pid);
+            return d.applyProductInfo(matched);
+          }).toList();
+          notifyListeners();
+        }
+      });
+
+      final hasPermission = await _bleManager.checkAndRequestPermissions();
+      if (_isDisposed) return;
+      if (!hasPermission) {
+        setError("未获取蓝牙权限");
+        return;
       }
-    });
 
-    final hasPermission = await _bleManager.checkAndRequestPermissions();
-    if (!hasPermission) {
-      setError("未获取蓝牙权限");
-      return;
-    }
+      if (Platform.isAndroid) {
+        try {
+          await FlutterBluePlus.turnOn();
+        } catch (_) {}
+      }
 
-    if (Platform.isAndroid) {
       try {
-        await FlutterBluePlus.turnOn();
-      } catch (_) {}
-    }
-
-    try {
-      final state = await FlutterBluePlus.adapterState
-          .firstWhere((s) => s == BluetoothAdapterState.on)
-          .timeout(const Duration(seconds: 3));
-      if (state != BluetoothAdapterState.on) throw Exception("Status is not on");
-    } catch (e) {
-      setError("请确保已开启蓝牙");
-      return;
-    }
-
-    _isScanning = true;
-    notifyListeners();
-
-    try {
-      await _bleManager.startScan(targetChipType: '', timeout: const Duration(seconds: 15));
-    } catch (e) {
-      setError("扫描失败");
-      _isScanning = false;
-      notifyListeners();
-      return;
-    }
-
-    _scanResultsSub = _bleManager.scanResults.listen((results) {
-      final Map<String, ScanResult> rawResultMap = {};
-      final Map<String, DiscoveredDevice> map = {};
-
-      for (final r in results) {
-        final id = r.device.remoteId.toString();
-        final name = r.device.platformName.isNotEmpty
-            ? r.device.platformName
-            : (r.advertisementData.advName.isNotEmpty ? r.advertisementData.advName : "Unknown Device");
-
-        rawResultMap[id] = r;
-
-        String parsedMac = '';
-        String parsedShortPid = '';
-
-        r.advertisementData.manufacturerData.forEach((vendorId, bytes) {
-          final int b1 = vendorId & 0xFF;
-          final int b2 = (vendorId >> 8) & 0xFF;
-          final List<int> fullAdvBytes = [b1, b2, ...bytes];
-
-          if (fullAdvBytes.length >= 11) {
-            try {
-              parsedShortPid = fullAdvBytes
-                  .sublist(3, 5)
-                  .map((b) => b.toRadixString(16).padLeft(2, '0'))
-                  .join('')
-                  .toLowerCase();
-              parsedMac = fullAdvBytes
-                  .sublist(5, 11)
-                  .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
-                  .join(':');
-            } catch (_) {}
-          }
-        });
-
-        if (parsedMac.isEmpty && RegExp(r'^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$').hasMatch(id)) {
-          parsedMac = id.toUpperCase();
-        }
-
-        map[id] = _repository.buildDiscoveredDevice(
-          id: id,
-          name: name,
-          rssi: r.rssi,
-          device: r.device,
-          parsedMac: parsedMac,
-          parsedShortPid: parsedShortPid,
-        );
+        final state = await FlutterBluePlus.adapterState
+            .firstWhere((s) => s == BluetoothAdapterState.on)
+            .timeout(const Duration(seconds: 3));
+        if (state != BluetoothAdapterState.on) throw Exception("Status is not on");
+      } catch (e) {
+        if (!_isDisposed) setError("请确保已开启蓝牙");
+        return;
       }
 
-      _discoveredDevices = map.values.where((d) {
-        if (_filterUnknown && (d.name == "Unknown Device" || d.name.isEmpty)) {
-          return false;
-        }
-        if (_filterName.isNotEmpty) {
-          final filterKeywords = _filterName
-              .replaceAll('，', ',')
-              .split(',')
-              .map((e) => e.trim().toUpperCase())
-              .where((e) => e.isNotEmpty)
-              .toList();
+      if (_isDisposed) return;
+      _isScanning = true;
+      notifyListeners();
 
-          if (filterKeywords.isNotEmpty) {
-            final deviceNameUpper = d.name.toUpperCase();
-            final bool isMatchAny = filterKeywords.any((kw) => deviceNameUpper.contains(kw));
-            if (!isMatchAny) return false;
-          }
+      try {
+        await _bleManager.startScan(targetChipType: '', timeout: const Duration(seconds: 15));
+      } catch (e) {
+        if (!_isDisposed) {
+          setError("扫描失败");
+          _isScanning = false;
+          notifyListeners();
         }
-        return true;
-      }).toList()..sort((a, b) => b.rssi.compareTo(a.rssi));
-
-      for (final device in _discoveredDevices) {
-        if (!_printedDeviceIds.contains(device.id)) {
-          _printedDeviceIds.add(device.id);
-          final rawScanResult = rawResultMap[device.id];
-          if (rawScanResult != null) {
-            _printScanResultDetails(rawScanResult, device);
-          }
-        }
+        return;
       }
 
-      notifyListeners();
-    });
+      _scanResultsSub = _bleManager.scanResults.listen((results) {
+        final Map<String, ScanResult> rawResultMap = {};
+        final Map<String, DiscoveredDevice> map = {};
 
-    _scanStateSub = _bleManager.isScanningStream.listen((scanning) {
-      if (!scanning && _isScanning) {
-        _isScanning = false;
-        _cancelSubscriptions();
+        for (final r in results) {
+          final id = r.device.remoteId.toString();
+          final name = r.device.platformName.isNotEmpty
+              ? r.device.platformName
+              : (r.advertisementData.advName.isNotEmpty ? r.advertisementData.advName : "Unknown Device");
+
+          rawResultMap[id] = r;
+
+          String parsedMac = '';
+          String parsedShortPid = '';
+
+          r.advertisementData.manufacturerData.forEach((vendorId, bytes) {
+            final int b1 = vendorId & 0xFF;
+            final int b2 = (vendorId >> 8) & 0xFF;
+            final List<int> fullAdvBytes = [b1, b2, ...bytes];
+
+            if (fullAdvBytes.length >= 11) {
+              try {
+                parsedShortPid = fullAdvBytes
+                    .sublist(3, 5)
+                    .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                    .join('')
+                    .toLowerCase();
+                parsedMac = fullAdvBytes
+                    .sublist(5, 11)
+                    .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
+                    .join(':');
+              } catch (_) {}
+            }
+          });
+
+          if (parsedMac.isEmpty && RegExp(r'^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$').hasMatch(id)) {
+            parsedMac = id.toUpperCase();
+          }
+
+          map[id] = _repository.buildDiscoveredDevice(
+            id: id,
+            name: name,
+            rssi: r.rssi,
+            device: r.device,
+            parsedMac: parsedMac,
+            parsedShortPid: parsedShortPid,
+          );
+        }
+
+        _discoveredDevices = map.values.where((d) {
+          if (_filterUnknown && (d.name == "Unknown Device" || d.name.isEmpty)) {
+            return false;
+          }
+          if (_filterName.isNotEmpty) {
+            final filterKeywords = _filterName
+                .replaceAll('，', ',')
+                .split(',')
+                .map((e) => e.trim().toUpperCase())
+                .where((e) => e.isNotEmpty)
+                .toList();
+
+            if (filterKeywords.isNotEmpty) {
+              final deviceNameUpper = d.name.toUpperCase();
+              final bool isMatchAny = filterKeywords.any((kw) => deviceNameUpper.contains(kw));
+              if (!isMatchAny) return false;
+            }
+          }
+          return true;
+        }).toList()..sort((a, b) => b.rssi.compareTo(a.rssi));
+
+        for (final device in _discoveredDevices) {
+          if (!_printedDeviceIds.contains(device.id)) {
+            _printedDeviceIds.add(device.id);
+            final rawScanResult = rawResultMap[device.id];
+            if (rawScanResult != null) {
+              _printScanResultDetails(rawScanResult, device);
+            }
+          }
+        }
+
         notifyListeners();
-      }
-    });
+      });
+
+      _scanStateSub = _bleManager.isScanningStream.listen((scanning) {
+        if (!scanning && _isScanning) {
+          _isScanning = false;
+          _cancelSubscriptions();
+          notifyListeners();
+        }
+      });
+    } finally {
+      _isStartingScan = false;
+    }
   }
 
   void _printScanResultDetails(ScanResult r, DiscoveredDevice parsedDevice) {
@@ -703,7 +714,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       return false;
     }
 
-    // 下发前兜底重连：如果用户切后台看密码导致断开，先尝试无感重连一次
     if (targetDevice.device != null && (!_isBleConnected || !targetDevice.device!.isConnected)) {
       _addLog("下发前检测到蓝牙未连接，尝试兜底重连...");
       final reconnected = await reconnectSilently();
@@ -727,7 +737,8 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     }
 
     final int sessionEpoch = ++_provisionSessionEpoch;
-    bool isSessionCancelled() => _isDisposed || sessionEpoch != _provisionSessionEpoch;
+    bool isFinished = false;
+    bool isSessionCancelled() => _isDisposed || isFinished || sessionEpoch != _provisionSessionEpoch;
 
     clearError();
     _configStep = 1;
@@ -801,16 +812,19 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
             mode: ProvisionMode.junvine,
             isCancelled: isSessionCancelled,
           )
-          .then((isBindSuccess) {
+          .then((bindResult) {
             if (isSessionCancelled()) {
               if (!completer.isCompleted) completer.complete(false);
               return;
             }
-            if (isBindSuccess) {
+            if (bindResult.success) {
+              if (bindResult.deviceId != null && bindResult.deviceId!.isNotEmpty) {
+                _boundDeviceId = bindResult.deviceId;
+              }
               clearError();
               _progress = 1.0;
               _configStep = 3;
-              _addLog("设备云端注册绑定完成！", isHighlight: true);
+              _addLog("设备云端注册绑定完成！(deviceId: $_boundDeviceId)", isHighlight: true);
               if (!completer.isCompleted) completer.complete(true);
             } else {
               if (!completer.isCompleted) {
@@ -892,16 +906,19 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                       mode: ProvisionMode.hooget,
                       isCancelled: isSessionCancelled,
                     )
-                    .then((isBindSuccess) {
+                    .then((bindResult) {
                       if (isSessionCancelled()) {
                         if (!completer.isCompleted) completer.complete(false);
                         return;
                       }
-                      if (isBindSuccess) {
+                      if (bindResult.success) {
+                        if (bindResult.deviceId != null && bindResult.deviceId!.isNotEmpty) {
+                          _boundDeviceId = bindResult.deviceId;
+                        }
                         clearError();
                         _progress = 1.0;
                         _configStep = 3;
-                        _addLog("设备云端注册完成！", isHighlight: true);
+                        _addLog("设备云端注册完成！(deviceId: $_boundDeviceId)", isHighlight: true);
                         if (!completer.isCompleted) completer.complete(true);
                       } else {
                         if (!completer.isCompleted) completer.completeError(Exception("绑定设备失败，请重试"));
@@ -991,7 +1008,10 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       stage0DelayTimer?.cancel();
       notifySub?.cancel();
 
-      if (!isSessionCancelled() && !hasError && _configStep == 3) {
+      final bool completedSuccessfully = !isSessionCancelled() && !hasError && _configStep == 3;
+      isFinished = true;
+
+      if (completedSuccessfully) {
         await _releaseNotifyStream(deviceId: targetDevice.id);
         if (rememberPassword) {
           await saveWifiPassword(ssid, password);

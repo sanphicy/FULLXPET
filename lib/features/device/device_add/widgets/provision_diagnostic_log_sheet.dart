@@ -6,13 +6,14 @@ import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../device_add_provider.dart';
 
 class ProvisionDiagnosticLogSheet {
-  static void show(BuildContext context) {
+  static void show(BuildContext context, {required DeviceAddProvider provider}) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
-      builder: (_) => const _ProvisionDiagnosticLogBody(),
+      builder: (_) =>
+          ChangeNotifierProvider<DeviceAddProvider>.value(value: provider, child: const _ProvisionDiagnosticLogBody()),
     );
   }
 }

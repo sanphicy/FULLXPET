@@ -59,6 +59,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
   bool _isProgrammaticPwdSet = false;
   bool _hasRefreshedDeviceList = false;
 
+  Timer? _ssidDebounceTimer;
   int _titleTapCount = 0;
   DateTime? _lastTitleTapAt;
 
@@ -112,14 +113,29 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
   }
 
   Future<void> _tryAutoFillPassword(String ssid) async {
-    final saved = await _provider.getSavedWifiPassword(ssid);
-    if (!mounted) return;
+    final targetSsid = ssid.trim();
+    if (targetSsid.isEmpty) {
+      if (_isAutoFilledPwd && mounted) {
+        _isProgrammaticPwdSet = true;
+        _pwdCtrl.clear();
+        _isProgrammaticPwdSet = false;
+        setState(() => _isAutoFilledPwd = false);
+      }
+      return;
+    }
+
+    final saved = await _provider.getSavedWifiPassword(targetSsid);
+    if (!mounted || _ssidCtrl.text.trim() != targetSsid) return;
+
     if (saved != null && saved.isNotEmpty) {
       _isProgrammaticPwdSet = true;
       _pwdCtrl.text = saved;
       _isProgrammaticPwdSet = false;
       setState(() => _isAutoFilledPwd = true);
     } else if (_isAutoFilledPwd) {
+      _isProgrammaticPwdSet = true;
+      _pwdCtrl.clear();
+      _isProgrammaticPwdSet = false;
       setState(() => _isAutoFilledPwd = false);
     }
   }
@@ -135,7 +151,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
     if (_titleTapCount >= 5) {
       _titleTapCount = 0;
-      ProvisionDiagnosticLogSheet.show(context);
+      ProvisionDiagnosticLogSheet.show(context, provider: _provider);
     }
   }
 
@@ -178,6 +194,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
   @override
   void dispose() {
+    _ssidDebounceTimer?.cancel();
     _ssidCtrl.dispose();
     _pwdCtrl.dispose();
     _provider.removeListener(_onProviderChanged);
@@ -254,15 +271,16 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                     ),
                   ),
                   SizedBox(height: 10.h),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      onPressed: _handleRequestClose,
-                      icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF9999A6)),
-                      padding: EdgeInsets.zero,
-                      constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
+                  if (!isSuccess)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: IconButton(
+                        onPressed: _handleRequestClose,
+                        icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF9999A6)),
+                        padding: EdgeInsets.zero,
+                        constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
+                      ),
                     ),
-                  ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 260),
                     child: isSuccess
@@ -308,7 +326,6 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       key: const ValueKey('wifi_form'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 顶部产品实物图 + 设备名（5 连击呼出研发日志）
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _handleTitleTap,
@@ -366,7 +383,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
         SizedBox(height: 20.h),
 
-        // SSID 输入框 + 设备扫描下拉
+        // SSID 输入框 + 设备扫描选择面板
         Container(
           padding: EdgeInsets.symmetric(horizontal: 14.w),
           decoration: BoxDecoration(color: const Color(0xFFF5F5F9), borderRadius: BorderRadius.circular(14.r)),
@@ -377,7 +394,12 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               Expanded(
                 child: TextField(
                   controller: _ssidCtrl,
-                  onChanged: (val) => _tryAutoFillPassword(val),
+                  onChanged: (val) {
+                    _ssidDebounceTimer?.cancel();
+                    _ssidDebounceTimer = Timer(const Duration(milliseconds: 300), () {
+                      _tryAutoFillPassword(val);
+                    });
+                  },
                   decoration: const InputDecoration(hintText: "Wi-Fi 名称", border: InputBorder.none),
                 ),
               ),
@@ -392,6 +414,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       currentSsid: _ssidCtrl.text,
                     );
                     if (selected != null && selected.isNotEmpty && mounted) {
+                      _ssidDebounceTimer?.cancel();
                       _ssidCtrl.text = selected;
                       await _tryAutoFillPassword(selected);
                     }
@@ -485,7 +508,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       return;
                     }
                     final targetSsid = _ssidCtrl.text.trim();
-                    final pwd = _pwdCtrl.text.trim();
+                    final pwd = _pwdCtrl.text;
                     if (targetSsid.isEmpty || pwd.isEmpty) {
                       context.showAppToast(message: "请输入 Wi-Fi 名称和密码", type: AppToastType.info);
                       return;
@@ -521,9 +544,9 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
     );
   }
 
-  /// 状态 2：居中产品图 + 外圈进度环 + 单行阶段文案
+  /// 状态 2：居中产品图 + 外圈丝滑缓动进度环 + 单行阶段文案
   Widget _buildProvisioningContent(S s, DeviceAddProvider provider) {
-    final int percent = (provider.progress * 100).round().clamp(1, 99);
+    final double targetProgress = provider.progress.clamp(0.08, 0.99);
     String stageText = s.configStep1;
     if (provider.configStep == 2) {
       stageText = s.configStep2;
@@ -534,53 +557,61 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
     return Padding(
       key: const ValueKey('provisioning'),
       padding: EdgeInsets.symmetric(vertical: 16.h),
-      child: Column(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _handleTitleTap,
-            child: SizedBox(
-              width: 136.w,
-              height: 136.w,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 136.w,
-                    height: 136.w,
-                    child: CircularProgressIndicator(
-                      value: provider.progress.clamp(0.08, 0.99),
-                      strokeWidth: 4.5,
-                      strokeCap: StrokeCap.round,
-                      backgroundColor: const Color(0xFFEEEFF5),
-                      valueColor: const AlwaysStoppedAnimation<Color>(_primaryPurple),
-                    ),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(end: targetProgress),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        builder: (_, animatedValue, __) {
+          final int percent = (animatedValue * 100).round().clamp(1, 99);
+          return Column(
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _handleTitleTap,
+                child: SizedBox(
+                  width: 136.w,
+                  height: 136.w,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      SizedBox(
+                        width: 136.w,
+                        height: 136.w,
+                        child: CircularProgressIndicator(
+                          value: animatedValue,
+                          strokeWidth: 4.5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: const Color(0xFFEEEFF5),
+                          valueColor: const AlwaysStoppedAnimation<Color>(_primaryPurple),
+                        ),
+                      ),
+                      Container(
+                        width: 96.w,
+                        height: 96.w,
+                        padding: EdgeInsets.all(14.w),
+                        decoration: const BoxDecoration(color: Color(0xFFF7F7FA), shape: BoxShape.circle),
+                        child: _buildProductImage(size: 64.w),
+                      ),
+                    ],
                   ),
-                  Container(
-                    width: 96.w,
-                    height: 96.w,
-                    padding: EdgeInsets.all(14.w),
-                    decoration: const BoxDecoration(color: Color(0xFFF7F7FA), shape: BoxShape.circle),
-                    child: _buildProductImage(size: 64.w),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            "$stageText  $percent%",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: _textMain),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            "请保持手机靠近设备",
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5.sp, color: _textSub),
-          ),
-          SizedBox(height: 12.h),
-        ],
+              SizedBox(height: 24.h),
+              Text(
+                "$stageText  $percent%",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: _textMain),
+              ),
+              SizedBox(height: 8.h),
+              Text(
+                "请保持手机靠近设备",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5.sp, color: _textSub),
+              ),
+              SizedBox(height: 12.h),
+            ],
+          );
+        },
       ),
     );
   }

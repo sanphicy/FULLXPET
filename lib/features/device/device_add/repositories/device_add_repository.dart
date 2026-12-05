@@ -130,8 +130,25 @@ class DeviceAddRepository {
     return candidates.toList();
   }
 
-  /// 6. 向云端轮询绑定设备（支持页面退出/重置时立即取消轮询）
-  Future<bool> bindDeviceToCloud({
+  /// 从云端绑定接口响应中提取真实 deviceId
+  String? _extractCloudDeviceId(dynamic data) {
+    if (data is! Map) return null;
+    final dynamic direct = data['deviceId'] ?? data['id'];
+    if (direct != null && direct.toString().trim().isNotEmpty) {
+      return direct.toString().trim();
+    }
+    final dynamic nested = data['data'];
+    if (nested is Map) {
+      final dynamic nestedId = nested['deviceId'] ?? nested['id'];
+      if (nestedId != null && nestedId.toString().trim().isNotEmpty) {
+        return nestedId.toString().trim();
+      }
+    }
+    return null;
+  }
+
+  /// 6. 向云端轮询绑定设备（返回绑定结果与云端真实 deviceId，支持退出/重置时立即取消）
+  Future<({bool success, String? deviceId})> bindDeviceToCloud({
     required String mac,
     required String pid,
     required String nickname,
@@ -144,20 +161,20 @@ class DeviceAddRepository {
     final String cleanPid = pid.trim();
     if (cleanMac.isEmpty || cleanPid.isEmpty || cancelled()) {
       debugPrint("【绑定拦截】MAC($cleanMac) 或 PID($cleanPid) 为空或已取消，无法向云端发起绑定");
-      return false;
+      return (success: false, deviceId: null);
     }
 
     try {
       if (_cachedHomeId == null || _cachedHomeId!.isEmpty) {
         final homeListRes = await _dio.get(ApiEndpoints.homeList);
-        if (cancelled()) return false;
+        if (cancelled()) return (success: false, deviceId: null);
         final listData = homeListRes.data;
         final items = (listData is Map) ? listData['items'] as List? : null;
-        if (items == null || items.isEmpty) return false;
+        if (items == null || items.isEmpty) return (success: false, deviceId: null);
 
         _cachedHomeId = items[0]['id']?.toString() ?? '';
         final homeInfo = await _dio.get(ApiEndpoints.homeInfo(_cachedHomeId!));
-        if (cancelled()) return false;
+        if (cancelled()) return (success: false, deviceId: null);
 
         final infoData = homeInfo.data;
         if (infoData is Map && infoData['rooms'] is List) {
@@ -170,7 +187,7 @@ class DeviceAddRepository {
 
       final String homeId = _cachedHomeId ?? '';
       final String roomId = _cachedRoomId ?? '';
-      if (homeId.isEmpty || cancelled()) return false;
+      if (homeId.isEmpty || cancelled()) return (success: false, deviceId: null);
 
       final String effectiveNickname = nickname.isNotEmpty ? nickname : DiscoveredDevice.kUnifiedBrandPrefix;
 
@@ -186,15 +203,16 @@ class DeviceAddRepository {
 
         final DateTime endTime = DateTime.now().add(const Duration(minutes: 1));
         while (DateTime.now().isBefore(endTime)) {
-          if (cancelled()) return false;
+          if (cancelled()) return (success: false, deviceId: null);
           try {
-            await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
-            return !cancelled();
+            final res = await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
+            final cloudId = _extractCloudDeviceId(res.data);
+            return (success: !cancelled(), deviceId: cloudId);
           } catch (_) {}
-          if (cancelled()) return false;
+          if (cancelled()) return (success: false, deviceId: null);
           await Future.delayed(const Duration(seconds: 3));
         }
-        return false;
+        return (success: false, deviceId: null);
       }
 
       final List<String> macCandidates = _buildCandidateMacs(cleanMac);
@@ -202,7 +220,7 @@ class DeviceAddRepository {
       int attempt = 0;
 
       while (DateTime.now().isBefore(endTime)) {
-        if (cancelled()) return false;
+        if (cancelled()) return (success: false, deviceId: null);
         final String currentMac = (attempt < 2 || macCandidates.isEmpty)
             ? cleanMac
             : macCandidates[attempt % macCandidates.length];
@@ -217,18 +235,19 @@ class DeviceAddRepository {
             "locallyBound": false,
           };
 
-          await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
-          debugPrint("【绑定成功】生效 hardwareId: $currentMac, productId:$cleanPid");
-          return !cancelled();
+          final res = await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
+          final cloudId = _extractCloudDeviceId(res.data);
+          debugPrint("【绑定成功】生效 hardwareId: $currentMac, productId: $cleanPid, cloudDeviceId: $cloudId");
+          return (success: !cancelled(), deviceId: cloudId);
         } catch (_) {}
 
         attempt++;
-        if (cancelled()) return false;
+        if (cancelled()) return (success: false, deviceId: null);
         await Future.delayed(const Duration(seconds: 2));
       }
-      return false;
+      return (success: false, deviceId: null);
     } catch (e) {
-      return false;
+      return (success: false, deviceId: null);
     }
   }
 }
