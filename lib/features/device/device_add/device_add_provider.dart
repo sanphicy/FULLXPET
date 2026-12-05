@@ -216,7 +216,8 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
 
   /// 静默重连蓝牙与通知通道（不重复扫描设备周围 Wi-Fi，保留表单内容）
-  Future<bool> reconnectSilently() async {
+  /// 重连蓝牙与通知通道（isManual 为 true 时，失败会向 UI 显式报错）
+  Future<bool> reconnectSilently({bool isManual = false}) async {
     final targetDevice = _activeTargetDevice;
     if (_isDisposed || targetDevice?.device == null || _configStep != 0) return false;
     if (_isReconnecting) return false;
@@ -231,14 +232,33 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     notifyListeners();
 
     try {
+      // 1. 先检查手机蓝牙是否开启
+      final adapterState = await FlutterBluePlus.adapterState.first.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => BluetoothAdapterState.unknown,
+      );
+      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+
+      if (adapterState != BluetoothAdapterState.on) {
+        _isBleConnected = false;
+        _addLog("重连失败：手机蓝牙未开启", isError: true);
+        setError("手机蓝牙已关闭，请开启蓝牙后重试");
+        return false;
+      }
+
+      // 2. 尝试重连设备
       await _releaseNotifyStream(deviceId: targetDevice.id);
       final ok = await _bleManager
           .connectToDevice(targetDevice.device!)
           .timeout(const Duration(seconds: 8), onTimeout: () => false);
       if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+
       if (!ok) {
         _isBleConnected = false;
-        _addLog("蓝牙静默重连失败", isError: true);
+        _addLog("蓝牙重连失败", isError: true);
+        if (isManual) {
+          setError("重连失败，请确认设备已开机并靠近手机");
+        }
         return false;
       }
 
@@ -249,11 +269,14 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
       await _ensureNotifyStream(targetDevice.id);
       _isReadyForWifi = true;
-      _addLog("蓝牙静默重连成功", isHighlight: true);
+      _addLog("蓝牙重连成功", isHighlight: true);
       return true;
     } catch (e) {
       _isBleConnected = false;
-      _addLog("蓝牙静默重连异常: $e", isError: true);
+      _addLog("蓝牙重连异常: $e", isError: true);
+      if (isManual) {
+        setError("重连失败，请确认设备已开机并靠近手机");
+      }
       return false;
     } finally {
       if (!_isDisposed && epoch == _provisionSessionEpoch) {
