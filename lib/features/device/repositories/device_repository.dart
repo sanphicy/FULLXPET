@@ -326,17 +326,35 @@ class DeviceRepository {
     return DeviceLogPageDto.fromJson(raw);
   }
 
-  /// 检查设备是否有待升级固件
+  /// 检查设备是否有待升级固件（兼容 { code, data: [...] } 与直接返回 List/Map）
   Future<JsonMap?> checkPendingFirmware(String deviceId) async {
     try {
       final res = await _dio.get(ApiEndpoints.checkFirmware(deviceId));
-      final rawData = res.data;
-      if (rawData is List && rawData.isNotEmpty) {
-        return JsonMap.from(rawData.first as Map);
-      } else if (rawData is Map) {
-        return JsonMap.from(rawData);
+      final raw = res.data;
+      dynamic payload = raw;
+      if (raw is Map) {
+        if (raw['code'] != null && raw['code'] != 0 && raw['code'].toString() != '0') {
+          return null;
+        }
+        payload = raw['data'] ?? raw;
       }
-    } catch (_) {}
+
+      if (payload is List && payload.isNotEmpty) {
+        final maps = payload.whereType().map((e) => JsonMap.from(e)).toList();
+        if (maps.isEmpty) return null;
+        final pending = maps.firstWhere(
+          (m) => m['status']?.toString().toLowerCase() == 'pending',
+          orElse: () => maps.first,
+        );
+        return pending;
+      }
+
+      if (payload is Map && payload.isNotEmpty) {
+        return JsonMap.from(payload);
+      }
+    } catch (e) {
+      debugPrint('检查固件更新失败 [$deviceId]: $e');
+    }
     return null;
   }
 
@@ -346,7 +364,7 @@ class DeviceRepository {
       await _dio.post(ApiEndpoints.upgradeFirmware(deviceId, recordId));
       return true;
     } catch (e) {
-      debugPrint('下发固件升级指令失败 [$deviceId]:$e');
+      debugPrint('下发固件升级指令失败 [$deviceId]: $e');
       return false;
     }
   }

@@ -35,6 +35,8 @@ class DeviceSettingScaffold extends StatelessWidget {
 
   final bool hasNewFirmware;
   final String newFirmwareVersion;
+  final String firmwareType;
+  final String releaseNote;
   final bool isOtaUpdating;
   final AsyncBoolCallback? onStartOtaUpgrade;
 
@@ -63,6 +65,8 @@ class DeviceSettingScaffold extends StatelessWidget {
     this.onWifiTap,
     this.hasNewFirmware = false,
     this.newFirmwareVersion = '',
+    this.firmwareType = '',
+    this.releaseNote = '',
     this.isOtaUpdating = false,
     this.onStartOtaUpgrade,
     this.extraToolTiles = const [],
@@ -85,6 +89,17 @@ class DeviceSettingScaffold extends StatelessWidget {
     final clean = displayId.trim();
     if (clean.length <= kStandardBatchIdLength) return clean;
     return '${clean.substring(0, kStandardBatchIdLength)}…';
+  }
+
+  String _formatFirmwareTypeLabel(String rawType) {
+    switch (rawType.trim().toLowerCase()) {
+      case 'mcu':
+        return 'MCU 固件';
+      case 'module':
+        return '模组固件';
+      default:
+        return rawType.trim().isNotEmpty ? rawType.trim().toUpperCase() : '设备固件';
+    }
   }
 
   @override
@@ -343,15 +358,34 @@ class DeviceSettingScaffold extends StatelessWidget {
     }
   }
 
-  /// 统一 OTA 升级确认弹窗
+  /// 统一 OTA 升级确认弹窗（展示类型、版本号与更新说明）
   void _showOtaDialog(BuildContext context, S s) {
+    final typeLabel = _formatFirmwareTypeLabel(firmwareType);
+    final noteText = releaseNote.trim().isNotEmpty ? releaseNote.trim() : '修复已知问题并优化设备运行稳定性。';
+
     showDialog(
       context: context,
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(s.firmwareUpgrade, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          content: Text(s.newFirmwareFound(newFirmwareVersion)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${s.newFirmwareFound(newFirmwareVersion)}（$typeLabel）',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '更新内容：',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: subTextColor),
+              ),
+              const SizedBox(height: 4),
+              Text(noteText, style: const TextStyle(fontSize: 13, color: Color(0xFF555555), height: 1.45)),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),

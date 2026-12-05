@@ -13,6 +13,8 @@ class DeviceOtaController {
   bool _hasNewFirmware = false;
   String _newFirmwareVersion = '';
   String _pendingOtaRecordId = '';
+  String _firmwareType = '';
+  String _releaseNote = '';
   bool _isOtaUpdating = false;
   bool _isDisposed = false;
   bool _isPollingTickRunning = false;
@@ -35,7 +37,24 @@ class DeviceOtaController {
 
   bool get hasNewFirmware => _hasNewFirmware;
   String get newFirmwareVersion => _newFirmwareVersion;
+  String get firmwareType => _firmwareType;
+  String get releaseNote => _releaseNote;
   bool get isOtaUpdating => _isOtaUpdating;
+
+  String _resolveReleaseNote(Map<String, dynamic> data) {
+    final i18n = data['copyI18n'];
+    if (i18n is Map) {
+      final zh = i18n['zh-CN']?.toString().trim() ?? '';
+      final en = i18n['en-US']?.toString().trim() ?? '';
+      if (zh.isNotEmpty) return zh;
+      if (en.isNotEmpty) return en;
+    }
+    for (final key in ['copyZh', 'copy', 'copyEn', 'description', 'remark']) {
+      final val = data[key]?.toString().trim() ?? '';
+      if (val.isNotEmpty) return val;
+    }
+    return '';
+  }
 
   Future<void> checkFirmwareUpdate({String fallbackVersion = '最新'}) async {
     final id = _getDeviceId();
@@ -46,15 +65,20 @@ class DeviceOtaController {
       final otaData = await _deviceRepo.checkPendingFirmware(id);
       if (_isDisposed || seq != _requestSeq) return;
 
-      if (otaData != null && otaData['recordId'] != null) {
+      final recordIdStr = otaData?['recordId']?.toString().trim() ?? '';
+      if (otaData != null && recordIdStr.isNotEmpty && recordIdStr != 'null') {
         final rawVersion = otaData['version']?.toString().trim();
         _hasNewFirmware = true;
         _newFirmwareVersion = (rawVersion != null && rawVersion.isNotEmpty) ? rawVersion : fallbackVersion;
-        _pendingOtaRecordId = otaData['recordId'].toString();
+        _pendingOtaRecordId = recordIdStr;
+        _firmwareType = otaData['firmwareType']?.toString().trim().toLowerCase() ?? '';
+        _releaseNote = _resolveReleaseNote(otaData);
       } else {
         _hasNewFirmware = false;
         _newFirmwareVersion = '';
         _pendingOtaRecordId = '';
+        _firmwareType = '';
+        _releaseNote = '';
       }
       _onStateChanged();
     } catch (_) {}
@@ -90,6 +114,8 @@ class DeviceOtaController {
 
     _hasNewFirmware = false;
     _pendingOtaRecordId = '';
+    _firmwareType = '';
+    _releaseNote = '';
     _isOtaUpdating = true;
     _onStateChanged();
 
@@ -103,6 +129,8 @@ class DeviceOtaController {
     return true;
   }
 
+  String _normalizeVersion(String v) => v.trim().toLowerCase().replaceFirst(RegExp(r'^v'), '');
+
   void _startPolling({
     required String deviceId,
     required String targetVersion,
@@ -113,6 +141,7 @@ class DeviceOtaController {
     _pollingTimer?.cancel();
     _isPollingTickRunning = false;
     final startTime = DateTime.now();
+    final normTarget = _normalizeVersion(targetVersion);
 
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
       if (_isDisposed || seq != _requestSeq) {
@@ -130,7 +159,11 @@ class DeviceOtaController {
       try {
         await _deviceRepo.fetchDeviceProperties(deviceId);
         if (_isDisposed || seq != _requestSeq) return;
-        if (_getCurrentFirmwareVersion() == targetVersion) {
+        final currentVer = _getCurrentFirmwareVersion().trim();
+        if (currentVer.isNotEmpty &&
+            normTarget.isNotEmpty &&
+            normTarget != '最新' &&
+            _normalizeVersion(currentVer) == normTarget) {
           stopPolling(notify: true);
         }
       } catch (e) {
@@ -157,6 +190,8 @@ class DeviceOtaController {
     _hasNewFirmware = false;
     _newFirmwareVersion = '';
     _pendingOtaRecordId = '';
+    _firmwareType = '';
+    _releaseNote = '';
   }
 
   void dispose() {

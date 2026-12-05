@@ -61,6 +61,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   bool get hasNewFirmware => _otaController.hasNewFirmware;
   String get newFirmwareVersion => _otaController.newFirmwareVersion;
   bool get isOtaUpdating => _otaController.isOtaUpdating;
+  String get firmwareType => _otaController.firmwareType;
+  String get releaseNote => _otaController.releaseNote;
   int get savedCalibrationWeight => _savedCalibrationWeight;
   String get currentTimeZoneId => _currentTimeZoneId;
 

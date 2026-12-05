@@ -53,7 +53,8 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   bool get hasNewFirmware => _otaController.hasNewFirmware;
   String get newFirmwareVersion => _otaController.newFirmwareVersion;
   bool get isOtaUpdating => _otaController.isOtaUpdating;
-
+  String get firmwareType => _otaController.firmwareType;
+  String get releaseNote => _otaController.releaseNote;
   StreamSubscription? _repoSub;
   StreamSubscription? _dpidSub;
   Timer? _optimisticResetTimer;
