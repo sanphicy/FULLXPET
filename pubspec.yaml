@@ -109,6 +109,7 @@ flutter:
   # 静态资源文件目录
   assets:
     - assets/images/
+    - assets/images/pet/
     - assets/data/device_batch_mapping.json
 
 # 应用桌面图标配置

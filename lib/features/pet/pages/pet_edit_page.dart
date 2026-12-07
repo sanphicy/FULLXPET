@@ -15,6 +15,9 @@ import 'package:fullxpet/locator.dart';
 import '../models/pet_dto.dart';
 import '../pet_provider.dart';
 import '../widgets/breed_picker_sheet.dart';
+import '../widgets/pet_image_preview.dart';
+import '../widgets/pet_photo_guide_sheet.dart';
+import '../widgets/pet_photo_section.dart';
 
 class PetEditPage extends StatefulWidget {
   final PetDto? initialPet;
@@ -27,9 +30,16 @@ class PetEditPage extends StatefulWidget {
 class _PetEditPageState extends State<PetEditPage> {
   static const Color _primaryPurple = AppTheme.primaryPurple;
 
+  /// 需要摄像头 AI 识别的设备 productId 集合（可按需继续追加新机型）
+  static const Set<String> _kAiRecognitionProductIds = {
+    '9c2608de680bf9b6', // AI 喂食器
+  };
+
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _weightCtrl = TextEditingController();
   final TextEditingController _extInfoCtrl = TextEditingController();
+  final GlobalKey _avatarSectionKey = GlobalKey();
+  final GlobalKey _photoSectionKey = GlobalKey();
 
   final List<PetPhotoDto> _photos = [];
   final Set<String> _selectedDeviceIds = {};
@@ -54,6 +64,33 @@ class _PetEditPageState extends State<PetEditPage> {
     return !_selectedDeviceIds.containsAll(_initialDeviceIds);
   }
 
+  /// 判断单台设备是否属于需要 AI 视觉识别的设备（优先匹配 linkType，再匹配 productId）
+  bool _isAiRecognitionDevice(String deviceId, List<DeviceItemDto> allDevices) {
+    for (final linked in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[]) {
+      if (linked.deviceId == deviceId) {
+        if (linked.linkType.trim().toLowerCase() == 'feeder') return true;
+        if (_kAiRecognitionProductIds.contains(linked.productId.trim().toLowerCase())) return true;
+      }
+    }
+    for (final device in allDevices) {
+      if (device.deviceId == deviceId) {
+        if (_kAiRecognitionProductIds.contains(device.productId.trim().toLowerCase())) return true;
+      }
+    }
+    return false;
+  }
+
+  /// 当前已勾选的设备中是否包含 AI 识别设备
+  bool _hasAiRecognitionDevice(List<DeviceItemDto> allDevices) {
+    return _selectedDeviceIds.any((id) => _isAiRecognitionDevice(id, allDevices));
+  }
+
+  int _resolveMaxPhotos(List<DeviceItemDto> allDevices) {
+    return _hasAiRecognitionDevice(allDevices)
+        ? PetPhotoSection.kAiRecommendedMaxPhotos
+        : PetPhotoSection.kDefaultMaxPhotos;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -72,7 +109,8 @@ class _PetEditPageState extends State<PetEditPage> {
       _avatarDisplay = p.avatarDisplay;
       _breedCode = p.breedCode;
       _breedName = p.breedName;
-      _photos.addAll(p.photos);
+      // 老档案完整保留已有照片（最多 5 张），不在初始化时强行截断
+      _photos.addAll(p.photos.take(PetPhotoSection.kDefaultMaxPhotos));
 
       for (final d in p.linkedDevices) {
         final id = d.deviceId.trim();
@@ -131,49 +169,36 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  void _showImagePicker({bool isAvatar = true}) {
+  Future<void> _showImagePicker({bool isAvatar = true}) async {
     if (_isUploadingAvatar || _isUploadingPhoto) return;
+
+    final allDevices = context.read<DeviceProvider>().devices;
+    final bool isAiDevice = _hasAiRecognitionDevice(allDevices);
+    final int maxPhotos = _resolveMaxPhotos(allDevices);
+
+    if (!isAvatar && _photos.length >= maxPhotos) {
+      context.showAppToast(
+        message: isAiDevice ? '已关联喂食器，建议保留 $maxPhotos 张清晰侧身照以保证识别速度' : '最多只能上传 $maxPhotos 张宠物照片',
+        type: AppToastType.info,
+      );
+      return;
+    }
+
+    final source = await PetPhotoGuideSheet.show(
+      context,
+      isAvatar: isAvatar,
+      petType: _petType,
+      isAiDevice: isAiDevice,
+    );
+    if (source == null || !mounted) return;
+
     final s = S.of(context)!;
     final provider = context.read<PetProvider>();
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: Text(s.chooseFromGallery),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (isAvatar) {
-                    await _handleAvatarUpload(provider, ImageSource.gallery, s);
-                  } else {
-                    await _handlePhotoUpload(provider, ImageSource.gallery, s);
-                  }
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: Text(s.takePhoto),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  if (isAvatar) {
-                    await _handleAvatarUpload(provider, ImageSource.camera, s);
-                  } else {
-                    await _handlePhotoUpload(provider, ImageSource.camera, s);
-                  }
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+    if (isAvatar) {
+      await _handleAvatarUpload(provider, source, s);
+    } else {
+      await _handlePhotoUpload(provider, source, s, maxPhotos: maxPhotos);
+    }
   }
 
   Future<void> _handleAvatarUpload(PetProvider provider, ImageSource source, S s) async {
@@ -197,8 +222,8 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  Future<void> _handlePhotoUpload(PetProvider provider, ImageSource source, S s) async {
-    if (_isUploadingPhoto) return;
+  Future<void> _handlePhotoUpload(PetProvider provider, ImageSource source, S s, {required int maxPhotos}) async {
+    if (_isUploadingPhoto || _photos.length >= maxPhotos) return;
     setState(() => _isUploadingPhoto = true);
     try {
       final uploadRes = await provider.uploadAvatar(source);
@@ -206,7 +231,9 @@ class _PetEditPageState extends State<PetEditPage> {
 
       if (uploadRes != null && uploadRes.avatar.isNotEmpty) {
         setState(() {
-          _photos.add(PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay));
+          if (_photos.length < maxPhotos) {
+            _photos.add(PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay));
+          }
         });
         context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
       } else if (provider.errorMsg.isNotEmpty) {
@@ -241,11 +268,12 @@ class _PetEditPageState extends State<PetEditPage> {
     );
   }
 
-  /// 多选设备弹窗（新增与编辑共用）
+  /// 多选设备弹窗（新增与编辑共用；新关联喂食器时联动提示照片数量）
   void _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) {
     final deviceProvider = context.read<DeviceProvider>();
     final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
     final bool requireAtLeastOne = _isEditMode && _initialDeviceIds.isNotEmpty;
+    final bool wasAiDevice = _hasAiRecognitionDevice(devices);
 
     showModalBottomSheet(
       context: context,
@@ -366,6 +394,17 @@ class _PetEditPageState extends State<PetEditPage> {
                                 ..addAll(tempSelected);
                             });
                             Navigator.pop(ctx);
+
+                            // 若本次新勾选了 AI 识别设备，根据当前照片状态给予轻量提示
+                            final isNowAiDevice = _hasAiRecognitionDevice(devices);
+                            if (!wasAiDevice && isNowAiDevice && mounted) {
+                              if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
+                                context.showAppToast(message: '已关联喂食器，建议将下方照片精简至 2 张以提升识别速度', type: AppToastType.info);
+                              } else if (_avatarPath.isEmpty ||
+                                  _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
+                                context.showAppToast(message: '已关联喂食器，建议补齐正面头像与 2 张侧身全身照', type: AppToastType.info);
+                              }
+                            }
                           },
                           child: Text(
                             tempSelected.isEmpty ? '确定（暂不绑定）' : '确定（已选 ${tempSelected.length} 台）',
@@ -470,6 +509,105 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
+  /// 绑定喂食器且照片超过 2 张时的保存前软提醒
+  Future<bool> _confirmSaveWhenPhotosOverAiLimit() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          '照片数量提示',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+        ),
+        content: Text(
+          '当前已绑定喂食器，宠物照片超过 ${PetPhotoSection.kAiRecommendedMaxPhotos} 张可能增加设备识别耗时。建议精简为 ${PetPhotoSection.kAiRecommendedMaxPhotos} 张清晰的左、右侧身全身照，是否先去调整？',
+          style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('仍要保存', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              '去精简',
+              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (result == false) {
+      final photoCtx = _photoSectionKey.currentContext;
+      if (photoCtx != null && mounted) {
+        Scrollable.ensureVisible(
+          photoCtx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignment: 0.2,
+        );
+      }
+      return false;
+    }
+    return result == true;
+  }
+
+  /// 绑定喂食器但未上传头像或侧身照时的保存前软提醒
+  Future<bool> _confirmSaveWhenMissingAiPhotos() async {
+    final bool missingAvatar = _avatarPath.isEmpty;
+    final bool missingPhotos = _photos.isEmpty;
+
+    final String tipText;
+    if (missingAvatar && missingPhotos) {
+      tipText = '当前已绑定喂食器，未上传正面头像和侧身照片将影响设备识别效果，是否先去补充？';
+    } else if (missingAvatar) {
+      tipText = '当前已绑定喂食器，未上传清晰正面头像将影响设备识别效果，是否先去补充？';
+    } else {
+      tipText = '当前已绑定喂食器，未上传侧身全身照将影响设备识别效果，是否先去补充？';
+    }
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          '照片补充提示',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+        ),
+        content: Text(tipText, style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('稍后再传', style: TextStyle(color: Colors.grey)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              '去上传',
+              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (result == false) {
+      final targetCtx = (missingAvatar ? _avatarSectionKey : _photoSectionKey).currentContext;
+      if (targetCtx != null && mounted) {
+        Scrollable.ensureVisible(
+          targetCtx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignment: 0.2,
+        );
+      }
+      return false;
+    }
+    return result == true;
+  }
+
   Future<void> _submit() async {
     if (_isUploadingAvatar || _isUploadingPhoto) {
       context.showAppToast(message: '图片正在上传，请稍候', type: AppToastType.info);
@@ -486,11 +624,22 @@ class _PetEditPageState extends State<PetEditPage> {
       return;
     }
 
+    final allDevices = context.read<DeviceProvider>().devices;
+    final bool isAiDevice = _hasAiRecognitionDevice(allDevices);
+    if (isAiDevice && _photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
+      final shouldContinue = await _confirmSaveWhenPhotosOverAiLimit();
+      if (!shouldContinue || !mounted) return;
+    } else if (isAiDevice && (_avatarPath.isEmpty || _photos.isEmpty)) {
+      final shouldContinue = await _confirmSaveWhenMissingAiPhotos();
+      if (!shouldContinue || !mounted) return;
+    }
+
     final weightKg = double.tryParse(_weightCtrl.text.trim()) ?? 0.0;
     final weightGrams = (weightKg * 1000).round();
 
     setState(() => _isSaving = true);
     final provider = context.read<PetProvider>();
+    final photoKeys = _photos.take(PetPhotoSection.kDefaultMaxPhotos).map((e) => e.key).toList();
     bool ok;
     if (_isEditMode) {
       ok = await provider.updatePet(
@@ -498,7 +647,7 @@ class _PetEditPageState extends State<PetEditPage> {
         petType: _petType,
         name: name,
         avatarPath: _avatarPath,
-        photoKeys: _photos.map((e) => e.key).toList(),
+        photoKeys: photoKeys,
         sex: _sex,
         activeness: _activeness,
         birth: _birthTimestamp,
@@ -512,7 +661,7 @@ class _PetEditPageState extends State<PetEditPage> {
         petType: _petType,
         name: name,
         avatarPath: _avatarPath,
-        photoKeys: _photos.map((e) => e.key).toList(),
+        photoKeys: photoKeys,
         sex: _sex,
         activeness: _activeness,
         birth: _birthTimestamp,
@@ -539,6 +688,9 @@ class _PetEditPageState extends State<PetEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final deviceProvider = context.watch<DeviceProvider>();
+    final bool isAiDevice = _hasAiRecognitionDevice(deviceProvider.devices);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9FC),
       appBar: AppBar(
@@ -563,40 +715,85 @@ class _PetEditPageState extends State<PetEditPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // 头像区：有图时点头像预览大图，点相机图标直接更换
                 Center(
-                  child: GestureDetector(
-                    onTap: () => _showImagePicker(isAvatar: true),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        AppAvatar(avatarUrl: _avatarDisplay, radius: 46),
-                        if (_isUploadingAvatar)
-                          Container(
-                            width: 92,
-                            height: 92,
-                            decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
-                            child: const Center(
-                              child: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                  key: _avatarSectionKey,
+                  child: Column(
+                    children: [
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              if (_avatarDisplay.isNotEmpty) {
+                                PetImagePreview.showAvatar(
+                                  context,
+                                  imageUrl: _avatarDisplay,
+                                  onReplace: () => _showImagePicker(isAvatar: true),
+                                );
+                              } else {
+                                _showImagePicker(isAvatar: true);
+                              }
+                            },
+                            child: AppAvatar(avatarUrl: _avatarDisplay, radius: 46),
+                          ),
+                          if (_isUploadingAvatar)
+                            Container(
+                              width: 92,
+                              height: 92,
+                              decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
+                              child: const Center(
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                ),
+                              ),
+                            ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: GestureDetector(
+                              onTap: () => _showImagePicker(isAvatar: true),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: const BoxDecoration(color: _primaryPurple, shape: BoxShape.circle),
+                                child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
                               ),
                             ),
                           ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: const BoxDecoration(color: _primaryPurple, shape: BoxShape.circle),
-                            child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      GestureDetector(
+                        onTap: () => _showImagePicker(isAvatar: true),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _primaryPurple.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.center_focus_weak_rounded, size: 13.5, color: _primaryPurple),
+                              const SizedBox(width: 5),
+                              Text(
+                                isAiDevice ? '建议上传清晰正面照（含头和前肢），便于识别' : '建议上传爱宠清晰正面照（含头和前肢）',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: _primaryPurple,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 Row(
                   children: [
@@ -674,13 +871,28 @@ class _PetEditPageState extends State<PetEditPage> {
                 const SizedBox(height: 16),
 
                 // 绑定设备卡片（新增与编辑共用，支持多选与改绑）
-                Consumer<DeviceProvider>(
-                  builder: (context, deviceProvider, _) => _buildBoundDevicesCard(context, deviceProvider),
-                ),
+                _buildBoundDevicesCard(context, deviceProvider),
                 const SizedBox(height: 16),
 
-                // 宠物照片卡片（新增与编辑共用）
-                _buildPhotosCard(),
+                // 宠物照片墙（根据是否绑定喂食器自动切换 5 张 / 2 张模式 + 大图预览）
+                PetPhotoSection(
+                  key: _photoSectionKey,
+                  photos: _photos,
+                  isUploading: _isUploadingPhoto,
+                  isAiDevice: isAiDevice,
+                  onAddPhoto: () => _showImagePicker(isAvatar: false),
+                  onRemovePhoto: (index) {
+                    if (index >= 0 && index < _photos.length) {
+                      setState(() => _photos.removeAt(index));
+                    }
+                  },
+                  onShowGuide: () => PetPhotoGuideSheet.showTipsOnly(
+                    context,
+                    isAvatar: false,
+                    petType: _petType,
+                    isAiDevice: isAiDevice,
+                  ),
+                ),
                 const SizedBox(height: 16),
 
                 _buildCardGroup(
@@ -1008,93 +1220,6 @@ class _PetEditPageState extends State<PetEditPage> {
         label,
         style: TextStyle(fontSize: 10, color: textColor, fontWeight: FontWeight.w600),
       ),
-    );
-  }
-
-  Widget _buildPhotosCard() {
-    return _buildCardGroup(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-          child: Text(
-            '宠物照片',
-            style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          child: Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              ..._photos.asMap().entries.map((entry) {
-                final index = entry.key;
-                final url = entry.value.url;
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.network(
-                        url,
-                        width: 76,
-                        height: 76,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          width: 76,
-                          height: 76,
-                          color: const Color(0xFFF0EFF5),
-                          child: const Icon(Icons.pets, color: Colors.grey),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: -6,
-                      right: -6,
-                      child: GestureDetector(
-                        onTap: () => setState(() => _photos.removeAt(index)),
-                        child: Container(
-                          padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                          child: const Icon(Icons.close, color: Colors.white, size: 14),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-              GestureDetector(
-                onTap: () => _showImagePicker(isAvatar: false),
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9F9FC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE5E5E5), width: 1.5),
-                  ),
-                  child: _isUploadingPhoto
-                      ? const Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(color: _primaryPurple, strokeWidth: 2),
-                          ),
-                        )
-                      : const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 26),
-                            SizedBox(height: 4),
-                            Text('上传照片', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                          ],
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
