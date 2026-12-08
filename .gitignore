@@ -52,3 +52,5 @@ app.*.map.json
 /android/**/*.jks      # 过滤签名密钥文件
 /android/**/*.keystore # 过滤签名密钥文件
 /android/key.properties # 过滤包含密码的配置文件
+# Widget Preview related
+.widget_preview/

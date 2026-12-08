@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
@@ -18,7 +19,7 @@ class FeedbackRepository {
       final dto = FeedbackAttachmentDto.fromJson(data);
       if (dto.key.isNotEmpty || dto.url.isNotEmpty) return dto;
     }
-    throw const ApiException(message: '图片上传失败，请稍后重试');
+    throw ApiException(message: locator<LocaleProvider>().l10n.imageUploadFailed);
   }
 
   /// 提交意见反馈（priority 固定默认 normal）
@@ -65,6 +66,6 @@ class FeedbackRepository {
     if (data is Map<String, dynamic>) {
       return FeedbackItemDto.fromJson(data);
     }
-    throw const ApiException(message: '未获取到反馈详情');
+    throw ApiException(message: locator<LocaleProvider>().l10n.feedbackDetailFailed);
   }
 }

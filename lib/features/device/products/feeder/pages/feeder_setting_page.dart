@@ -31,27 +31,28 @@ class _FeederSettingView extends StatelessWidget {
     FeederViewModel vm, {
     bool openScheduleAfterAgree = true,
   }) async {
+    final s = S.of(context)!;
     if (!vm.isTimerEnabled) {
       final bool? confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) {
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Text('定时模式提示', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            content: const Text(
-              '定时仅在敞开模式下生效，开启定时将同时为您开启敞开模式，是否继续？',
-              style: TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
+            title: Text(s.timerModeNoticeTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            content: Text(
+              s.timerModeNoticeContent,
+              style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消', style: TextStyle(color: Colors.grey)),
+                child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text(
-                  '同意并开启',
-                  style: TextStyle(color: primaryPurple, fontWeight: FontWeight.bold),
+                child: Text(
+                  s.agreeAndEnable,
+                  style: const TextStyle(color: primaryPurple, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -66,7 +67,7 @@ class _FeederSettingView extends StatelessWidget {
       if (!ok) {
         return;
       }
-      context.showAppToast(message: '已开启定时与敞开模式', type: AppToastType.success);
+      context.showAppToast(message: s.timerOpenModeEnabled, type: AppToastType.success);
     }
 
     if (openScheduleAfterAgree && context.mounted) {
@@ -92,13 +93,13 @@ class _FeederSettingView extends StatelessWidget {
       wifiSsid: vm.wifiSsid,
       onWifiTap: () => FeederWifiSheet.show(context, vm),
       customSections: [
-        const DeviceSettingSectionTitle(title: '画面设置'),
+        DeviceSettingSectionTitle(title: s.videoSettings),
         DeviceSettingCardGroup(
           children: [
             DeviceSettingTile(
               icon: Icons.flip_camera_android_rounded,
               iconColor: primaryPurple,
-              title: '画面翻转',
+              title: s.videoFlip,
               showDivider: true,
               trailingWidget: Switch(
                 value: vm.isVideoFlipped,
@@ -110,7 +111,7 @@ class _FeederSettingView extends StatelessWidget {
             DeviceSettingTile(
               icon: Icons.access_time_rounded,
               iconColor: const Color(0xFF3B9EBA),
-              title: '时间水印',
+              title: s.timeWatermark,
               showDivider: false,
               trailingWidget: Switch(
                 value: vm.isTimeWatermarkEnabled,
@@ -127,8 +128,8 @@ class _FeederSettingView extends StatelessWidget {
             DeviceSettingTile(
               icon: Icons.schedule_rounded,
               iconColor: primaryPurple,
-              title: '定时模式',
-              subtitle: vm.isTimerEnabled ? '已开启 · 点击配置时间段' : '仅在敞开模式下生效',
+              title: s.timerModeLabel,
+              subtitle: vm.isTimerEnabled ? s.timerEnabledHint : s.timerOnlyOpenMode,
               showDivider: true,
               trailingWidget: Switch(
                 value: vm.isTimerEnabled,
@@ -146,17 +147,17 @@ class _FeederSettingView extends StatelessWidget {
             DeviceSettingTile(
               icon: Icons.timer_outlined,
               iconColor: const Color(0xFF3B9EBA),
-              title: '定时出粮时间段',
+              title: s.feedingTimerRange,
               trailingText: vm.singleTimerRange != null
                   ? '${vm.singleTimerRange!.start}-${vm.singleTimerRange!.end}'
-                  : '未设置',
+                  : s.notSet,
               showDivider: false,
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
             ),
             DeviceSettingTile(
               icon: Icons.record_voice_over_outlined,
               iconColor: primaryPurple,
-              title: '呼唤录音',
+              title: s.callRecording,
               showDivider: false,
               onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
             ),

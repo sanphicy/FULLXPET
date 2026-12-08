@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/widgets/device_detail_app_bar.dart';
@@ -32,6 +33,7 @@ class _FeederManagerView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final vm = context.watch<FeederViewModel>();
 
     return Scaffold(
@@ -58,11 +60,11 @@ class _FeederManagerView extends StatelessWidget {
               children: [
                 _buildMediaViewport(vm),
                 const SizedBox(height: 14),
-                _buildPushRodCard(context, vm),
+                _buildPushRodCard(context, s, vm),
                 const SizedBox(height: 14),
                 const FeederControlBoard(),
                 const SizedBox(height: 14),
-                _buildChildLockCard(vm),
+                _buildChildLockCard(s, vm),
                 const SizedBox(height: 20),
               ],
             ),
@@ -94,7 +96,7 @@ class _FeederManagerView extends StatelessWidget {
     );
   }
 
-  Widget _buildPushRodCard(BuildContext context, FeederViewModel vm) {
+  Widget _buildPushRodCard(BuildContext context, S s, FeederViewModel vm) {
     final bool isDispensed = vm.isDoorDispensed;
     final bool canManualControl = vm.currentMode == FeederMode.open;
 
@@ -120,9 +122,9 @@ class _FeederManagerView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '推拉杆',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
+                Text(
+                  s.pushRod,
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -137,7 +139,7 @@ class _FeederManagerView extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      isDispensed ? '已推出' : '已收回',
+                      isDispensed ? s.pushedOut : s.retracted,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -154,7 +156,7 @@ class _FeederManagerView extends StatelessWidget {
           else
             GestureDetector(
               onTap: () {
-                context.showAppToast(message: '仅敞开模式下支持手动推拉', type: AppToastType.info);
+                context.showAppToast(message: s.manualPushOnlyInOpenMode, type: AppToastType.info);
               },
               child: Opacity(
                 opacity: 0.42,
@@ -168,7 +170,7 @@ class _FeederManagerView extends StatelessWidget {
     );
   }
 
-  Widget _buildChildLockCard(FeederViewModel vm) {
+  Widget _buildChildLockCard(S s, FeederViewModel vm) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
@@ -193,15 +195,15 @@ class _FeederManagerView extends StatelessWidget {
                 child: Icon(vm.isChildLock ? Icons.lock_rounded : Icons.lock_open_rounded, color: _primary, size: 19),
               ),
               const SizedBox(width: 12),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '童锁保护',
+                    s.childLockProtection,
                     style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
                   ),
                   SizedBox(height: 2),
-                  Text('开启后物理按键锁定，防止误触', style: TextStyle(fontSize: 11.5, color: _textSub)),
+                  Text(s.childLockSubtitle, style: TextStyle(fontSize: 11.5, color: _textSub)),
                 ],
               ),
             ],

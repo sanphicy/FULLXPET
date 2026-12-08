@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/locator.dart';
@@ -69,6 +70,7 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final kw = _keyword.trim().toLowerCase();
     final filtered = kw.isEmpty
         ? _allBreeds
@@ -89,7 +91,7 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
               child: Text(
-                widget.petType == 'dog' ? '选择狗狗品种' : '选择猫咪品种',
+                widget.petType == 'dog' ? s.selectDogBreed : s.selectCatBreed,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
               ),
             ),
@@ -99,7 +101,7 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
                 controller: _searchCtrl,
                 onChanged: (v) => setState(() => _keyword = v),
                 decoration: InputDecoration(
-                  hintText: '搜索品种名称或首字母',
+                  hintText: s.searchBreed,
                   hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
                   prefixIcon: const Icon(Icons.search, size: 18, color: Colors.grey),
                   suffixIcon: _keyword.isNotEmpty
@@ -131,14 +133,14 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
                           const SizedBox(height: 10),
                           TextButton(
                             onPressed: () => _loadBreeds(forceRefresh: true),
-                            child: const Text('重试', style: TextStyle(color: AppTheme.primaryPurple)),
+                            child: Text(s.retry, style: const TextStyle(color: AppTheme.primaryPurple)),
                           ),
                         ],
                       ),
                     )
                   : filtered.isEmpty
-                  ? const Center(
-                      child: Text('未找到匹配品种', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                  ? Center(
+                      child: Text(s.noBreedFound, style: TextStyle(fontSize: 13, color: Colors.grey)),
                     )
                   : ListView.separated(
                       physics: const ClampingScrollPhysics(),

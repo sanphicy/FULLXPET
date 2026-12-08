@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewPage extends StatefulWidget {
@@ -53,6 +54,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     const Color primaryPurple = Color(0xFF917CEE);
 
     return Scaffold(
@@ -81,12 +83,12 @@ class _WebViewPageState extends State<WebViewPage> {
                 children: [
                   const Icon(Icons.wifi_off_rounded, size: 64, color: Colors.grey),
                   const SizedBox(height: 12),
-                  const Text("页面加载失败，请检查网络", style: TextStyle(color: Colors.grey)),
+                  Text(s.webViewLoadFailed, style: const TextStyle(color: Colors.grey)),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: primaryPurple, foregroundColor: Colors.white),
                     onPressed: () => _controller.reload(),
-                    child: const Text("重新加载"),
+                    child: Text(s.reload),
                   ),
                 ],
               ),

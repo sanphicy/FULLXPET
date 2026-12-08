@@ -49,7 +49,7 @@ class PetRepository {
   Future<List<PetDto>> getPetList({String? locale}) async {
     final homeId = await getDefaultHomeId();
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     final res = await _dio.get(ApiEndpoints.pets(homeId), queryParameters: {'locale': _resolveLocale(locale)});
@@ -85,7 +85,7 @@ class PetRepository {
   Future<PetAvatarDto> uploadPetAvatar(XFile image) async {
     final homeId = await getDefaultHomeId();
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     final formData = FormData.fromMap({'file': await MultipartFile.fromFile(image.path, filename: image.name)});
@@ -98,7 +98,7 @@ class PetRepository {
   Future<PetDto> createPet(Map<String, dynamic> payload) async {
     final homeId = await getDefaultHomeId();
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     final res = await _dio.post(ApiEndpoints.addPet(homeId), data: payload);
@@ -109,7 +109,7 @@ class PetRepository {
   Future<PetDto> updatePet(String petId, Map<String, dynamic> payload) async {
     final homeId = await getDefaultHomeId();
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     final res = await _dio.patch(ApiEndpoints.updatePetInfo(homeId, petId), data: payload);
@@ -120,7 +120,7 @@ class PetRepository {
   Future<void> deletePet(String petId) async {
     final homeId = await getDefaultHomeId();
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     await _dio.delete(ApiEndpoints.deletePet(homeId, petId));

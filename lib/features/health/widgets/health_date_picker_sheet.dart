@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/features/health/models/health_stats_dto.dart';
 
@@ -82,21 +83,22 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
     Navigator.pop(context);
   }
 
-  String get _sheetTitle {
+  String _sheetTitle(S s) {
     switch (widget.period) {
       case HealthPeriod.day:
-        return '选择日期';
+        return s.selectDate;
       case HealthPeriod.week:
-        return '选择自然周';
+        return s.selectWeek;
       case HealthPeriod.month:
-        return '选择月份';
+        return s.selectMonth;
       case HealthPeriod.year:
-        return '选择年份';
+        return s.selectYear;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
@@ -112,7 +114,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
             Row(
               children: [
                 Text(
-                  _sheetTitle,
+                  _sheetTitle(s),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
                 ),
                 const Spacer(),
@@ -125,7 +127,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    widget.period == HealthPeriod.year ? '今年' : (widget.period == HealthPeriod.month ? '本月' : '今天'),
+                    widget.period == HealthPeriod.year ? s.thisYear : (widget.period == HealthPeriod.month ? s.thisMonth : s.today),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -140,9 +142,9 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
             ),
             const SizedBox(height: 8),
             switch (widget.period) {
-              HealthPeriod.day || HealthPeriod.week => _buildCalendarView(),
-              HealthPeriod.month => _buildMonthGridView(),
-              HealthPeriod.year => _buildYearGridView(),
+              HealthPeriod.day || HealthPeriod.week => _buildCalendarView(s),
+              HealthPeriod.month => _buildMonthGridView(s),
+              HealthPeriod.year => _buildYearGridView(s),
             },
           ],
         ),
@@ -152,7 +154,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
 
   // ==================== 日 / 周：月历视图 ====================
 
-  Widget _buildCalendarView() {
+  Widget _buildCalendarView(S s) {
     final canPrevMonth = _viewYear > _minDate.year || (_viewYear == _minDate.year && _viewMonth > _minDate.month);
     final canNextMonth = _viewYear < _today.year || (_viewYear == _today.year && _viewMonth < _today.month);
 
@@ -161,7 +163,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
     final daysInMonth = DateTime(_viewYear, _viewMonth + 1, 0).day;
     final totalCells = ((leadingBlanks + daysInMonth + 6) ~/ 7) * 7;
 
-    const weekHeaders = ['日', '一', '二', '三', '四', '五', '六'];
+    final weekHeaders = [s.weekdaySun, s.weekdayMon, s.weekdayTue, s.weekdayWed, s.weekdayThu, s.weekdayFri, s.weekdaySat];
     final minWeekStart = _weekStart(_minDate);
     final maxWeekStart = _weekStart(_today);
 
@@ -186,7 +188,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                 splashRadius: 18,
               ),
               Text(
-                '$_viewYear年$_viewMonth月',
+                s.yearMonthFormat(_viewYear, _viewMonth),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
               ),
               IconButton(
@@ -294,7 +296,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
 
   // ==================== 月：3x4 月份网格 ====================
 
-  Widget _buildMonthGridView() {
+  Widget _buildMonthGridView(S s) {
     final canPrevYear = _viewYear > _minDate.year;
     final canNextYear = _viewYear < _today.year;
 
@@ -313,7 +315,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                 splashRadius: 18,
               ),
               Text(
-                '$_viewYear 年',
+                s.yearFormat(_viewYear),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
               ),
               IconButton(
@@ -358,7 +360,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  '$month月',
+                  s.monthFormat(month),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
@@ -375,7 +377,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
 
   // ==================== 年：按可用范围动态生成年份网格 ====================
 
-  Widget _buildYearGridView() {
+  Widget _buildYearGridView(S s) {
     final yearCount = (_today.year - _minDate.year + 1).clamp(1, 10);
     final years = List.generate(yearCount, (i) => _today.year - i);
 
@@ -406,7 +408,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
             ),
             alignment: Alignment.center,
             child: Text(
-              '$year 年',
+              s.yearFormat(year),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,

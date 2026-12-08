@@ -103,7 +103,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '注销后账号数据将永久删除且无法恢复。我们将向 ${widget.account} 发送验证码以确认操作。',
+              s.deleteAccountConfirm(widget.account),
               style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.4),
             ),
             const SizedBox(height: 16),
@@ -165,9 +165,9 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text(
-                    '确认注销',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                : Text(
+                    s.confirmDeleteAccount,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                   ),
           ),
         ],

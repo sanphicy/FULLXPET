@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../device_add_provider.dart';
 
@@ -25,6 +26,7 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.6,
@@ -48,7 +50,7 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      "配网原始日志（${logs.length}）",
+                      s.provisionLogTitle(logs.length),
                       style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF333333)),
                     ),
                   ),
@@ -59,11 +61,11 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
                             final text = logs.reversed.join('\n');
                             await Clipboard.setData(ClipboardData(text: text));
                             if (context.mounted) {
-                              context.showAppToast(message: '已复制全部原始日志', type: AppToastType.success);
+                              context.showAppToast(message: s.logCopied, type: AppToastType.success);
                             }
                           },
                     icon: const Icon(Icons.copy_rounded, size: 15),
-                    label: Text("复制", style: TextStyle(fontSize: 12.5.sp)),
+                    label: Text(s.copy, style: TextStyle(fontSize: 12.5.sp)),
                     style: TextButton.styleFrom(
                       foregroundColor: _primaryPurple,
                       padding: EdgeInsets.symmetric(horizontal: 10.w),
@@ -79,7 +81,7 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text("清空", style: TextStyle(fontSize: 12.5.sp)),
+                    child: Text(s.clear, style: TextStyle(fontSize: 12.5.sp)),
                   ),
                   IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(context)),
                 ],
@@ -88,8 +90,8 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
             const Divider(height: 1),
             Expanded(
               child: logs.isEmpty
-                  ? const Center(
-                      child: Text("暂无日志", style: TextStyle(color: Colors.grey)),
+                  ? Center(
+                      child: Text(s.emptyLogs, style: TextStyle(color: Colors.grey)),
                     )
                   : SelectionArea(
                       child: ListView.builder(

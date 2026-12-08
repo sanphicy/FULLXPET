@@ -1,6 +1,7 @@
 import 'package:image_picker/image_picker.dart';
 
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
@@ -57,7 +58,7 @@ class UserViewModel extends BaseProvider {
         _userProvider.updateUser(_userProvider.user.copyWith(avatarUrl: newAvatar));
         return true;
       } else {
-        setError('头像上传返回数据异常');
+        setError(locator<LocaleProvider>().l10n.avatarUploadError);
         return false;
       }
     } catch (e) {
@@ -72,7 +73,7 @@ class UserViewModel extends BaseProvider {
   Future<int> sendDeleteAccountCode() async {
     final currentUser = _userProvider.user;
     if (currentUser.account.isEmpty) {
-      setError('未获取到当前账号');
+      setError(locator<LocaleProvider>().l10n.accountNotAvailable);
       return 0;
     }
 
@@ -97,7 +98,7 @@ class UserViewModel extends BaseProvider {
       if (cooldown > 0) {
         return cooldown;
       } else {
-        setError('发送验证码失败');
+        setError(locator<LocaleProvider>().l10n.sendCodeFailed);
         return 0;
       }
     } catch (e) {
@@ -110,7 +111,7 @@ class UserViewModel extends BaseProvider {
   Future<bool> deleteAccount(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty) {
-      setError('请输入验证码');
+      setError(locator<LocaleProvider>().l10n.enterCode);
       return false;
     }
 

@@ -4,6 +4,7 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
 
@@ -216,7 +217,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       if (!_isDisposed && mounted && seq == _initSeq) {
         setState(() {
           _isInitializing = false;
-          _engineError = '视频连接失败';
+          _engineError = S.of(context)!.videoConnectFailed;
         });
       }
     }
@@ -274,7 +275,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
         final granted = await Gal.requestAccess(toAlbum: false);
         if (!granted) {
           if (mounted) {
-            context.showAppToast(message: '请先授予相册权限以保存截图', type: AppToastType.info);
+            context.showAppToast(message: S.of(context)!.grantAlbumPermission, type: AppToastType.info);
           }
           return;
         }
@@ -298,7 +299,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       _snapshotTimeoutTimer = Timer(const Duration(seconds: 5), () {
         if (!_isDisposed && mounted && _isTakingSnapshot) {
           setState(() => _isTakingSnapshot = false);
-          context.showAppToast(message: '截图超时，请重试', type: AppToastType.error);
+          context.showAppToast(message: S.of(context)!.screenshotTimeout, type: AppToastType.error);
         }
       });
 
@@ -307,7 +308,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       _snapshotTimeoutTimer?.cancel();
       if (mounted) {
         setState(() => _isTakingSnapshot = false);
-        context.showAppToast(message: '截图失败，请稍后重试', type: AppToastType.error);
+        context.showAppToast(message: S.of(context)!.screenshotFailed, type: AppToastType.error);
       }
     }
   }
@@ -319,7 +320,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     if (errCode != 0 || filePath.isEmpty) {
       if (mounted) {
         setState(() => _isTakingSnapshot = false);
-        context.showAppToast(message: '截图失败 ($errCode)', type: AppToastType.error);
+        context.showAppToast(message: S.of(context)!.screenshotFailedCode(errCode), type: AppToastType.error);
       }
       return;
     }
@@ -327,11 +328,11 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     try {
       await Gal.putImage(filePath);
       if (mounted) {
-        context.showAppToast(message: '截图已保存到系统相册', type: AppToastType.success);
+        context.showAppToast(message: S.of(context)!.screenshotSaved, type: AppToastType.success);
       }
     } catch (e) {
       if (mounted) {
-        context.showAppToast(message: '保存相册失败，请检查权限', type: AppToastType.error);
+        context.showAppToast(message: S.of(context)!.saveAlbumFailed, type: AppToastType.error);
       }
     } finally {
       try {
@@ -357,18 +358,19 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final bool isStreamReady = widget.isOnline && _engine != null && _remoteUid != null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AspectRatio(aspectRatio: 16 / 10, child: _buildVideoSurface()),
-        _buildActionBar(isStreamReady),
+        AspectRatio(aspectRatio: 16 / 10, child: _buildVideoSurface(s)),
+        _buildActionBar(s, isStreamReady),
       ],
     );
   }
 
-  Widget _buildVideoSurface() {
+  Widget _buildVideoSurface(S s) {
     // 1. 设备离线：不拉流，显示深灰静默离线态
     if (!widget.isOnline) {
       return Container(
@@ -384,7 +386,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
                 child: const Icon(Icons.videocam_off_rounded, color: Colors.white54, size: 22),
               ),
               const SizedBox(height: 10),
-              const Text('设备离线', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              Text(s.deviceOffline, style: const TextStyle(color: Colors.white54, fontSize: 12)),
             ],
           ),
         ),
@@ -401,13 +403,13 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
 
     // 3. 拉流或连接失败
     if (_engineError.isNotEmpty || widget.liveInfo == null || !widget.liveInfo!.isValid || _engine == null) {
-      final tip = _engineError.isNotEmpty ? _engineError : (widget.errorMsg.isNotEmpty ? widget.errorMsg : '获取直播失败');
+      final tip = _engineError.isNotEmpty ? _engineError : (widget.errorMsg.isNotEmpty ? widget.errorMsg : s.liveFetchFailed);
       return Container(
         color: Colors.black,
         child: Center(
           child: GestureDetector(
             onTap: widget.onRetry,
-            child: Text('$tip，点击重试', style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            child: Text(s.tapRetry(tip), style: const TextStyle(color: Colors.white70, fontSize: 13)),
           ),
         ),
       );
@@ -428,8 +430,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
               ),
             )
           else
-            const Center(
-              child: Text('等待设备端推流...', style: TextStyle(color: Colors.white70, fontSize: 13)),
+            Center(
+              child: Text(s.waitingForStream, style: TextStyle(color: Colors.white70, fontSize: 13)),
             ),
 
           // 快门闪光反馈层
@@ -446,7 +448,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   }
 
   /// 视频下方一体式纯白快捷条（静音 / 截图）
-  Widget _buildActionBar(bool enabled) {
+  Widget _buildActionBar(S s, bool enabled) {
     return Container(
       color: Colors.white,
       height: 50,
@@ -455,7 +457,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
           Expanded(
             child: _buildActionItem(
               icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              label: _isMuted ? '已静音' : '声音',
+              label: _isMuted ? s.muted : s.sound,
               enabled: enabled,
               active: _isMuted,
               onTap: _toggleMute,
@@ -465,7 +467,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
           Expanded(
             child: _buildActionItem(
               icon: Icons.camera_alt_outlined,
-              label: '截图',
+              label: s.screenshot,
               enabled: enabled && !_isTakingSnapshot,
               loading: _isTakingSnapshot,
               onTap: _takeSnapshot,

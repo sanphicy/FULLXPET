@@ -1,4 +1,6 @@
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
@@ -10,6 +12,8 @@ enum FeederChartMetric { amount, count }
 
 class HealthStatsProvider extends BaseProvider {
   final HealthRepository _repo = locator<HealthRepository>();
+
+  S get _s => locator<LocaleProvider>().l10n;
 
   String _selectedDeviceId = '';
   String _selectedProductId = '';
@@ -84,8 +88,8 @@ class HealthStatsProvider extends BaseProvider {
   String get dateRangeTitle {
     if (_stats != null && _stats!.periodStart.isNotEmpty) {
       if (_period == HealthPeriod.day) return _stats!.anchorDate;
-      if (_period == HealthPeriod.year) return '${_anchorDate.year} 年';
-      if (_period == HealthPeriod.month) return '${_anchorDate.year}年${_anchorDate.month}月';
+      if (_period == HealthPeriod.year) return _s.yearFormat(_anchorDate.year);
+      if (_period == HealthPeriod.month) return _s.yearMonthFormat(_anchorDate.year, _anchorDate.month);
       return '${_stats!.periodStart} ~ ${_stats!.periodEnd}';
     }
     switch (_period) {
@@ -96,9 +100,9 @@ class HealthStatsProvider extends BaseProvider {
         final end = start.add(const Duration(days: 6));
         return '${_formatDate(start)} ~ ${_formatDate(end)}';
       case HealthPeriod.month:
-        return '${_anchorDate.year}年${_anchorDate.month}月';
+        return _s.yearMonthFormat(_anchorDate.year, _anchorDate.month);
       case HealthPeriod.year:
-        return '${_anchorDate.year} 年';
+        return _s.yearFormat(_anchorDate.year);
     }
   }
 

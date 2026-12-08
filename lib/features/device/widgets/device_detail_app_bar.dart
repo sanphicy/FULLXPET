@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
@@ -36,7 +37,7 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
 
     await Clipboard.setData(ClipboardData(text: textToCopy));
     if (context.mounted) {
-      context.showAppToast(message: '复制成功', type: AppToastType.success);
+      context.showAppToast(message: S.of(context)!.copySuccess, type: AppToastType.success);
     }
   }
 

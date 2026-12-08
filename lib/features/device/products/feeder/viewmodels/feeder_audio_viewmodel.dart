@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
+import 'package:fullxpet/locator.dart';
 import '../models/feeder_audio_dto.dart';
 import '../repositories/feeder_audio_repository.dart';
 
@@ -150,7 +152,7 @@ class FeederAudioViewModel extends BaseProvider {
       await _player.play(UrlSource(item.playUrl));
     } catch (e) {
       _playingAudioId = null;
-      setError('音频播放失败，请稍后重试');
+      setError(locator<LocaleProvider>().l10n.audioPlayFailed);
     }
   }
 

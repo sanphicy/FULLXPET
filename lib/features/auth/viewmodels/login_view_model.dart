@@ -1,4 +1,5 @@
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/services/region_service.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
@@ -21,7 +22,7 @@ class LoginViewModel extends BaseProvider {
 
   Future<bool> login(String account, String password, {required bool isEmail}) async {
     if (account.trim().isEmpty || password.trim().isEmpty) {
-      setError("账号或密码不能为空");
+      setError(locator<LocaleProvider>().l10n.accountPasswordNotEmpty);
       return false;
     }
     setLoading(true);

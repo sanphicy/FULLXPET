@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
@@ -53,14 +54,14 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
     }
   }
 
-  String _resolveDeviceName(BuildContext context, String deviceId) {
+  String _resolveDeviceName(BuildContext context, S s, String deviceId) {
     final deviceProvider = context.read<DeviceProvider>();
     for (final d in deviceProvider.devices) {
       if (d.deviceId == deviceId) {
         return d.nickname.isNotEmpty ? d.nickname : deviceProvider.resolveDisplayId(d);
       }
     }
-    return '已关联设备';
+    return s.relatedDevice;
   }
 
   void _previewImage(String url) {
@@ -111,21 +112,22 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
     }
   }
 
-  String _emptyReplyText(FeedbackStatus status) {
+  String _emptyReplyText(S s, FeedbackStatus status) {
     switch (status) {
       case FeedbackStatus.resolved:
-        return '该反馈已处理完成。';
+        return s.emptyReplyResolved;
       case FeedbackStatus.closed:
-        return '该反馈已关闭。';
+        return s.emptyReplyClosed;
       case FeedbackStatus.processing:
-        return '工作人员正在跟进处理中，请耐心等待。';
+        return s.emptyReplyProcessing;
       case FeedbackStatus.pending:
-        return '我们已收到您的反馈，将尽快为您核实处理。';
+        return s.emptyReplyPending;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FA),
       appBar: AppBar(
@@ -133,9 +135,9 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
         elevation: 0,
         centerTitle: true,
         scrolledUnderElevation: 0,
-        title: const Text(
-          '反馈详情',
-          style: TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
+        title: Text(
+          s.feedbackDetail,
+          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
@@ -143,12 +145,12 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
         ),
       ),
       body: SafeArea(
-        child: ResponsiveFormContainer(maxWidth: 600, alignment: Alignment.topCenter, child: _buildBody()),
+        child: ResponsiveFormContainer(maxWidth: 600, alignment: Alignment.topCenter, child: _buildBody(s)),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(S s) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple));
     }
@@ -162,7 +164,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
               Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
               const SizedBox(height: 12),
               Text(
-                _errorMsg.isNotEmpty ? _errorMsg : '未找到该反馈记录',
+                _errorMsg.isNotEmpty ? _errorMsg : s.feedbackNotFound,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Color(0xFF777777), fontSize: 14),
               ),
@@ -174,7 +176,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
                 onPressed: _loadDetail,
-                child: const Text('重新加载'),
+                child: Text(s.reload),
               ),
             ],
           ),
@@ -214,7 +216,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.feedbackKind.label,
+                        item.feedbackKind.getLocalizedLabel(s),
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppTheme.primaryPurple,
@@ -239,7 +241,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            status.label,
+                            status.getLocalizedLabel(s),
                             style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -249,7 +251,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  item.title.isNotEmpty ? item.title : '无标题反馈',
+                  item.title.isNotEmpty ? item.title : s.untitledFeedback,
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
                 ),
                 const SizedBox(height: 8),
@@ -273,7 +275,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                           const Icon(Icons.devices_rounded, size: 13, color: Color(0xFF999999)),
                           const SizedBox(width: 4),
                           Text(
-                            _resolveDeviceName(context, item.deviceId),
+                            _resolveDeviceName(context, s, item.deviceId),
                             style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
                           ),
                         ],
@@ -338,9 +340,9 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                       child: const Icon(Icons.support_agent_rounded, size: 16, color: AppTheme.primaryPurple),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      '反馈回复',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
+                    Text(
+                      s.feedbackReply,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
                     ),
                     const Spacer(),
                     if (item.repliedAtDisplay.isNotEmpty)
@@ -360,7 +362,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                   )
                 else
                   Text(
-                    _emptyReplyText(status),
+                    _emptyReplyText(s, status),
                     style: const TextStyle(fontSize: 13, color: Color(0xFF999999), height: 1.6),
                   ),
               ],

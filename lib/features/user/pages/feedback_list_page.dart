@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
@@ -129,6 +130,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FA),
       appBar: AppBar(
@@ -136,9 +138,9 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
         elevation: 0,
         centerTitle: true,
         scrolledUnderElevation: 0,
-        title: const Text(
-          '反馈记录',
-          style: TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
+        title: Text(
+          s.feedbackRecords,
+          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
@@ -155,11 +157,11 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
               child: const Icon(Icons.vertical_align_top_rounded, size: 20),
             )
           : null,
-      body: SafeArea(child: ResponsiveFormContainer(maxWidth: 600, child: _buildBody())),
+      body: SafeArea(child: ResponsiveFormContainer(maxWidth: 600, child: _buildBody(s))),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(S s) {
     if (_isInitialLoading) {
       return const Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple));
     }
@@ -185,7 +187,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
                 onPressed: () => _loadPage(reset: true),
-                child: const Text('重新加载'),
+                child: Text(s.reload),
               ),
             ],
           ),
@@ -209,15 +211,15 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                 child: const Icon(Icons.chat_bubble_outline_rounded, size: 32, color: AppTheme.primaryPurple),
               ),
               const SizedBox(height: 16),
-              const Text(
-                '暂无反馈记录',
-                style: TextStyle(color: Color(0xFF333333), fontSize: 16, fontWeight: FontWeight.w600),
+              Text(
+                s.noFeedback,
+                style: const TextStyle(color: Color(0xFF333333), fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
-              const Text(
-                '使用过程中有任何问题或建议，欢迎随时告诉我们',
+              Text(
+                s.noFeedbackSubtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF999999), fontSize: 13),
+                style: const TextStyle(color: Color(0xFF999999), fontSize: 13),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
@@ -228,9 +230,9 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
                 ),
                 onPressed: () => context.pop(),
-                child: const Text(
-                  '去提交反馈',
-                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                child: Text(
+                  s.goSubmitFeedback,
+                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -243,13 +245,13 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
 
     return Column(
       children: [
-        _buildFilterBar(),
+        _buildFilterBar(s),
         Expanded(
           child: RefreshIndicator(
             color: AppTheme.primaryPurple,
             onRefresh: () => _loadPage(reset: true),
             child: visibleItems.isEmpty
-                ? _buildFilteredEmpty()
+                ? _buildFilteredEmpty(s)
                 : ListView.separated(
                     controller: _scrollController,
                     physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
@@ -258,9 +260,9 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       if (index == visibleItems.length) {
-                        return _buildFooter();
+                        return _buildFooter(s);
                       }
-                      return _buildItemCard(visibleItems[index]);
+                      return _buildItemCard(s, visibleItems[index]);
                     },
                   ),
           ),
@@ -269,7 +271,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     );
   }
 
-  Widget _buildFilterBar() {
+  Widget _buildFilterBar(S s) {
     final options = <FeedbackStatus?>[null, ...FeedbackStatus.values];
     return SizedBox(
       height: 44,
@@ -282,7 +284,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
         itemBuilder: (context, index) {
           final status = options[index];
           final isSelected = _selectedStatus == status;
-          final label = status == null ? '全部' : status.label;
+          final label = status == null ? s.all : status.getLocalizedLabel(s);
           final count = status == null ? _items.length : _items.where((e) => e.feedbackStatus == status).length;
 
           return GestureDetector(
@@ -311,7 +313,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     );
   }
 
-  Widget _buildFilteredEmpty() {
+  Widget _buildFilteredEmpty(S s) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
       children: [
@@ -320,7 +322,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
         const SizedBox(height: 12),
         Center(
           child: Text(
-            '当前暂无“${_selectedStatus?.label ?? ''}”状态的反馈',
+            s.noFeedbackStatus(_selectedStatus?.getLocalizedLabel(s) ?? ''),
             style: const TextStyle(color: Color(0xFF888888), fontSize: 14),
           ),
         ),
@@ -337,11 +339,11 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
                   onPressed: _isLoadingMore ? null : () => _loadPage(),
-                  child: Text(_isLoadingMore ? '加载中...' : '继续加载更多'),
+                  child: Text(_isLoadingMore ? s.loading : s.continueLoadMore),
                 ),
               TextButton(
                 onPressed: () => _selectStatus(null),
-                child: const Text('查看全部', style: TextStyle(color: AppTheme.primaryPurple)),
+                child: Text(s.viewAll, style: const TextStyle(color: AppTheme.primaryPurple)),
               ),
             ],
           ),
@@ -350,7 +352,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(S s) {
     if (_hasMore) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -363,20 +365,20 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                 )
               : TextButton(
                   onPressed: () => _loadPage(),
-                  child: const Text('加载更多', style: TextStyle(color: AppTheme.primaryPurple, fontSize: 13)),
+                  child: Text(s.loadMore, style: const TextStyle(color: AppTheme.primaryPurple, fontSize: 13)),
                 ),
         ),
       );
     }
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Text('已显示全部记录', style: TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
+        child: Text(s.allRecordsShown, style: TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
       ),
     );
   }
 
-  Widget _buildItemCard(FeedbackItemDto item) {
+  Widget _buildItemCard(S s, FeedbackItemDto item) {
     final status = item.feedbackStatus;
     final statusColor = _statusColor(status);
 
@@ -407,7 +409,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        item.feedbackKind.label,
+                        item.feedbackKind.getLocalizedLabel(s),
                         style: const TextStyle(
                           fontSize: 11,
                           color: AppTheme.primaryPurple,
@@ -432,7 +434,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            status.label,
+                            status.getLocalizedLabel(s),
                             style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -442,7 +444,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                 ),
                 const SizedBox(height: 11),
                 Text(
-                  item.title.isNotEmpty ? item.title : '无标题反馈',
+                  item.title.isNotEmpty ? item.title : s.untitledFeedback,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
@@ -473,8 +475,8 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                     if (item.hasReply) ...[
                       const Icon(Icons.mark_chat_read_outlined, size: 14, color: Color(0xFF2E9E6B)),
                       const SizedBox(width: 3),
-                      const Text(
-                        '已回复',
+                      Text(
+                        s.replied,
                         style: TextStyle(fontSize: 12, color: Color(0xFF2E9E6B), fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(width: 6),

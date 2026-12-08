@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
@@ -49,6 +50,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final deviceProvider = context.watch<DeviceProvider>();
     final devices = _supportedDevices(deviceProvider.devices);
     final vm = context.watch<HealthStatsProvider>();
@@ -74,9 +76,9 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                 child: Row(
                   children: [
-                    const Text(
-                      '健康统计',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textMain),
+                    Text(
+                      s.healthStats,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textMain),
                     ),
                     const Spacer(),
                     if (currentDevice != null)
@@ -110,7 +112,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                               const SizedBox(width: 7),
                               Flexible(
                                 child: Text(
-                                  currentDevice.nickname.isNotEmpty ? currentDevice.nickname : '智能设备',
+                                  currentDevice.nickname.isNotEmpty ? currentDevice.nickname : s.smartDevice,
                                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textMain),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -126,9 +128,9 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 ),
               ),
               if (devices.isEmpty)
-                Expanded(child: _buildNoDeviceEmpty(context))
+                Expanded(child: _buildNoDeviceEmpty(context, s))
               else ...[
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildPeriodBar(vm)),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildPeriodBar(s, vm)),
                 const SizedBox(height: 8),
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildDateNavigator(vm)),
                 const SizedBox(height: 8),
@@ -136,7 +138,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                   child: RefreshIndicator(
                     color: _primaryPurple,
                     onRefresh: () => vm.fetchStats(),
-                    child: _buildContent(vm),
+                    child: _buildContent(s, vm),
                   ),
                 ),
               ],
@@ -178,7 +180,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildNoDeviceEmpty(BuildContext context) {
+  Widget _buildNoDeviceEmpty(BuildContext context, S s) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -187,15 +189,15 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
           children: [
             Icon(Icons.bar_chart_rounded, size: 68, color: Colors.grey.shade300),
             const SizedBox(height: 14),
-            const Text(
-              '暂无可统计的智能设备',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
+            Text(
+              s.noStatsDevice,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
             ),
             const SizedBox(height: 6),
-            const Text(
-              '绑定猫砂盆或喂食器后，即可查看日/周/月/年使用趋势',
+            Text(
+              s.noStatsDeviceSubtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: _textMuted),
+              style: const TextStyle(fontSize: 13, color: _textMuted),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -206,9 +208,9 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
               ),
               onPressed: () => context.push(AppRoutes.deviceAddSearch),
-              child: const Text(
-                '去添加设备',
-                style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+              child: Text(
+                s.goAddDevice,
+                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -217,7 +219,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildPeriodBar(HealthStatsProvider vm) {
+  Widget _buildPeriodBar(S s, HealthStatsProvider vm) {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(14)),
@@ -245,7 +247,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  p.label,
+                  p.getLocalizedLabel(s),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
@@ -308,7 +310,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildContent(HealthStatsProvider vm) {
+  Widget _buildContent(S s, HealthStatsProvider vm) {
     if (vm.isLoading && vm.stats == null) return _buildSkeleton();
 
     if (vm.loadError.isNotEmpty && vm.stats == null) {
@@ -330,7 +332,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
               onPressed: () => vm.fetchStats(),
-              child: const Text('重新加载'),
+              child: Text(s.reload),
             ),
           ),
         ],
@@ -345,29 +347,29 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
         if (vm.isFeeder) ...[
-          _buildFeederSummaryCards(stats),
-          if (stats.summary.feedAmountG > 0) ...[const SizedBox(height: 12), _buildFeedAttributionCard(stats.summary)],
+          _buildFeederSummaryCards(s, stats),
+          if (stats.summary.feedAmountG > 0) ...[const SizedBox(height: 12), _buildFeedAttributionCard(s, stats.summary)],
         ] else
-          _buildLitterBoxSummaryCards(stats),
+          _buildLitterBoxSummaryCards(s, stats),
         const SizedBox(height: 14),
-        _buildChartCard(vm, stats),
+        _buildChartCard(s, vm, stats),
       ],
     );
   }
 
-  Widget _buildLitterBoxSummaryCards(HealthStatsDto stats) {
-    final s = stats.summary;
+  Widget _buildLitterBoxSummaryCards(S s, HealthStatsDto stats) {
+    final sum = stats.summary;
     final c = stats.comparison;
-    final hasWeight = s.weightKgSnapshot != null;
+    final hasWeight = sum.weightKgSnapshot != null;
 
     return Row(
       children: [
         Expanded(
           child: _buildMetricCard(
-            title: '如厕次数',
-            value: '${s.toiletCount}',
-            unit: '次',
-            deltaText: _formatDelta(c.baselineLabel, c.toiletCountDelta, '次', c.toiletCountDeltaPct),
+            title: s.toiletTimes,
+            value: '${sum.toiletCount}',
+            unit: s.timesUnit,
+            deltaText: _formatDelta(s, c.baselineLabel(s), c.toiletCountDelta, s.timesUnit, c.toiletCountDeltaPct),
             deltaPositive: c.toiletCountDelta >= 0,
             isNeutral: c.toiletCountDelta == 0 && c.toiletCountDeltaPct == null,
           ),
@@ -376,11 +378,11 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
           const SizedBox(width: 12),
           Expanded(
             child: _buildMetricCard(
-              title: '最新体重',
-              value: s.weightKgSnapshot!.toStringAsFixed(2),
-              unit: 'kg',
+              title: s.latestWeight,
+              value: sum.weightKgSnapshot!.toStringAsFixed(2),
+              unit: s.kgUnit,
               deltaText: c.weightKgDelta != null
-                  ? _formatDelta(c.baselineLabel, c.weightKgDelta!, 'kg', c.weightKgDeltaPct, isDecimal: true)
+                  ? _formatDelta(s, c.baselineLabel(s), c.weightKgDelta!, s.kgUnit, c.weightKgDeltaPct, isDecimal: true)
                   : null,
               deltaPositive: (c.weightKgDelta ?? 0) >= 0,
               isNeutral: c.weightKgDelta == 0 && c.weightKgDeltaPct == null,
@@ -391,18 +393,18 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildFeederSummaryCards(HealthStatsDto stats) {
-    final s = stats.summary;
+  Widget _buildFeederSummaryCards(S s, HealthStatsDto stats) {
+    final sum = stats.summary;
     final c = stats.comparison;
 
     return Row(
       children: [
         Expanded(
           child: _buildMetricCard(
-            title: '进食总量',
-            value: s.feedAmountG.round().toString(),
-            unit: 'g',
-            deltaText: _formatDelta(c.baselineLabel, c.feedAmountGDelta, 'g', c.feedAmountGDeltaPct),
+            title: s.totalFeedAmount,
+            value: sum.feedAmountG.round().toString(),
+            unit: s.gramUnit,
+            deltaText: _formatDelta(s, c.baselineLabel(s), c.feedAmountGDelta, s.gramUnit, c.feedAmountGDeltaPct),
             deltaPositive: c.feedAmountGDelta >= 0,
             isNeutral: c.feedAmountGDelta == 0 && c.feedAmountGDeltaPct == null,
           ),
@@ -410,10 +412,10 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
         const SizedBox(width: 12),
         Expanded(
           child: _buildMetricCard(
-            title: '进食次数',
-            value: '${s.feedCount}',
-            unit: '次',
-            deltaText: _formatDelta(c.baselineLabel, c.feedCountDelta, '次', c.feedCountDeltaPct),
+            title: s.feedCount,
+            value: '${sum.feedCount}',
+            unit: s.timesUnit,
+            deltaText: _formatDelta(s, c.baselineLabel(s), c.feedCountDelta, s.timesUnit, c.feedCountDeltaPct),
             deltaPositive: c.feedCountDelta >= 0,
             isNeutral: c.feedCountDelta == 0 && c.feedCountDeltaPct == null,
           ),
@@ -494,7 +496,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildFeedAttributionCard(HealthSummaryDto summary) {
+  Widget _buildFeedAttributionCard(S s, HealthSummaryDto summary) {
     final total = summary.feedAmountG;
     final attributed = summary.attributedFeedAmountG.clamp(0.0, total);
     final unallocated = summary.unallocatedFeedAmountG.clamp(0.0, total);
@@ -514,10 +516,10 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '已归属宠物 ${attributed.round()}g',
+                s.attributedFeed(attributed.round()),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _primaryPurple),
               ),
-              Text('未归属 ${unallocated.round()}g', style: const TextStyle(fontSize: 12, color: _textMuted)),
+              Text(s.unattributedFeed(unallocated.round()), style: const TextStyle(fontSize: 12, color: _textMuted)),
             ],
           ),
           const SizedBox(height: 8),
@@ -535,7 +537,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildChartCard(HealthStatsProvider vm, HealthStatsDto stats) {
+  Widget _buildChartCard(S s, HealthStatsProvider vm, HealthStatsDto stats) {
     final bool useHourly = vm.period == HealthPeriod.day && stats.hourly != null && stats.hourly!.isNotEmpty;
     final String unit = vm.isFeeder ? (vm.feederMetric == FeederChartMetric.amount ? 'g' : '次') : '次';
 
@@ -574,7 +576,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
           Row(
             children: [
               Text(
-                useHourly ? '今日分时段分布' : '${vm.period.label}趋势统计',
+                useHourly ? s.todayHourlyDistribution : s.periodTrend(vm.period.getLocalizedLabel(s)),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
               ),
               const Spacer(),
@@ -586,12 +588,12 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildMiniToggle(
-                        '进食量',
+                        s.feedAmount,
                         vm.feederMetric == FeederChartMetric.amount,
                         () => vm.setFeederMetric(FeederChartMetric.amount),
                       ),
                       _buildMiniToggle(
-                        '次数',
+                        s.countLabel,
                         vm.feederMetric == FeederChartMetric.count,
                         () => vm.setFeederMetric(FeederChartMetric.count),
                       ),
@@ -601,9 +603,9 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
             ],
           ),
           if (vm.period == HealthPeriod.day && !useHourly)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 4),
-              child: Text('仅支持查看今日 24 小时分布，历史日期展示当日汇总', style: TextStyle(fontSize: 11, color: _textMuted)),
+              child: Text(s.hourlyOnlyToday, style: TextStyle(fontSize: 11, color: _textMuted)),
             ),
           const SizedBox(height: 12),
           HealthBarChart(items: barItems, unit: unit),
@@ -633,8 +635,8 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  String? _formatDelta(String prefix, double delta, String unit, double? pct, {bool isDecimal = false}) {
-    if (delta == 0 && pct == null) return '$prefix 持平';
+  String? _formatDelta(S s, String prefix, double delta, String unit, double? pct, {bool isDecimal = false}) {
+    if (delta == 0 && pct == null) return '$prefix ${s.flat}';
     final sign = delta > 0 ? '+' : '';
     final valStr = isDecimal ? delta.toStringAsFixed(2) : delta.round().toString();
     final pctStr = pct != null ? ' (${pct > 0 ? '+' : ''}${pct.toStringAsFixed(1)}%)' : '';

@@ -66,12 +66,13 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
   }
 
   String _formatLogTime(BuildContext context, DateTime time) {
+    final s = S.of(context)!;
     final isZh = Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
     final mm = time.minute.toString().padLeft(2, '0');
     if (!isZh) {
       return '${time.hour.toString().padLeft(2, '0')}:$mm';
     }
-    final period = time.hour < 12 ? '上午' : '下午';
+    final period = time.hour < 12 ? s.am : s.pm;
     final h12 = time.hour % 12 == 0 ? 12 : time.hour % 12;
     return '$period $h12:$mm';
   }
@@ -88,7 +89,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
         final seconds = int.tryParse(log.content) ?? log.content;
         return s.catToiletLog(seconds);
       case DeviceLogType.catEntry:
-        return '猫咪进入';
+        return s.catEntryLog;
       case DeviceLogType.calibration:
         return s.weighingCalibration;
       case DeviceLogType.resetWifi:
@@ -194,7 +195,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                       ),
 
                     // 底部翻页状态尾条
-                    SliverToBoxAdapter(child: _buildLogsFooter(vm)),
+                    SliverToBoxAdapter(child: _buildLogsFooter(s, vm)),
                   ],
                 ),
               ),
@@ -264,7 +265,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                buckleFastened ? '卡扣已扣紧' : '卡扣未扣紧',
+                buckleFastened ? s.buckleFastened : s.buckleLoose,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: buckleFastened ? _online : _danger),
               ),
             ),
@@ -334,7 +335,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
     );
   }
 
-  Widget _buildLogsFooter(LitterBoxViewModel vm) {
+  Widget _buildLogsFooter(S s, LitterBoxViewModel vm) {
     if (vm.isLoadingMoreLogs) {
       return const Padding(
         padding: EdgeInsets.fromLTRB(0, 16, 0, 28),
@@ -350,9 +351,9 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
         child: Center(
           child: GestureDetector(
             onTap: vm.loadMoreTodayLogs,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Text('加载更多', style: TextStyle(fontSize: 12, color: _textMuted)),
+              child: Text(s.loadMore, style: TextStyle(fontSize: 12, color: _textMuted)),
             ),
           ),
         ),
@@ -360,10 +361,10 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
     }
 
     if (vm.logs.isNotEmpty) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.fromLTRB(0, 14, 0, 28),
         child: Center(
-          child: Text('已显示今日全部动态', style: TextStyle(fontSize: 11, color: Color(0xFFB4B4BF))),
+          child: Text(s.allLogsShown, style: TextStyle(fontSize: 11, color: Color(0xFFB4B4BF))),
         ),
       );
     }

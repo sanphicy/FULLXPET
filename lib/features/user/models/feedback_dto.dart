@@ -1,3 +1,5 @@
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+
 /// 反馈类型枚举
 enum FeedbackKind {
   general('general', '使用反馈'),
@@ -9,6 +11,15 @@ enum FeedbackKind {
 
   static FeedbackKind fromValue(String? val) {
     return FeedbackKind.values.firstWhere((e) => e.value == val?.toLowerCase(), orElse: () => FeedbackKind.general);
+  }
+
+  String getLocalizedLabel(S s) {
+    switch (this) {
+      case FeedbackKind.general:
+        return s.feedbackKindGeneral;
+      case FeedbackKind.device:
+        return s.feedbackKindDevice;
+    }
   }
 }
 
@@ -26,6 +37,19 @@ enum FeedbackStatus {
   static FeedbackStatus fromValue(String? val) {
     final normalized = val?.toLowerCase() ?? '';
     return FeedbackStatus.values.firstWhere((e) => e.value == normalized, orElse: () => FeedbackStatus.pending);
+  }
+
+  String getLocalizedLabel(S s) {
+    switch (this) {
+      case FeedbackStatus.pending:
+        return s.feedbackStatusPending;
+      case FeedbackStatus.processing:
+        return s.feedbackStatusProcessing;
+      case FeedbackStatus.resolved:
+        return s.feedbackStatusResolved;
+      case FeedbackStatus.closed:
+        return s.feedbackStatusClosed;
+    }
   }
 }
 

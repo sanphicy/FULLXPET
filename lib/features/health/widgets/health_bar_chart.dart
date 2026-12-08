@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 
 class HealthBarItem {
@@ -42,10 +43,11 @@ class _HealthBarChartState extends State<HealthBarChart> {
   @override
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) {
-      return const SizedBox(
+      final s = S.of(context)!;
+      return SizedBox(
         height: 160,
         child: Center(
-          child: Text('当前周期暂无趋势数据', style: TextStyle(fontSize: 12, color: Color(0xFF999999))),
+          child: Text(s.noTrendData, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
         ),
       );
     }

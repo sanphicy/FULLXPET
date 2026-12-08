@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import '../models/ble_packet_codec.dart';
 
 class WifiPickerSheet {
@@ -33,6 +34,7 @@ class _WifiPickerSheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return Container(
       constraints: BoxConstraints(maxHeight: 0.62.sh),
       decoration: BoxDecoration(
@@ -56,7 +58,7 @@ class _WifiPickerSheetBody extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      "选择附近 Wi-Fi",
+                      s.selectNearbyWifi,
                       style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: _textMain),
                     ),
                   ),

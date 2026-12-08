@@ -63,20 +63,20 @@ class PetPhotoGuideSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     final bool isDog = petType == 'dog';
-    final String petLabel = isDog ? '狗狗' : '猫咪';
+    final String petLabel = isDog ? s.dog : s.cat;
 
-    final String title = isAvatar ? '上传$petLabel正面头像' : '上传$petLabel侧身 / 全身照';
+    final String title = isAvatar ? s.uploadFrontAvatar(petLabel) : s.uploadSidePhoto(petLabel);
     final String subtitle = isAvatar
-        ? (isAiDevice ? '清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠' : '建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案')
-        : (isAiDevice ? '建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快' : '建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型');
+        ? (isAiDevice ? s.aiAvatarSubtitle : s.avatarSubtitle)
+        : (isAiDevice ? s.aiPhotoSubtitle : s.photoSubtitle);
 
     final List<String> goodTips = isAvatar
-        ? const ['正面平视，完整拍出头部与前肢', '光线充足自然，单只宠物入镜']
-        : const ['适当拉开距离，完整拍出侧身与全身', '推荐左、右侧身清晰站姿，主体居中'];
+        ? [s.guideTipFront, s.guideTipLight]
+        : [s.guideTipDistance, s.guideTipSidePose];
 
     final List<String> badTips = isAvatar
-        ? const ['逆光过暗、画面模糊或背影遮挡', '多只宠物同框，主体不够突出']
-        : const ['仅拍局部特写或身体被遮挡', '多只宠物同框、画面模糊或反光'];
+        ? [s.guideTipBadBacklight, s.guideTipBadMulti]
+        : [s.guideTipBadCloseup, s.guideTipBadMultiBlur];
 
     return Container(
       decoration: const BoxDecoration(
@@ -154,7 +154,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTipGroup(
-                            badge: '建议构图',
+                            badge: s.suggestComposition,
                             badgeBg: const Color(0xFFEEF7E6),
                             badgeColor: const Color(0xFF5A9A28),
                             icon: Icons.check_circle_rounded,
@@ -163,7 +163,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                           ),
                           const SizedBox(height: 10),
                           _buildTipGroup(
-                            badge: '尽量避免',
+                            badge: s.avoidTips,
                             badgeBg: const Color(0xFFFFF0F0),
                             badgeColor: const Color(0xFFE05A5A),
                             icon: Icons.cancel_rounded,
@@ -230,7 +230,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('我知道了', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                    child: Text(s.iUnderstand, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],

@@ -174,7 +174,7 @@ class _PetEditPageState extends State<PetEditPage> {
 
     if (!isAvatar && _photos.length >= maxPhotos) {
       context.showAppToast(
-        message: isAiDevice ? '已关联喂食器，建议保留 $maxPhotos 张清晰侧身照以保证识别速度' : '最多只能上传 $maxPhotos 张宠物照片',
+        message: isAiDevice ? S.of(context)!.aiPhotosTooManyHint(maxPhotos) : S.of(context)!.maxPhotosHint(maxPhotos),
         type: AppToastType.info,
       );
       return;
@@ -266,6 +266,7 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 多选设备弹窗（新增与编辑共用；新关联喂食器时联动提示照片数量）
   void _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) {
+    final s = S.of(context)!;
     final deviceProvider = context.read<DeviceProvider>();
     final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
     final bool wasAiDevice = _hasAiRecognitionDevice(devices);
@@ -302,14 +303,14 @@ class _PetEditPageState extends State<PetEditPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  '选择绑定设备（可多选）',
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+                                Text(
+                                  s.selectBoundDevices,
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
-                                  '可同时关联多台智能设备',
-                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                                Text(
+                                  s.multiDeviceSubtitle,
+                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
                                 ),
                               ],
                             ),
@@ -326,10 +327,10 @@ class _PetEditPageState extends State<PetEditPage> {
                     const Divider(height: 1, color: Color(0xFFF0F0F5)),
                     Flexible(
                       child: devices.isEmpty
-                          ? const Padding(
+                          ? Padding(
                               padding: EdgeInsets.symmetric(vertical: 36),
                               child: Center(
-                                child: Text('暂无可绑定的智能设备', style: TextStyle(color: Color(0xFF8C8C96), fontSize: 13)),
+                                child: Text(s.noBindableDevice, style: const TextStyle(color: Color(0xFF8C8C96), fontSize: 13)),
                               ),
                             )
                           : ListView.separated(
@@ -386,15 +387,15 @@ class _PetEditPageState extends State<PetEditPage> {
                             final isNowAiDevice = _hasAiRecognitionDevice(devices);
                             if (!wasAiDevice && isNowAiDevice && mounted) {
                               if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
-                                context.showAppToast(message: '已关联喂食器，建议将下方照片精简至 2 张以提升识别速度', type: AppToastType.info);
+                                context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
                               } else if (_avatarPath.isEmpty ||
                                   _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
-                                context.showAppToast(message: '已关联喂食器，建议补齐正面头像与 2 张侧身全身照', type: AppToastType.info);
+                                context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
                               }
                             }
                           },
                           child: Text(
-                            tempSelected.isEmpty ? '确定（暂不绑定）' : '确定（已选 ${tempSelected.length} 台）',
+                            tempSelected.isEmpty ? s.confirmNoBind : s.confirmSelectedDevices(tempSelected.length),
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -487,7 +488,7 @@ class _PetEditPageState extends State<PetEditPage> {
       initialDate: initialDate.isAfter(now) ? now : initialDate,
       firstDate: DateTime(2000),
       lastDate: now,
-      helpText: '选择宠物出生日期',
+      helpText: S.of(context)!.selectBirthDate,
     );
     if (picked != null) {
       setState(() {
@@ -498,28 +499,29 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 绑定喂食器且照片超过 2 张时的保存前软提醒
   Future<bool> _confirmSaveWhenPhotosOverAiLimit() async {
+    final s = S.of(context)!;
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          '照片数量提示',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+        title: Text(
+          s.photoCountNotice,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
         ),
         content: Text(
-          '当前已绑定喂食器，宠物照片超过 ${PetPhotoSection.kAiRecommendedMaxPhotos} 张可能增加设备识别耗时。建议精简为 ${PetPhotoSection.kAiRecommendedMaxPhotos} 张清晰的左、右侧身全身照，是否先去调整？',
+          s.photoOverLimitContent,
           style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('仍要保存', style: TextStyle(color: Colors.grey)),
+            child: Text(s.saveAnyway, style: const TextStyle(color: Colors.grey)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              '去精简',
-              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
+            child: Text(
+              s.goTrim,
+              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -543,37 +545,38 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 绑定喂食器但未上传头像或侧身照时的保存前软提醒
   Future<bool> _confirmSaveWhenMissingAiPhotos() async {
+    final s = S.of(context)!;
     final bool missingAvatar = _avatarPath.isEmpty;
     final bool missingPhotos = _photos.isEmpty;
 
     final String tipText;
     if (missingAvatar && missingPhotos) {
-      tipText = '当前已绑定喂食器，未上传正面头像和侧身照片将影响设备识别效果，是否先去补充？';
+      tipText = s.missingBothHint;
     } else if (missingAvatar) {
-      tipText = '当前已绑定喂食器，未上传清晰正面头像将影响设备识别效果，是否先去补充？';
+      tipText = s.missingAvatarHint;
     } else {
-      tipText = '当前已绑定喂食器，未上传侧身全身照将影响设备识别效果，是否先去补充？';
+      tipText = s.missingPhotoHint;
     }
 
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          '照片补充提示',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+        title: Text(
+          s.photoSupplementNotice,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
         ),
         content: Text(tipText, style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('稍后再传', style: TextStyle(color: Colors.grey)),
+            child: Text(s.uploadLater, style: const TextStyle(color: Colors.grey)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              '去上传',
-              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
+            child: Text(
+              s.goUpload,
+              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -597,17 +600,17 @@ class _PetEditPageState extends State<PetEditPage> {
 
   Future<void> _submit() async {
     if (_isUploadingAvatar || _isUploadingPhoto) {
-      context.showAppToast(message: '图片正在上传，请稍候', type: AppToastType.info);
+      context.showAppToast(message: S.of(context)!.uploadingImage, type: AppToastType.info);
       return;
     }
 
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      context.showAppToast(message: '请输入宠物昵称', type: AppToastType.warning);
+      context.showAppToast(message: S.of(context)!.enterPetNickname, type: AppToastType.warning);
       return;
     }
     if (_breedCode.isEmpty) {
-      context.showAppToast(message: '请选择宠物品种', type: AppToastType.warning);
+      context.showAppToast(message: S.of(context)!.selectPetBreed, type: AppToastType.warning);
       return;
     }
 
@@ -666,7 +669,7 @@ class _PetEditPageState extends State<PetEditPage> {
         context.pop();
       } else {
         context.showAppToast(
-          message: provider.errorMsg.isNotEmpty ? provider.errorMsg : '保存失败',
+          message: provider.errorMsg.isNotEmpty ? provider.errorMsg : S.of(context)!.saveFailed,
           type: AppToastType.error,
         );
       }
@@ -675,6 +678,7 @@ class _PetEditPageState extends State<PetEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final deviceProvider = context.watch<DeviceProvider>();
     final bool isAiDevice = _hasAiRecognitionDevice(deviceProvider.devices);
     final bool isBusy = _isSaving || _isUploadingAvatar || _isUploadingPhoto;
@@ -690,7 +694,7 @@ class _PetEditPageState extends State<PetEditPage> {
       backgroundColor: const Color(0xFFF9F9FC),
       appBar: AppBar(
         title: Text(
-          _isEditMode ? '编辑宠物' : '添加宠物',
+          _isEditMode ? s.editPet : s.addPet,
           style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
@@ -780,7 +784,7 @@ class _PetEditPageState extends State<PetEditPage> {
                               const Icon(Icons.center_focus_weak_rounded, size: 13.5, color: _primaryPurple),
                               const SizedBox(width: 5),
                               Text(
-                                isAiDevice ? '建议上传清晰正面照（含头和前肢），便于识别' : '建议上传爱宠清晰正面照（含头和前肢）',
+                                isAiDevice ? s.aiAvatarHint : s.avatarHint,
                                 style: const TextStyle(
                                   fontSize: 11.5,
                                   color: _primaryPurple,
@@ -799,12 +803,12 @@ class _PetEditPageState extends State<PetEditPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildChoiceCard('猫咪', Icons.pets, _petType == 'cat', () => _onPetTypeChanged('cat')),
+                      child: _buildChoiceCard(s.cat, Icons.pets, _petType == 'cat', () => _onPetTypeChanged('cat')),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: _buildChoiceCard(
-                        '狗狗',
+                        s.dog,
                         Icons.cruelty_free,
                         _petType == 'dog',
                         () => _onPetTypeChanged('dog'),
@@ -816,17 +820,17 @@ class _PetEditPageState extends State<PetEditPage> {
 
                 _buildCardGroup(
                   children: [
-                    _buildTextFieldItem('名字', '请输入宠物名字', _nameCtrl),
+                    _buildTextFieldItem(s.nameLabel, s.enterPetName, _nameCtrl),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
                     ListTile(
-                      title: const Text('品种', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                      title: Text(s.breed, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 180),
                             child: Text(
-                              _breedName.isNotEmpty ? _breedName : (_breedCode.isNotEmpty ? _breedCode : '请选择品种'),
+                              _breedName.isNotEmpty ? _breedName : (_breedCode.isNotEmpty ? _breedCode : s.selectBreed),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -843,19 +847,19 @@ class _PetEditPageState extends State<PetEditPage> {
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
                     _buildTextFieldItem(
-                      '体重 (kg)',
-                      '例如：4.5',
+                      s.weightKgLabel,
+                      s.weightExample,
                       _weightCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     ),
                     const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
                     ListTile(
-                      title: const Text('生日', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                      title: Text(s.birthday, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : '请选择生日',
+                            _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : s.selectBirthday,
                             style: TextStyle(
                               color: _birthTimestamp != null ? const Color(0xFF333333) : Colors.grey,
                               fontSize: 14,
@@ -901,7 +905,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                       child: Text(
-                        '性别',
+                        s.gender,
                         style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -909,10 +913,10 @@ class _PetEditPageState extends State<PetEditPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       child: Wrap(
                         spacing: 8,
-                        children: PetSex.values.map((s) {
-                          final selected = _sex == s.value;
+                        children: PetSex.values.map((sex) {
+                          final selected = _sex == sex.value;
                           return ChoiceChip(
-                            label: Text(s.label),
+                            label: Text(sex.getLocalizedLabel(s)),
                             selected: selected,
                             selectedColor: _primaryPurple.withValues(alpha: 0.15),
                             labelStyle: TextStyle(
@@ -920,7 +924,7 @@ class _PetEditPageState extends State<PetEditPage> {
                               fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                               fontSize: 12,
                             ),
-                            onSelected: (_) => setState(() => _sex = s.value),
+                            onSelected: (_) => setState(() => _sex = sex.value),
                           );
                         }).toList(),
                       ),
@@ -929,7 +933,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                       child: Text(
-                        '活跃程度',
+                        s.activenessLabel,
                         style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -940,7 +944,7 @@ class _PetEditPageState extends State<PetEditPage> {
                         children: PetActiveness.values.map((a) {
                           final selected = _activeness == a.value;
                           return ChoiceChip(
-                            label: Text(a.label),
+                            label: Text(a.getLocalizedLabel(s)),
                             selected: selected,
                             selectedColor: _primaryPurple.withValues(alpha: 0.15),
                             labelStyle: TextStyle(
@@ -962,7 +966,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                       child: Text(
-                        '备注信息',
+                        s.remarkInfo,
                         style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -974,11 +978,11 @@ class _PetEditPageState extends State<PetEditPage> {
                         maxLines: 4,
                         maxLength: 200,
                         style: const TextStyle(fontSize: 14, color: Color(0xFF333333)),
-                        decoration: const InputDecoration(
-                          hintText: '选填，如饮食习惯、过敏史等',
-                          hintStyle: TextStyle(color: Colors.grey, fontSize: 13),
+                        decoration: InputDecoration(
+                          hintText: s.remarkHint,
+                          hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
                           border: InputBorder.none,
-                          counterStyle: TextStyle(fontSize: 11, color: Colors.grey),
+                          counterStyle: const TextStyle(fontSize: 11, color: Colors.grey),
                         ),
                       ),
                     ),
@@ -1001,9 +1005,9 @@ class _PetEditPageState extends State<PetEditPage> {
                             height: 20,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text(
-                            '保存',
-                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        : Text(
+                            s.save,
+                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                   ),
                 ),
@@ -1019,6 +1023,7 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 绑定设备统一卡片（展示已选设备 + 支持点击多选/改绑）
   Widget _buildBoundDevicesCard(BuildContext context, DeviceProvider deviceProvider) {
+    final s = S.of(context)!;
     final allDevices = deviceProvider.devices;
     final linkedMap = <String, LinkedDeviceDto>{
       for (final d in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[])
@@ -1038,12 +1043,12 @@ class _PetEditPageState extends State<PetEditPage> {
           child: Row(
             children: [
               Text(
-                '绑定设备',
+                s.boundDevices,
                 style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
               ),
               if (selectedList.isNotEmpty) ...[
                 const SizedBox(width: 6),
-                Text('(${selectedList.length} 台)', style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
+                Text(s.deviceUnit(selectedList.length), style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
               ],
               const Spacer(),
               TextButton.icon(
@@ -1054,7 +1059,7 @@ class _PetEditPageState extends State<PetEditPage> {
                   color: _primaryPurple,
                 ),
                 label: Text(
-                  selectedList.isEmpty ? '选择设备' : '修改绑定',
+                  selectedList.isEmpty ? s.selectDevice : s.modifyBinding,
                   style: const TextStyle(fontSize: 12.5, color: _primaryPurple, fontWeight: FontWeight.w600),
                 ),
                 style: TextButton.styleFrom(
@@ -1075,12 +1080,12 @@ class _PetEditPageState extends State<PetEditPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.link_off_rounded, size: 18, color: Color(0xFFB0B0BC)),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text('暂未绑定智能设备，点击选择', style: TextStyle(fontSize: 13, color: Color(0xFF8C8C96))),
+                      child: Text(s.noBoundDevice, style: TextStyle(fontSize: 13, color: Color(0xFF8C8C96))),
                     ),
                     Icon(Icons.arrow_forward_ios_rounded, size: 13, color: Color(0xFFB0B0BC)),
                   ],
@@ -1148,19 +1153,19 @@ class _PetEditPageState extends State<PetEditPage> {
                                   ),
                                   if (isNewlyAdded)
                                     _buildDeviceTag(
-                                      label: '待保存',
+                                      label: s.pendingSave,
                                       bgColor: const Color(0xFFFFF4E5),
                                       textColor: const Color(0xFFD97706),
                                     ),
                                   if (linked?.isPrimary == true)
                                     _buildDeviceTag(
-                                      label: '主设备',
+                                      label: s.primaryDevice,
                                       bgColor: _primaryPurple.withValues(alpha: 0.12),
                                       textColor: _primaryPurple,
                                     ),
                                   if (linked?.isDefaultOnDevice == true)
                                     _buildDeviceTag(
-                                      label: '默认宠物',
+                                      label: s.defaultPet,
                                       bgColor: const Color(0xFFEEF7E6),
                                       textColor: const Color(0xFF6BA832),
                                     ),
@@ -1169,7 +1174,7 @@ class _PetEditPageState extends State<PetEditPage> {
                               if (linkedDateStr.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  '绑定于 $linkedDateStr',
+                                  s.boundOn(linkedDateStr),
                                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
                                 ),
                               ],
@@ -1180,7 +1185,7 @@ class _PetEditPageState extends State<PetEditPage> {
                                   onTap: () async {
                                     await Clipboard.setData(ClipboardData(text: displayId));
                                     if (mounted) {
-                                      context.showAppToast(message: '已复制设备 ID', type: AppToastType.success);
+                                      context.showAppToast(message: s.deviceIdCopied, type: AppToastType.success);
                                     }
                                   },
                                   child: Row(

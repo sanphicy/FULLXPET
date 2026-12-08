@@ -128,7 +128,7 @@ class DeviceProvider extends BaseProvider {
       }
     }
 
-    final FilterTabList tabs = [DeviceFilterTab(key: 'ALL', label: '全部', count: all.length)];
+    final FilterTabList tabs = [DeviceFilterTab(key: 'ALL', label: _s.categoryAll, count: all.length)];
 
     countMap.forEach((key, count) {
       final String catCode = key.toString();
@@ -165,7 +165,7 @@ class DeviceProvider extends BaseProvider {
 
     if (countByPid.length < 2) return const [];
 
-    final FilterTabList subTabs = [DeviceFilterTab(key: 'ALL', label: '全部型号', count: categoryDevices.length)];
+    final FilterTabList subTabs = [DeviceFilterTab(key: 'ALL', label: _s.subProductAll, count: categoryDevices.length)];
 
     countByPid.forEach((pid, count) {
       subTabs.add(
@@ -255,17 +255,17 @@ class DeviceProvider extends BaseProvider {
       final rawTimes = dpidMap[FeederThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(DeviceCardBadge(icon: Icons.restaurant_rounded, text: '今日进食 $times 次', isHighlight: true));
+        badges.add(DeviceCardBadge(icon: Icons.restaurant_rounded, text: _s.todayFeedTimes(times), isHighlight: true));
       }
 
       String modeText = '';
       if (dpidMap[FeederThingModel.autoMode.dpid] == true) {
-        modeText = '猫脸识别';
+        modeText = _s.feederModeFaceAi;
       } else if (dpidMap[FeederThingModel.semiautomode.dpid] == true) {
-        modeText = '红外模式';
+        modeText = _s.feederModeInfrared;
       } else if (dpidMap[FeederThingModel.gapingMode.dpid] == true) {
         final isTimer = dpidMap[FeederThingModel.delayMode.dpid] == true;
-        modeText = isTimer ? '定时+敞开' : '敞开模式';
+        modeText = isTimer ? _s.feederModeTimerOpen : _s.feederModeOpen;
       }
       if (modeText.isNotEmpty) {
         badges.add(DeviceCardBadge(icon: Icons.tune_rounded, text: modeText));
@@ -277,7 +277,7 @@ class DeviceProvider extends BaseProvider {
       final rawTimes = dpidMap[DeviceThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(DeviceCardBadge(icon: Icons.pets_rounded, text: '今日 $times 次', isHighlight: true));
+        badges.add(DeviceCardBadge(icon: Icons.pets_rounded, text: _s.todayTimesCount(times), isHighlight: true));
       }
 
       // 严格通过 productId 判断是否为 V4
@@ -289,7 +289,7 @@ class DeviceProvider extends BaseProvider {
           final int grams = int.tryParse(rawLitterWeight.toString()) ?? -1;
           if (grams >= 0) {
             final String weightStr = grams >= 1000 ? '${(grams / 1000.0).toStringAsFixed(1)}kg' : '${grams}g';
-            badges.add(DeviceCardBadge(icon: Icons.scale_rounded, text: '余砂 $weightStr'));
+            badges.add(DeviceCardBadge(icon: Icons.scale_rounded, text: _s.remainingLitter(weightStr)));
           }
         }
 
@@ -297,7 +297,7 @@ class DeviceProvider extends BaseProvider {
         if (rawShitWeight != null) {
           final int shitGrams = int.tryParse(rawShitWeight.toString()) ?? -1;
           if (shitGrams >= 0) {
-            badges.add(DeviceCardBadge(icon: Icons.delete_outline_rounded, text: '便仓 ${shitGrams}g'));
+            badges.add(DeviceCardBadge(icon: Icons.delete_outline_rounded, text: _s.wasteBinGrams(shitGrams)));
           }
         }
       }
@@ -305,9 +305,9 @@ class DeviceProvider extends BaseProvider {
       if (badges.length < 3 && dpidMap.containsKey(DeviceThingModel.deviceMode.dpid)) {
         final int modeVal = int.tryParse(dpidMap[DeviceThingModel.deviceMode.dpid].toString()) ?? 0;
         final String modeLabel = switch (modeVal) {
-          1 => '定时模式',
-          2 => '手动模式',
-          _ => '自动模式',
+          1 => _s.modeTimerLabel,
+          2 => _s.modeManualLabel,
+          _ => _s.modeAutoLabel,
         };
         badges.add(DeviceCardBadge(icon: Icons.autorenew_rounded, text: modeLabel));
       }

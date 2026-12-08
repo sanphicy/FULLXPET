@@ -156,6 +156,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
   }
 
   Future<void> _handleRequestClose() async {
+    final s = S.of(context)!;
     final bool isProvisioning = _provider.configStep > 0 && _provider.configStep < 4;
     if (!isProvisioning) {
       if (mounted) Navigator.pop(context);
@@ -167,22 +168,22 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: const Text(
-          "中断配网？",
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+        title: Text(
+          s.abortProvisionTitle,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
         ),
-        content: const Text("正在为设备配置网络，现在退出将中断本次配网流程。", style: TextStyle(fontSize: 14, color: _textSub, height: 1.5)),
+        content: Text(s.abortProvisionContent, style: const TextStyle(fontSize: 14, color: _textSub, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              "继续配网",
-              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
+            child: Text(
+              s.continueProvision,
+              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text("确定退出", style: TextStyle(color: Colors.grey.shade600)),
+            child: Text(s.confirmExit, style: TextStyle(color: Colors.grey.shade600)),
           ),
         ],
       ),
@@ -313,15 +314,15 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
     String buttonText = s.startConfig;
     if (isHardDisconnected) {
-      buttonText = "返回重新选择";
+      buttonText = s.backToReselect;
     } else if (provider.isReconnecting) {
-      buttonText = "正在重连设备...";
+      buttonText = s.reconnectingDevice;
     } else if (provider.isFetchingWifi) {
-      buttonText = "正在连接设备...";
+      buttonText = s.connectingDevice;
     } else if (isSoftDisconnected) {
-      buttonText = "点击重连设备";
+      buttonText = s.tapToReconnect;
     } else if (provider.hasError) {
-      buttonText = "重新配置";
+      buttonText = s.reconfigure;
     }
 
     return Column(
@@ -353,7 +354,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                     ),
                     SizedBox(height: 3.h),
                     Text(
-                      "选择并输入家庭 Wi-Fi 密码",
+                      s.selectEnterWifiPassword,
                       style: TextStyle(fontSize: 12.5.sp, color: _textSub),
                     ),
                   ],
@@ -427,7 +428,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          "切换",
+                          s.switchWifi,
                           style: TextStyle(fontSize: 12.5.sp, color: _primaryPurple, fontWeight: FontWeight.w600),
                         ),
                         Icon(Icons.keyboard_arrow_down_rounded, size: 18.w, color: _primaryPurple),
@@ -449,7 +450,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               const Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF6BA832)),
               SizedBox(width: 4.w),
               Text(
-                "已自动填充上次保存的密码",
+                s.autoFilledPassword,
                 style: TextStyle(fontSize: 11.5.sp, color: const Color(0xFF6BA832), fontWeight: FontWeight.w500),
               ),
             ],
@@ -478,7 +479,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                 ),
                 SizedBox(width: 8.w),
                 Text(
-                  "记住此 Wi-Fi 密码",
+                  s.rememberWifiPassword,
                   style: TextStyle(fontSize: 12.5.sp, color: _textSub),
                 ),
               ],
@@ -512,7 +513,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                     final targetSsid = _ssidCtrl.text.trim();
                     final pwd = _pwdCtrl.text;
                     if (targetSsid.isEmpty || pwd.isEmpty) {
-                      context.showAppToast(message: "请输入 Wi-Fi 名称和密码", type: AppToastType.info);
+                      context.showAppToast(message: s.enterWifiNamePassword, type: AppToastType.info);
                       return;
                     }
                     FocusManager.instance.primaryFocus?.unfocus();
@@ -606,7 +607,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               ),
               SizedBox(height: 8.h),
               Text(
-                "请保持手机靠近设备",
+                s.keepPhoneNearDevice,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5.sp, color: _textSub),
               ),
@@ -620,6 +621,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
   /// 状态 3：绿色对勾 + 进入设备/完成
   Widget _buildSuccessContent(BuildContext context, DeviceAddProvider provider) {
+    final s = S.of(context)!;
     final String displayName = widget.targetDevice.displayName.isNotEmpty
         ? widget.targetDevice.displayName
         : widget.targetDevice.name;
@@ -641,7 +643,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
         ),
         SizedBox(height: 18.h),
         Text(
-          "添加成功",
+          s.addSuccess,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: _textMain),
         ),
@@ -670,7 +672,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               }
             },
             child: Text(
-              "进入设备",
+              s.enterDevice,
               style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w700),
             ),
           ),
@@ -685,7 +687,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               router.go(AppRoutes.tabDevice);
             },
             child: Text(
-              "完成",
+              s.done,
               style: TextStyle(fontSize: 14.5.sp, color: _textSub, fontWeight: FontWeight.w600),
             ),
           ),

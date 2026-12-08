@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
 class LitterBoxWeighingCard extends StatelessWidget {
@@ -12,22 +13,23 @@ class LitterBoxWeighingCard extends StatelessWidget {
   static const Color _textMain = Color(0xFF333333);
   static const Color _textSub = Color(0xFF666666);
 
-  ({String text, Color bg, Color fg, Color bar}) _resolveLitterStatus(int grams) {
+  ({String text, Color bg, Color fg, Color bar}) _resolveLitterStatus(S s, int grams) {
     if (grams < LitterBoxViewModel.litterRecommendedMinGrams) {
-      return (text: '偏少', bg: const Color(0xFFFEF3C7), fg: const Color(0xFFD97706), bar: _warning);
+      return (text: s.litterLow, bg: const Color(0xFFFEF3C7), fg: const Color(0xFFD97706), bar: _warning);
     }
     if (grams > LitterBoxViewModel.litterRecommendedMaxGrams) {
-      return (text: '偏多', bg: const Color(0xFFFEE2E2), fg: _danger, bar: _danger);
+      return (text: s.litterHigh, bg: const Color(0xFFFEE2E2), fg: _danger, bar: _danger);
     }
-    return (text: '适宜', bg: const Color(0xFFDCFCE7), fg: _online, bar: _online);
+    return (text: s.litterNormal, bg: const Color(0xFFDCFCE7), fg: _online, bar: _online);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final vm = context.watch<LitterBoxViewModel>();
     final int litterG = vm.litterWeightGrams;
     final int shitG = vm.shitWeightGrams;
-    final litterStatus = _resolveLitterStatus(litterG);
+    final litterStatus = _resolveLitterStatus(s, litterG);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -45,8 +47,8 @@ class LitterBoxWeighingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '设备重量',
+          Text(
+            s.deviceWeight,
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
           ),
           const SizedBox(height: 8),
@@ -66,9 +68,9 @@ class LitterBoxWeighingCard extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                '盆内余砂',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                              Text(
+                                s.litterRemaining,
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
@@ -85,7 +87,7 @@ class LitterBoxWeighingCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        _buildWeightValue(litterG),
+                        _buildWeightValue(s, litterG),
                         const SizedBox(height: 6),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(3),
@@ -108,18 +110,18 @@ class LitterBoxWeighingCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const SizedBox(
+                        SizedBox(
                           height: 18,
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '集便仓',
+                              s.wasteBin,
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        _buildWeightValue(shitG),
+                        _buildWeightValue(s, shitG),
                       ],
                     ),
                   ),
@@ -132,7 +134,7 @@ class LitterBoxWeighingCard extends StatelessWidget {
     );
   }
 
-  Widget _buildWeightValue(int grams) {
+  Widget _buildWeightValue(S s, int grams) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
@@ -142,9 +144,9 @@ class LitterBoxWeighingCard extends StatelessWidget {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _textMain, height: 1),
         ),
         const SizedBox(width: 2),
-        const Text(
-          'g',
-          style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _textSub),
+        Text(
+          s.gramUnit,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _textSub),
         ),
       ],
     );

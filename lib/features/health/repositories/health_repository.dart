@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
@@ -24,7 +25,7 @@ class HealthRepository {
       homeId = await _petRepo.getDefaultHomeId();
     }
     if (homeId.isEmpty) {
-      throw const ApiException(message: '未找到有效的家庭信息');
+      throw ApiException(message: locator<LocaleProvider>().l10n.homeInfoFailed);
     }
 
     final res = await _dio.get(

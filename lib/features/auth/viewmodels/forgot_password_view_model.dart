@@ -1,4 +1,5 @@
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/services/region_service.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
@@ -21,7 +22,7 @@ class ForgotPasswordViewModel extends BaseProvider {
 
   Future<int> sendVerifyCode(String account, bool isPhoneMode) async {
     if (account.trim().isEmpty) {
-      setError("账号不能为空");
+      setError(locator<LocaleProvider>().l10n.accountNotEmpty);
       return 0;
     }
     try {
@@ -48,7 +49,7 @@ class ForgotPasswordViewModel extends BaseProvider {
     required bool isPhoneMode,
   }) async {
     if (account.trim().isEmpty || newPassword.trim().isEmpty || code.trim().isEmpty) {
-      setError("请填写完整信息");
+      setError(locator<LocaleProvider>().l10n.emptyAccountOrPassword);
       return false;
     }
     setLoading(true);

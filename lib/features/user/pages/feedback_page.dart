@@ -62,6 +62,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
   }
 
   void _showDevicePicker(List<DeviceItemDto> devices) {
+    final s = S.of(context)!;
     FocusManager.instance.primaryFocus?.unfocus();
     showModalBottomSheet(
       context: context,
@@ -80,11 +81,11 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 height: 4,
                 decoration: BoxDecoration(color: const Color(0xFFE0E0E5), borderRadius: BorderRadius.circular(2)),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 16, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                 child: Text(
-                  '选择问题设备',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
+                  s.selectProblemDevice,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
                 ),
               ),
               const Divider(height: 1, color: Color(0xFFF0EFF5)),
@@ -95,7 +96,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.not_interested_rounded, color: Colors.grey, size: 20),
-                      title: const Text('暂不选择', style: TextStyle(fontSize: 14, color: Color(0xFF555555))),
+                      title: Text(s.notSelect, style: const TextStyle(fontSize: 14, color: Color(0xFF555555))),
                       trailing: _selectedDevice == null ? const Icon(Icons.check_rounded, color: _primaryPurple) : null,
                       onTap: () {
                         setState(() => _selectedDevice = null);
@@ -103,10 +104,10 @@ class _FeedbackPageState extends State<FeedbackPage> {
                       },
                     ),
                     if (devices.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 28),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
                         child: Center(
-                          child: Text('当前暂无已绑定设备', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                          child: Text(s.noDeviceAvailable, style: const TextStyle(color: Colors.grey, fontSize: 13)),
                         ),
                       )
                     else
@@ -253,14 +254,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
   }
 
   Future<void> _submit() async {
+    final s = S.of(context)!;
     final title = _titleCtrl.text.trim();
     final body = _bodyCtrl.text.trim();
     if (title.isEmpty) {
-      context.showAppToast(message: '请输入问题标题', type: AppToastType.warning);
+      context.showAppToast(message: s.enterFeedbackTitle, type: AppToastType.warning);
       return;
     }
     if (body.isEmpty) {
-      context.showAppToast(message: '请填写详细描述', type: AppToastType.warning);
+      context.showAppToast(message: s.enterFeedbackDesc, type: AppToastType.warning);
       return;
     }
 
@@ -283,7 +285,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
         _selectedDevice = null;
         _attachments.clear();
       });
-      context.showAppToast(message: '提交成功，感谢您的反馈', type: AppToastType.success);
+      context.showAppToast(message: s.feedbackSubmitted, type: AppToastType.success);
       context.push(AppRoutes.feedbackList);
     } catch (e) {
       if (!mounted) return;
@@ -295,7 +297,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    final bodyHint = _kind == FeedbackKind.device ? '请描述设备出现的异常现象、发生时间或操作步骤，便于我们快速排查' : '请详细描述您遇到的问题或改进建议，帮助我们不断优化体验';
+    final bodyHint = _kind == FeedbackKind.device ? s.deviceFeedbackHint : s.generalFeedbackHint;
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -318,9 +320,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
           actions: [
             TextButton(
               onPressed: () => context.push(AppRoutes.feedbackList),
-              child: const Text(
-                '反馈记录',
-                style: TextStyle(color: _primaryPurple, fontSize: 14, fontWeight: FontWeight.w600),
+              child: Text(
+                s.feedbackRecords,
+                style: const TextStyle(color: _primaryPurple, fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -336,7 +338,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 1. 反馈类型
-                  _buildSectionLabel('反馈类型'),
+                  _buildSectionLabel(s.feedbackType),
                   const SizedBox(height: 10),
                   Row(
                     children: FeedbackKind.values.map((k) {
@@ -369,7 +371,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    k.label,
+                                    k.getLocalizedLabel(s),
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: selected ? FontWeight.bold : FontWeight.w500,
@@ -388,14 +390,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   // 2. 关联设备（仅设备问题展示，选填）
                   if (_kind == FeedbackKind.device) ...[
                     const SizedBox(height: 18),
-                    _buildSectionLabel('关联设备', optional: true),
+                    _buildSectionLabel(s.relatedDevice, optional: true),
                     const SizedBox(height: 10),
                     _buildCardGroup(
                       children: [
                         Consumer<DeviceProvider>(
                           builder: (context, deviceProvider, _) {
                             final label = _selectedDevice == null
-                                ? '请选择设备'
+                                ? s.selectDevice
                                 : (_selectedDevice!.nickname.isNotEmpty
                                       ? _selectedDevice!.nickname
                                       : deviceProvider.resolveDisplayId(_selectedDevice!));
@@ -436,7 +438,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
                   // 3. 反馈内容
                   const SizedBox(height: 18),
-                  _buildSectionLabel('反馈内容', requiredField: true),
+                  _buildSectionLabel(s.feedbackContent, requiredField: true),
                   const SizedBox(height: 10),
                   _buildCardGroup(
                     children: [
@@ -447,8 +449,8 @@ class _FeedbackPageState extends State<FeedbackPage> {
                           maxLength: _maxTitleLength,
                           textInputAction: TextInputAction.next,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF222222)),
-                          decoration: const InputDecoration(
-                            hintText: '一句话概括您的问题或建议',
+                          decoration: InputDecoration(
+                            hintText: s.feedbackTitleHint,
                             hintStyle: TextStyle(color: Color(0xFFA0A0A8), fontSize: 14, fontWeight: FontWeight.normal),
                             border: InputBorder.none,
                             isDense: true,
@@ -481,7 +483,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   const SizedBox(height: 18),
                   Row(
                     children: [
-                      _buildSectionLabel('问题截图 / 照片', optional: true),
+                      _buildSectionLabel(s.feedbackImages, optional: true),
                       const Spacer(),
                       Text(
                         '${_attachments.length}/$_maxAttachments',
@@ -559,12 +561,12 @@ class _FeedbackPageState extends State<FeedbackPage> {
                                             child: CircularProgressIndicator(strokeWidth: 2, color: _primaryPurple),
                                           ),
                                         )
-                                      : const Column(
+                                      : Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
                                             Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 24),
                                             SizedBox(height: 4),
-                                            Text('添加图片', style: TextStyle(fontSize: 11, color: Color(0xFF888888))),
+                                            Text(s.addImage, style: TextStyle(fontSize: 11, color: Color(0xFF888888))),
                                           ],
                                         ),
                                 ),
@@ -593,9 +595,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
                               height: 20,
                               child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
-                          : const Text(
-                              '提交反馈',
-                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          : Text(
+                              s.submitFeedback,
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                     ),
                   ),
@@ -625,7 +627,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
         ],
         if (optional) ...[
           const SizedBox(width: 6),
-          const Text('选填', style: TextStyle(fontSize: 12, color: Color(0xFF999999))),
+          Text(S.of(context)!.optional, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
         ],
       ],
     );

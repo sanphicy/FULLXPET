@@ -29,25 +29,26 @@ class FeederAudioPage extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
+    final s = S.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('删除录音', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        title: Text(s.deleteRecording, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         content: Text(
-          '确定要删除「${item.name}」吗？删除指令将同步下发至喂食器。',
+          s.deleteRecordingConfirm(item.name),
           style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消', style: TextStyle(color: Colors.grey)),
+            child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              '删除',
-              style: TextStyle(color: Color(0xFFFF5A5F), fontWeight: FontWeight.bold),
+            child: Text(
+              s.delete,
+              style: const TextStyle(color: Color(0xFFFF5A5F), fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -58,12 +59,13 @@ class FeederAudioPage extends StatelessWidget {
     final ok = await vm.deleteAudio(item.audioId);
     if (!context.mounted) return;
     if (ok) {
-      context.showAppToast(message: '已提交删除，正在同步设备', type: AppToastType.info);
+      context.showAppToast(message: s.deleteSubmittedSyncing, type: AppToastType.info);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final vm = context.watch<FeederAudioViewModel>();
 
     return Scaffold(
@@ -72,9 +74,9 @@ class FeederAudioPage extends StatelessWidget {
         backgroundColor: _bg,
         elevation: 0,
         centerTitle: true,
-        title: const Text(
-          '呼唤录音',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+        title: Text(
+          s.callRecording,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
         ),
         iconTheme: const IconThemeData(color: _textMain),
       ),
@@ -88,12 +90,12 @@ class FeederAudioPage extends StatelessWidget {
                       color: _primary,
                       onRefresh: () => vm.loadAudios(silent: true),
                       child: vm.items.isEmpty
-                          ? _buildEmptyState()
+                          ? _buildEmptyState(s)
                           : ListView.separated(
                               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                               itemCount: vm.items.length,
                               separatorBuilder: (_, __) => const SizedBox(height: 12),
-                              itemBuilder: (ctx, idx) => _buildAudioCard(ctx, vm, vm.items[idx]),
+                              itemBuilder: (ctx, idx) => _buildAudioCard(ctx, s, vm, vm.items[idx]),
                             ),
                     ),
             ),
@@ -114,7 +116,7 @@ class FeederAudioPage extends StatelessWidget {
                     FeederAudioRecordSheet.show(context, vm);
                   },
                   icon: const Icon(Icons.mic_rounded, size: 20),
-                  label: const Text('录制新录音', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  label: Text(s.recordNewAudio, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
               ),
             ),
@@ -124,29 +126,29 @@ class FeederAudioPage extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(S s) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
         SizedBox(height: 120),
         Icon(Icons.record_voice_over_outlined, size: 52, color: Colors.grey.shade400),
         const SizedBox(height: 14),
-        const Text(
-          '暂无呼唤录音',
+        Text(
+          s.noRecording,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
         ),
         const SizedBox(height: 6),
-        const Text(
-          '录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠',
+        Text(
+          s.noRecordingSubtitle,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, color: _textSub),
+          style: const TextStyle(fontSize: 12.5, color: _textSub),
         ),
       ],
     );
   }
 
-  Widget _buildAudioCard(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) {
+  Widget _buildAudioCard(BuildContext context, S s, FeederAudioViewModel vm, FeederAudioItemDto item) {
     final bool isPlaying = vm.playingAudioId == item.audioId;
 
     return Container(
@@ -182,14 +184,14 @@ class FeederAudioPage extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        item.name.isNotEmpty ? item.name : '未命名录音',
+                        item.name.isNotEmpty ? item.name : s.unnamedRecording,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    _buildSyncBadge(item),
+                    _buildSyncBadge(s, item),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -214,11 +216,11 @@ class FeederAudioPage extends StatelessWidget {
                 _confirmDelete(context, vm, item);
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('重命名')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'rename', child: Text(s.rename)),
               PopupMenuItem(
                 value: 'delete',
-                child: Text('删除', style: TextStyle(color: Color(0xFFFF5A5F))),
+                child: Text(s.delete, style: const TextStyle(color: Color(0xFFFF5A5F))),
               ),
             ],
           ),
@@ -227,14 +229,14 @@ class FeederAudioPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSyncBadge(FeederAudioItemDto item) {
+  Widget _buildSyncBadge(S s, FeederAudioItemDto item) {
     if (item.isSyncing) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(8)),
-        child: const Text(
-          '同步中',
-          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFE68A00)),
+        child: Text(
+          s.syncing,
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFE68A00)),
         ),
       );
     }
@@ -242,18 +244,18 @@ class FeederAudioPage extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: const Color(0xFFEEF7E6), borderRadius: BorderRadius.circular(8)),
-        child: const Text(
-          '已同步',
-          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF6BA832)),
+        child: Text(
+          s.synced,
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF6BA832)),
         ),
       );
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(color: const Color(0xFFFFECEC), borderRadius: BorderRadius.circular(8)),
-      child: const Text(
-        '同步失败',
-        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F)),
+      child: Text(
+        s.syncFailed,
+        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F)),
       ),
     );
   }

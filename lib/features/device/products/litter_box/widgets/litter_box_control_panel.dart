@@ -40,9 +40,9 @@ class LitterBoxControlPanel extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                '工作模式',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
+              Text(
+                s.workMode,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
@@ -120,14 +120,14 @@ class LitterBoxControlPanel extends StatelessWidget {
                   ),
                 if (showPlasmaAction)
                   _buildDockAction(
-                    label: vm.isPlasmaEnabled ? '净味开' : s.actionDeodorize,
+                    label: vm.isPlasmaEnabled ? s.deodorizeOn : s.actionDeodorize,
                     icon: vm.isPlasmaEnabled ? Icons.auto_awesome : Icons.bubble_chart_outlined,
                     isHighlighted: vm.isPlasmaEnabled,
                     isLocked: vm.isLoading,
                     onTap: vm.isLoading ? null : () => vm.togglePlasma(),
                   ),
                 _buildDockAction(
-                  label: vm.isChildLockEnabled ? '已锁定' : s.actionChildLock,
+                  label: vm.isChildLockEnabled ? s.locked : s.actionChildLock,
                   icon: vm.isChildLockEnabled ? Icons.lock_rounded : Icons.lock_open_rounded,
                   isHighlighted: vm.isChildLockEnabled,
                   isLocked: vm.isLoading,

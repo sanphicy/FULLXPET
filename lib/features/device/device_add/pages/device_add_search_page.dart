@@ -71,15 +71,16 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
   }
 
   void _showHelpDialog(DeviceAddProvider provider) {
-    final steps = ["确认设备已接通电源并处于开机状态", "按设备说明书操作，确认设备已进入配网模式", "确认手机蓝牙已开启，并将手机靠近设备 1 米内"];
+    final s = S.of(context)!;
+    final steps = [s.deviceHelpStep1, s.deviceHelpStep2, s.deviceHelpStep3];
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: const Text(
-          "找不到设备？",
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+        title: Text(
+          s.cantFindDevice,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -116,16 +117,16 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text("我知道了", style: TextStyle(color: Colors.grey.shade600)),
+            child: Text(s.iUnderstand, style: TextStyle(color: Colors.grey.shade600)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               provider.startSearchDevices();
             },
-            child: const Text(
-              "重新扫描",
-              style: TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
+            child: Text(
+              s.rescan,
+              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -153,9 +154,9 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         title: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _handleTitleTap(provider),
-          child: const Text(
-            "添加设备",
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+          child: Text(
+            s.addDevice,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
           ),
         ),
         leading: BackButton(
@@ -200,7 +201,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
                   child: Text(
-                    "找不到设备？",
+                    s.cantFindDevice,
                     style: TextStyle(fontSize: 12.5.sp, color: _textSub, fontWeight: FontWeight.w500),
                   ),
                 ),
@@ -221,9 +222,9 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     if (hasBleError) {
       statusText = provider.errorMsg;
     } else if (scanning) {
-      statusText = count > 0 ? "已发现 $count 台附近设备，点击添加" : s.autoSearching;
+      statusText = count > 0 ? s.discoveredNearbyDevices(count) : s.autoSearching;
     } else {
-      statusText = count > 0 ? "已发现 $count 台设备，点击上方重新扫描" : "扫描已停止，点击上方重新扫描";
+      statusText = count > 0 ? s.discoveredDevicesRescan(count) : s.scanStoppedRescan;
     }
 
     return Padding(
@@ -304,6 +305,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
   }
 
   Widget _buildEmptyOrErrorState(DeviceAddProvider provider) {
+    final s = S.of(context)!;
     final bool hasBleError = provider.hasError && provider.errorMsg.isNotEmpty && !provider.isScanning;
 
     return Center(
@@ -313,7 +315,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              hasBleError ? "请开启手机蓝牙并授予蓝牙权限后重试" : (provider.isScanning ? "请将设备通电并靠近手机" : "暂未发现附近设备"),
+              hasBleError ? s.enableBluetoothPermission : (provider.isScanning ? s.powerOnDeviceNearby : s.noNearbyDevice),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5.sp, color: _textSub, height: 1.5),
             ),
@@ -328,7 +330,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
                 ),
                 child: Text(
-                  hasBleError ? "重新检测" : "重新扫描",
+                  hasBleError ? s.redetect : s.rescan,
                   style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
                 ),
               ),

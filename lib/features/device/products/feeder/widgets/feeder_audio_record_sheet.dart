@@ -4,7 +4,10 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/locator.dart';
 import '../viewmodels/feeder_audio_viewmodel.dart';
 
 class FeederAudioRecordSheet extends StatefulWidget {
@@ -52,7 +55,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
   void initState() {
     super.initState();
     final nextIndex = widget.vm.items.length + 1;
-    _nameController.text = '呼唤录音$nextIndex';
+    _nameController.text = locator<LocaleProvider>().l10n.recordingNameAuto(nextIndex);
     _previewCompleteSub = _previewPlayer.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _isPreviewPlaying = false);
     });
@@ -82,7 +85,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
     final hasPerm = await _recorder.hasPermission();
     if (!hasPerm) {
       if (mounted) {
-        context.showAppToast(message: '请先授予麦克风权限', type: AppToastType.info);
+        context.showAppToast(message: S.of(context)!.grantMicPermission, type: AppToastType.info);
       }
       return;
     }
@@ -142,7 +145,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
         } catch (_) {}
       }
       if (mounted) {
-        context.showAppToast(message: '录音时长不能少于 1 秒', type: AppToastType.info);
+        context.showAppToast(message: S.of(context)!.recordingTooShort, type: AppToastType.info);
       }
       return;
     }
@@ -154,7 +157,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
     });
 
     if (autoReachedLimit) {
-      context.showAppToast(message: '已达到最长 30 秒，自动停止录音', type: AppToastType.info);
+      context.showAppToast(message: S.of(context)!.recordingReachedLimit, type: AppToastType.info);
     }
   }
 
@@ -170,7 +173,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
       if (mounted) setState(() => _isPreviewPlaying = true);
     } catch (_) {
       if (mounted) {
-        context.showAppToast(message: '本地试听失败', type: AppToastType.error);
+        context.showAppToast(message: S.of(context)!.previewFailed, type: AppToastType.error);
       }
     }
   }
@@ -188,11 +191,11 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
     final path = _recordedFilePath;
     final name = _nameController.text.trim();
     if (path == null || _elapsedMs < _minDurationMs) {
-      context.showAppToast(message: '请先录制 1-30 秒的语音', type: AppToastType.info);
+      context.showAppToast(message: S.of(context)!.recordFirst, type: AppToastType.info);
       return;
     }
     if (name.isEmpty) {
-      context.showAppToast(message: '请输入录音名称', type: AppToastType.info);
+      context.showAppToast(message: S.of(context)!.enterRecordingName, type: AppToastType.info);
       return;
     }
 
@@ -209,7 +212,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
     setState(() => _isSubmitting = false);
 
     if (ok) {
-      context.showAppToast(message: '已上传，正在同步至设备', type: AppToastType.success);
+      context.showAppToast(message: S.of(context)!.uploadedSyncing, type: AppToastType.success);
       Navigator.pop(context);
     }
   }
@@ -221,6 +224,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final bool hasRecorded = _recordedFilePath != null && !_isRecording;
 
@@ -242,9 +246,9 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  '录制呼唤语音',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                Text(
+                  s.recordCallVoice,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
@@ -269,7 +273,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              _isRecording ? '正在录音，点击下方按钮结束' : (hasRecorded ? '录制完成，可试听或重新录制' : '支持 1-30 秒语音，点击麦克风开始'),
+              _isRecording ? s.recordingInProgress : (hasRecorded ? s.recordingDone : s.recordingHint),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12, color: _textSub),
             ),
@@ -282,7 +286,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                 if (hasRecorded) ...[
                   _buildCircleAction(
                     icon: _isPreviewPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                    label: _isPreviewPlaying ? '停止' : '试听',
+                    label: _isPreviewPlaying ? s.stop : s.preview,
                     bgColor: const Color(0xFFF3F0FF),
                     iconColor: _primary,
                     onTap: _isSubmitting ? null : _togglePreview,
@@ -316,7 +320,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        _isRecording ? '结束录音' : (hasRecorded ? '重新录制' : '开始录音'),
+                        _isRecording ? s.stopRecording : (hasRecorded ? s.rerecord : s.startRecording),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
                       ),
                     ],
@@ -332,7 +336,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                 enabled: !_isSubmitting,
                 maxLength: 20,
                 decoration: InputDecoration(
-                  labelText: '录音名称',
+                  labelText: s.recordingName,
                   counterText: '',
                   filled: true,
                   fillColor: const Color(0xFFF7F7FA),
@@ -357,7 +361,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text('上传并同步到设备', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                      : Text(s.uploadAndSync, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
                 ),
               ),
             ],

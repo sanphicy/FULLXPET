@@ -72,13 +72,13 @@ class LitterBoxHeroCard extends StatelessWidget {
                             gradient: const LinearGradient(colors: [_primary, Color(0xFF6366F1)]),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.auto_awesome, size: 9, color: Colors.white),
                               SizedBox(width: 2),
                               Text(
-                                '净味中',
+                                s.deodorizing,
                                 style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                               ),
                             ],
@@ -230,7 +230,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          '卡扣状态',
+                          s.buckleStatus,
                           style: TextStyle(fontSize: 11, color: isBuckleLoose ? const Color(0xFFB91C1C) : _textSub),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -238,7 +238,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        buckleFastened == null ? '--' : (buckleFastened ? '已扣紧' : '未扣紧'),
+                        buckleFastened == null ? '--' : (buckleFastened ? s.buckleFastened : s.buckleLoose),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,

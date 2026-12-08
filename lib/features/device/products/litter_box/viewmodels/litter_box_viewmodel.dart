@@ -242,11 +242,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   /// 顶部状态胶囊统一文案（与 isOperating 保持完全一致的判定口径）
   String resolveStatusLabel(S s) {
     if (!isOnline) return s.offline;
-    if (isPaused) return '已暂停';
+    if (isPaused) return s.paused;
     if (currentAction != ExecuteAction.idle) {
       return currentAction.getLocalizedLabel(s);
     }
-    if (isOperating) return '运行中';
+    if (isOperating) return s.running;
     return s.actionIdle;
   }
 
@@ -351,14 +351,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   String get modeSubParamText {
-    if (isDndEnabled) return '勿扰时段: $dndRangeText';
+    if (isDndEnabled) return _s.dndPeriod(dndRangeText);
     switch (workMode) {
       case WorkMode.auto:
-        return '自动延迟: $autoDelayMinutes分钟';
+        return _s.autoDelayMinutesText(autoDelayMinutes);
       case WorkMode.timer:
-        return '定时清理: 已设${timerList.length}组';
+        return _s.timerCleanGroups(timerList.length);
       case WorkMode.manual:
-        return '仅手动触发清理';
+        return _s.manualOnlyClean;
     }
   }
 

@@ -32,16 +32,17 @@ class _PetListPageState extends State<PetListPage> {
   }
 
   void _showDeleteDialog(BuildContext context, PetDto pet) {
+    final s = S.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('删除宠物', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        content: Text('确定要删除“${pet.name}”的资料吗？此操作无法撤销。'),
+        title: Text(s.deletePet, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        content: Text(s.deletePetConfirm(pet.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消', style: TextStyle(color: Colors.grey)),
+            child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -53,12 +54,12 @@ class _PetListPageState extends State<PetListPage> {
               final provider = context.read<PetProvider>();
               final success = await provider.deletePet(pet.id);
               if (mounted && success) {
-                context.showAppToast(message: S.of(context)!.petDeleted, type: AppToastType.success);
+                context.showAppToast(message: s.petDeleted, type: AppToastType.success);
               }
             },
-            child: const Text(
-              '删除',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            child: Text(
+              s.delete,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -68,14 +69,15 @@ class _PetListPageState extends State<PetListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final provider = context.watch<PetProvider>();
 
     return Scaffold(
       backgroundColor: _bgLight,
       appBar: AppBar(
-        title: const Text(
-          '爱宠档案',
-          style: TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
+        title: Text(
+          s.petArchive,
+          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -100,7 +102,7 @@ class _PetListPageState extends State<PetListPage> {
             child: provider.isLoading && provider.pets.isEmpty
                 ? _buildSkeletonList()
                 : provider.pets.isEmpty
-                ? _buildEmptyState()
+                ? _buildEmptyState(s)
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -108,7 +110,7 @@ class _PetListPageState extends State<PetListPage> {
                     separatorBuilder: (_, __) => const SizedBox(height: 14),
                     itemBuilder: (context, index) {
                       final pet = provider.pets[index];
-                      return _buildPetCard(pet);
+                      return _buildPetCard(s, pet);
                     },
                   ),
           ),
@@ -164,14 +166,14 @@ class _PetListPageState extends State<PetListPage> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(S s) {
     return ListView(
       children: [
         const SizedBox(height: 120),
         Icon(Icons.pets_rounded, size: 80, color: Colors.grey.shade300),
         const SizedBox(height: 16),
-        const Center(
-          child: Text('暂无宠物资料，点击右上角添加', style: TextStyle(color: Colors.grey, fontSize: 14)),
+        Center(
+          child: Text(s.noPetEmpty, style: const TextStyle(color: Colors.grey, fontSize: 14)),
         ),
         const SizedBox(height: 30),
         Center(
@@ -182,9 +184,9 @@ class _PetListPageState extends State<PetListPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text(
-              '添加宠物',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            label: Text(
+              s.addPet,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
             onPressed: () => context.push(AppRoutes.petEdit),
           ),
@@ -193,7 +195,7 @@ class _PetListPageState extends State<PetListPage> {
     );
   }
 
-  Widget _buildPetCard(PetDto pet) {
+  Widget _buildPetCard(S s, PetDto pet) {
     return Slidable(
       key: ValueKey(pet.id),
       endActionPane: ActionPane(
@@ -242,7 +244,7 @@ class _PetListPageState extends State<PetListPage> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            pet.petSex.label,
+                            pet.petSex.getLocalizedLabel(s),
                             style: const TextStyle(fontSize: 10, color: _primaryPurple, fontWeight: FontWeight.w500),
                           ),
                         ),
@@ -250,12 +252,12 @@ class _PetListPageState extends State<PetListPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '品种: ${pet.breedName.isNotEmpty ? pet.breedName : "未知"} · 体重: ${pet.weightKgStr}kg',
+                      s.petBreedWeight(pet.breedName.isNotEmpty ? pet.breedName : s.unknown, pet.weightKgStr),
                       style: const TextStyle(fontSize: 13, color: Color(0xFF777777)),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '年龄: ${pet.ageStr} · 活跃度: ${pet.petActiveness.label}',
+                      s.petAgeActiveness(pet.ageStr(s), pet.petActiveness.getLocalizedLabel(s)),
                       style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
                     ),
                   ],

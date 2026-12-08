@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
@@ -71,7 +72,7 @@ class ApiClient {
 
       final apiError = ApiException(
         code: code,
-        message: resData['message']?.toString() ?? '请求失败',
+        message: resData['message']?.toString() ?? locator<LocaleProvider>().l10n.requestFailed,
         requestId: resData['requestId']?.toString(),
       );
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import '../device_add_provider.dart';
 
 class DeviceAddFilterSheet {
@@ -46,6 +47,7 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 20.w, right: 20.w, top: 20.h),
       child: Column(
@@ -61,24 +63,24 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
           ),
           SizedBox(height: 20.h),
           Text(
-            "搜索与配网设置",
+            s.searchProvisionSettings,
             style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 15.h),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text("过滤未知设备", style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text("隐藏没有名称的蓝牙设备", style: TextStyle(fontSize: 12, color: Colors.grey)),
+            title: Text(s.filterUnknownDevices, style: const TextStyle(fontWeight: FontWeight.w500)),
+            subtitle: Text(s.filterUnknownSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
             value: _filterUnknown,
             onChanged: (val) => setState(() => _filterUnknown = val),
             activeThumbColor: _primaryPurple,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text("自动获取周围 Wi-Fi", style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text(
-              "关闭后不向设备下发扫描指令，配网时将自动读取手机当前连接的 Wi-Fi",
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+            title: Text(s.autoFetchWifi, style: const TextStyle(fontWeight: FontWeight.w500)),
+            subtitle: Text(
+              s.autoFetchWifiSubtitle,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
             value: _autoFetchWifi,
             onChanged: (val) => setState(() => _autoFetchWifi = val),
@@ -86,14 +88,14 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
           ),
           SizedBox(height: 15.h),
           Text(
-            "精确过滤",
+            s.preciseFilter,
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
           ),
           SizedBox(height: 10.h),
           TextField(
             controller: _nameCtrl,
             decoration: InputDecoration(
-              hintText: "多个名称用逗号隔开，如: FULLXPET, junvine",
+              hintText: s.filterHint,
               hintStyle: const TextStyle(color: Colors.grey),
               filled: true,
               fillColor: const Color(0xFFF2F2F2),
@@ -116,8 +118,8 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
               );
               Navigator.pop(context);
             },
-            child: const Text(
-              "保存并重新搜索",
+            child: Text(
+              s.saveAndRescan,
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ),

@@ -1,3 +1,5 @@
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+
 /// 宠物照片 DTO（对应接口返回的 photos 元素）
 class PetPhotoDto {
   final String key;
@@ -67,6 +69,19 @@ enum PetSex {
   static PetSex fromValue(int? val) {
     return PetSex.values.firstWhere((e) => e.value == val, orElse: () => PetSex.male);
   }
+
+  String getLocalizedLabel(S s) {
+    switch (this) {
+      case PetSex.female:
+        return s.petSexFemale;
+      case PetSex.male:
+        return s.petSexMale;
+      case PetSex.neuteredFemale:
+        return s.petSexNeuteredFemale;
+      case PetSex.neuteredMale:
+        return s.petSexNeuteredMale;
+    }
+  }
 }
 
 /// 活跃度枚举
@@ -81,6 +96,17 @@ enum PetActiveness {
 
   static PetActiveness fromValue(int? val) {
     return PetActiveness.values.firstWhere((e) => e.value == val, orElse: () => PetActiveness.normal);
+  }
+
+  String getLocalizedLabel(S s) {
+    switch (this) {
+      case PetActiveness.low:
+        return s.activenessLow;
+      case PetActiveness.normal:
+        return s.activenessNormal;
+      case PetActiveness.high:
+        return s.activenessHigh;
+    }
   }
 }
 
@@ -166,8 +192,8 @@ class PetDto {
 
   String get weightKgStr => (weight / 1000.0).toStringAsFixed(1);
 
-  String get ageStr {
-    if (birth == null || birth! <= 0) return '未知';
+  String ageStr(S s) {
+    if (birth == null || birth! <= 0) return s.unknown;
     final birthDate = DateTime.fromMillisecondsSinceEpoch(birth!, isUtc: true).toLocal();
     final now = DateTime.now();
     int years = now.year - birthDate.year;
@@ -178,9 +204,9 @@ class PetDto {
       months += 12;
     }
     if (years <= 0) {
-      return months <= 0 ? '不到1个月' : '$months 个月';
+      return months <= 0 ? s.ageUnderMonth : s.ageMonths(months);
     }
-    return months > 0 ? '$years 岁 $months 个月' : '$years 岁';
+    return months > 0 ? s.ageYearsMonths(years, months) : s.ageYears(years);
   }
 
   factory PetDto.fromJson(Map<String, dynamic> json) {

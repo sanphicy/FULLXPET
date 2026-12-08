@@ -102,7 +102,7 @@ class _UserPageState extends State<UserPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                userName.isNotEmpty ? userName : 'User',
+                                userName.isNotEmpty ? userName : s.user,
                                 style: const TextStyle(fontSize: 18, color: textColor, fontWeight: FontWeight.bold),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -148,8 +148,8 @@ class _UserPageState extends State<UserPage> {
                       return _buildListTile(
                         Icons.pets_rounded,
                         const Color(0xFFF39191),
-                        '爱宠档案',
-                        trailingText: petCount > 0 ? '$petCount 只宠物' : '未添加',
+                        s.petArchive,
+                        trailingText: petCount > 0 ? s.petCountLabel(petCount) : s.notAdded,
                         onTap: () => context.push(AppRoutes.petList),
                       );
                     },
@@ -292,7 +292,7 @@ class _UserPageState extends State<UserPage> {
 
   String _languageLabel(Locale? locale, S s) {
     if (locale == null) return s.followSystem;
-    return locale.languageCode == 'zh' ? '简体中文' : 'English';
+    return locale.languageCode == 'zh' ? s.simplifiedChinese : s.english;
   }
 
   void _showLanguagePicker(BuildContext context, LocaleProvider localeProvider) {
@@ -340,7 +340,7 @@ class _UserPageState extends State<UserPage> {
                 },
               ),
               option(
-                label: '简体中文',
+                label: s.simplifiedChinese,
                 selected: current?.languageCode == 'zh',
                 onTap: () {
                   localeProvider.setLocale(const Locale('zh'));
@@ -348,7 +348,7 @@ class _UserPageState extends State<UserPage> {
                 },
               ),
               option(
-                label: 'English',
+                label: s.english,
                 selected: current?.languageCode == 'en',
                 onTap: () {
                   localeProvider.setLocale(const Locale('en'));

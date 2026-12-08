@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
+import 'package:fullxpet/locator.dart';
 
 class ApiException implements Exception {
   final int? code;
@@ -10,6 +12,7 @@ class ApiException implements Exception {
   /// 从任意异常（DioException 或普通 Exception）提取标准 ApiException
   factory ApiException.from(dynamic error) {
     if (error is ApiException) return error;
+    final l10n = locator<LocaleProvider>().l10n;
 
     if (error is DioException) {
       // 1. 如果拦截器已经把 ApiException 塞进了 error.error，直接取出
@@ -37,30 +40,30 @@ class ApiException implements Exception {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.sendTimeout:
         case DioExceptionType.receiveTimeout:
-          return const ApiException(code: -1, message: '网络连接超时，请稍后重试');
+          return ApiException(code: -1, message: l10n.networkTimeout);
         case DioExceptionType.badResponse:
           final statusCode = error.response?.statusCode;
           if (statusCode == 401) {
-            return const ApiException(code: 401, message: '登录已过期，请重新登录');
+            return ApiException(code: 401, message: l10n.sessionExpired);
           }
           if (statusCode == 403) {
-            return const ApiException(code: 403, message: '暂无权限访问');
+            return ApiException(code: 403, message: l10n.noPermission);
           }
-          return ApiException(code: statusCode, message: '服务器开小差了 ($statusCode)');
+          return ApiException(code: statusCode, message: l10n.serverError(statusCode ?? 0));
         case DioExceptionType.connectionError:
-          return const ApiException(code: -1, message: '网络未连接，请检查网络设置');
+          return ApiException(code: -1, message: l10n.networkUnavailable);
         case DioExceptionType.cancel:
-          return const ApiException(code: -2, message: '请求已取消');
+          return ApiException(code: -2, message: l10n.requestCancelled);
         default:
-          return const ApiException(code: -1, message: '网络请求异常，请稍后重试');
+          return ApiException(code: -1, message: l10n.networkRequestFailed);
       }
     }
 
     if (error is TypeError || error is FormatException) {
-      return const ApiException(code: -98, message: '数据解析异常');
+      return ApiException(code: -98, message: l10n.dataParseError);
     }
 
-    return ApiException(code: -99, message: error?.toString() ?? '未知错误');
+    return ApiException(code: -99, message: error?.toString() ?? l10n.unknownError);
   }
 
   /// 重写 toString，直接返回可读文案，方便 UI 层直接展示

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
@@ -10,6 +11,7 @@ class FeederTimerSheet {
 
   /// 单次定时出粮时间段排期弹窗
   static void show(BuildContext context, FeederViewModel vm) {
+    final s = S.of(context)!;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -37,9 +39,9 @@ class FeederTimerSheet {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            '定时出粮时间段',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
+                          Text(
+                            s.feedingTimerRange,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
                           ),
                           if (range == null)
                             IconButton(
@@ -50,9 +52,9 @@ class FeederTimerSheet {
                       ),
                       const SizedBox(height: 10),
                       if (range == null)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(vertical: 36),
-                          child: Text('暂无定时计划，点击右上角图标添加', style: TextStyle(fontSize: 13, color: _subTextColor)),
+                          child: Text(s.noTimerPlan, style: TextStyle(fontSize: 13, color: _subTextColor)),
                         )
                       else
                         ListTile(
@@ -69,9 +71,9 @@ class FeederTimerSheet {
                             '${range.start}  至  ${range.end}',
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textColor),
                           ),
-                          subtitle: const Padding(
+                          subtitle: Padding(
                             padding: EdgeInsets.only(top: 4),
-                            child: Text('到达时间推出推杆，结束时自动收回', style: TextStyle(fontSize: 12, color: _subTextColor)),
+                            child: Text(s.timerDesc, style: TextStyle(fontSize: 12, color: _subTextColor)),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -115,17 +117,18 @@ class FeederTimerSheet {
     FeederViewModel vm, {
     required FeederTimeRange? currentRange,
   }) async {
+    final s = S.of(sheetContext)!;
     final startPicked = await showTimePicker(
       context: sheetContext,
       initialTime: _parseTimeOrDefault(currentRange?.start, const TimeOfDay(hour: 8, minute: 0)),
-      helpText: '选择出粮开始时间',
+      helpText: s.selectFeedStartTime,
     );
     if (startPicked == null || !sheetContext.mounted) return;
 
     final endPicked = await showTimePicker(
       context: sheetContext,
       initialTime: _parseTimeOrDefault(currentRange?.end, const TimeOfDay(hour: 22, minute: 0)),
-      helpText: '选择出粮闭合时间',
+      helpText: s.selectFeedEndTime,
     );
     if (endPicked == null || !sheetContext.mounted) return;
 

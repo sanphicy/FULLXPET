@@ -78,7 +78,7 @@ class _PersonalInfoView extends StatelessWidget {
 
   void _handleDeleteAccount(BuildContext context, UserViewModel vm, String account) {
     if (account.isEmpty) {
-      context.showAppToast(message: '未获取到当前账号', type: AppToastType.warning);
+      context.showAppToast(message: S.of(context)!.accountNotAvailable, type: AppToastType.warning);
       return;
     }
     DeleteAccountDialog.show(context, vm: vm, account: account);
@@ -192,7 +192,7 @@ class _PersonalInfoView extends StatelessWidget {
                         onPressed: () async {
                           final bool? confirm = await context.showAppDialog(
                             title: s.logout,
-                            content: '确定要退出当前账号吗？',
+                            content: s.logoutConfirm,
                             confirmText: s.confirm,
                             cancelText: s.cancel,
                           );

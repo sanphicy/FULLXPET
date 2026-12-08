@@ -39,6 +39,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
 
   /// 多 Tab (>4) 时的底部全部分类抽屉
   void _openCategoryDrawer(BuildContext context, DeviceProvider provider, FilterTabList tabs) {
+    final s = S.of(context)!;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -62,15 +63,15 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '快速筛选设备分类',
+                          s.quickFilterTitle,
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
                         ),
                         SizedBox(height: 2),
-                        Text('选择下方类目直达对应设备', style: TextStyle(fontSize: 11, color: _textMuted)),
+                        Text(s.quickFilterSubtitle, style: TextStyle(fontSize: 11, color: _textMuted)),
                       ],
                     ),
                     IconButton(
@@ -124,7 +125,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    '${tab.count}台',
+                                    s.deviceUnit(tab.count),
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -395,7 +396,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
       builder: (context, userData, _) {
         final avatarUrl = userData.$1;
         final rawName = userData.$2.trim();
-        final userName = (rawName.isNotEmpty && rawName != 'Unknown User') ? rawName : 'User';
+        final userName = (rawName.isNotEmpty && rawName != 'Unknown User') ? rawName : s.user;
 
         return Row(
           children: [
@@ -632,32 +633,24 @@ class _DeviceListPageState extends State<DeviceListPage> {
         const SizedBox(height: 110),
         Icon(Icons.pets_rounded, size: 72, color: Colors.grey.shade300),
         const SizedBox(height: 14),
-        const Center(
-          child: Text('暂未绑定智能设备，点击右上角 "+" 添加', style: TextStyle(fontSize: 13, color: _textMuted)),
+        Center(
+          child: Text(s.noDeviceBoundEmpty, style: TextStyle(fontSize: 13, color: _textMuted)),
         ),
       ],
     );
   }
 
   String _buildGreeting(BuildContext context, String userName) {
+    final s = S.of(context)!;
     final hour = DateTime.now().hour;
     final isZh = Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
 
-    if (isZh) {
-      final prefix = switch (hour) {
-        >= 5 && < 12 => '早上好',
-        >= 12 && < 14 => '中午好',
-        >= 14 && < 18 => '下午好',
-        _ => '晚上好',
-      };
-      return '$prefix，$userName';
-    }
-
     final prefix = switch (hour) {
-      >= 5 && < 12 => 'Good morning',
-      >= 12 && < 18 => 'Good afternoon',
-      _ => 'Good evening',
+      >= 5 && < 12 => s.greetingMorning,
+      >= 12 && < 14 => s.greetingNoon,
+      >= 14 && < 18 => s.greetingAfternoon,
+      _ => s.greetingEvening,
     };
-    return '$prefix, $userName';
+    return isZh ? '$prefix，$userName' : '$prefix, $userName';
   }
 }

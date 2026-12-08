@@ -91,14 +91,14 @@ class DeviceSettingScaffold extends StatelessWidget {
     return '${clean.substring(0, kStandardBatchIdLength)}…';
   }
 
-  String _formatFirmwareTypeLabel(String rawType) {
+  String _formatFirmwareTypeLabel(S s, String rawType) {
     switch (rawType.trim().toLowerCase()) {
       case 'mcu':
-        return 'MCU 固件';
+        return s.mcuFirmware;
       case 'module':
-        return '模组固件';
+        return s.moduleFirmware;
       default:
-        return rawType.trim().isNotEmpty ? rawType.trim().toUpperCase() : '设备固件';
+        return rawType.trim().isNotEmpty ? rawType.trim().toUpperCase() : s.deviceFirmware;
     }
   }
 
@@ -134,7 +134,7 @@ class DeviceSettingScaffold extends StatelessWidget {
 
               // 2. 【基础网络与时区组】（按需展示时区与 Wi-Fi）
               if (showTimezone || showWifi) ...[
-                const DeviceSettingSectionTitle(title: '基础与网络配置'),
+                DeviceSettingSectionTitle(title: s.basicNetworkConfig),
                 DeviceSettingCardGroup(
                   children: [
                     if (showTimezone)
@@ -171,7 +171,7 @@ class DeviceSettingScaffold extends StatelessWidget {
                     title: isOtaUpdating ? s.firmwareUpgrading : s.firmwareUpgrade,
                     trailingText: isOtaUpdating
                         ? s.upgrading
-                        : (hasNewFirmware ? '发现新版本 $newFirmwareVersion' : firmwareVersion),
+                        : (hasNewFirmware ? s.newVersionFound(newFirmwareVersion) : firmwareVersion),
                     showRedDot: hasNewFirmware && !isOtaUpdating,
                     isLoading: isOtaUpdating,
                     showDivider: true,
@@ -360,8 +360,8 @@ class DeviceSettingScaffold extends StatelessWidget {
 
   /// 统一 OTA 升级确认弹窗（展示类型、版本号与更新说明）
   void _showOtaDialog(BuildContext context, S s) {
-    final typeLabel = _formatFirmwareTypeLabel(firmwareType);
-    final noteText = releaseNote.trim().isNotEmpty ? releaseNote.trim() : '修复已知问题并优化设备运行稳定性。';
+    final typeLabel = _formatFirmwareTypeLabel(s, firmwareType);
+    final noteText = releaseNote.trim().isNotEmpty ? releaseNote.trim() : s.otaReleaseNoteFallback;
 
     showDialog(
       context: context,
@@ -378,9 +378,9 @@ class DeviceSettingScaffold extends StatelessWidget {
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
               ),
               const SizedBox(height: 12),
-              const Text(
-                '更新内容：',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: subTextColor),
+              Text(
+                s.updateContentLabel,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: subTextColor),
               ),
               const SizedBox(height: 4),
               Text(noteText, style: const TextStyle(fontSize: 13, color: Color(0xFF555555), height: 1.45)),

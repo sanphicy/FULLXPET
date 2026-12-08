@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
@@ -27,6 +29,8 @@ class FeederTimeRange {
 
 class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   final DeviceRepository _deviceRepo = locator.get();
+
+  S get _s => locator<LocaleProvider>().l10n;
 
   String _deviceId = '';
   String get deviceId => _deviceId;
@@ -312,7 +316,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
 
   bool _checkOnline() {
     if (!isOnline) {
-      setError('设备已离线，无法执行此操作');
+      setError(_s.deviceOfflineError);
       return false;
     }
     return true;
@@ -390,7 +394,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         FeederThingModel.deviceMode.dpid: mode.value,
       },
       commandPayload: commandPayload,
-      errorMsg: '切换模式失败，请检查设备在线状态',
+      errorMsg: _s.switchModeFailed,
     );
   }
 
@@ -414,7 +418,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         FeederThingModel.deviceMode.dpid: FeederMode.open.value,
       },
       commandPayload: commandPayload,
-      errorMsg: '开启定时模式失败，请检查设备在线状态',
+      errorMsg: _s.enableTimerFailed,
     );
   }
 
@@ -427,7 +431,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.delayMode.dpid, 'type': 1, 'value': false},
       ],
-      errorMsg: '关闭定时模式失败',
+      errorMsg: _s.disableTimerFailed,
     );
   }
 
@@ -441,7 +445,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.gapingState.dpid, 'value': targetState},
       ],
-      errorMsg: '控制推杆失败',
+      errorMsg: _s.controlRodFailed,
     );
   }
 
@@ -455,7 +459,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.childLockSwitch.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: '设置童锁失败',
+      errorMsg: _s.setChildLockFailed,
     );
   }
 
@@ -469,7 +473,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.basicOsd.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: '设置时间水印失败',
+      errorMsg: _s.setWatermarkFailed,
     );
   }
 
@@ -483,7 +487,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.basicFlip.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: '设置画面翻转失败',
+      errorMsg: _s.setFlipFailed,
     );
   }
 
@@ -500,7 +504,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
       ],
-      errorMsg: '设置定时时间段失败',
+      errorMsg: _s.setTimerRangeFailed,
     );
   }
 
@@ -514,7 +518,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       commandPayload: [
         {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
       ],
-      errorMsg: '清空定时失败',
+      errorMsg: _s.clearTimerFailed,
     );
   }
 
@@ -525,7 +529,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     final ok = await _deviceRepo.sendDeviceCommand(_deviceId, [
       {'dpid': FeederThingModel.resetWlan.dpid, 'value': true},
     ]);
-    if (!ok) setError('重置网络指令发送失败');
+    if (!ok) setError(_s.resetWifiFailed);
     return ok;
   }
 
@@ -571,7 +575,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount - 1);
       } else {
         _isLiveLoading = false;
-        _liveErrorMsg = '获取直播参数失败';
+        _liveErrorMsg = _s.liveParamFailed;
         notifyListeners();
       }
     } catch (e) {
@@ -594,9 +598,9 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     if (!_checkOnline()) return false;
     return _otaController.startFirmwareUpgrade(
       timeoutSeconds: timeoutSeconds,
-      emptyRecordError: '没有要升级的固件',
-      dispatchFailedError: '下发固件升级失败',
-      timeoutError: 'OTA 升级超时',
+      emptyRecordError: _s.noFirmwareToUpgrade,
+      dispatchFailedError: _s.firmwareDispatchFailed,
+      timeoutError: _s.upgradeTimeout,
     );
   }
 
@@ -608,7 +612,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     setLoading(true);
     final success = await _deviceRepo.renameDevice(_deviceId, newName);
     setLoading(false);
-    if (!success) setError('重命名失败');
+    if (!success) setError(_s.renameFailed);
     return success;
   }
 

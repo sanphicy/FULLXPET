@@ -6,6 +6,8 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/core/hardware/bluetooth_manager.dart';
 import 'package:fullxpet/locator.dart';
@@ -16,7 +18,7 @@ import 'package:fullxpet/features/device/device_add/models/ble_packet_codec.dart
 typedef ScanResultList = List<ScanResult>;
 
 class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
-  static const String kBleDisconnectedPrompt = "蓝牙断开，请返回列表重新配对";
+  static String get kBleDisconnectedPrompt => locator<LocaleProvider>().l10n.bleDisconnected;
   static const String _kSecureWifiMapKey = 'secure_saved_wifi_passwords';
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
@@ -26,6 +28,8 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   DeviceAddProvider() {
     WidgetsBinding.instance.addObserver(this);
   }
+
+  S get _s => locator<LocaleProvider>().l10n;
 
   // ================= 设置项持久化 =================
   bool _hasLoadedSettings = false;
@@ -242,7 +246,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       if (adapterState != BluetoothAdapterState.on) {
         _isBleConnected = false;
         _addLog("重连失败：手机蓝牙未开启", isError: true);
-        setError("手机蓝牙已关闭，请开启蓝牙后重试");
+        setError(_s.bleTurnedOff);
         return false;
       }
 
@@ -257,7 +261,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
         _isBleConnected = false;
         _addLog("蓝牙重连失败", isError: true);
         if (isManual) {
-          setError("重连失败，请确认设备已开机并靠近手机");
+          setError(_s.reconnectFailed);
         }
         return false;
       }
@@ -274,7 +278,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _isBleConnected = false;
       _addLog("蓝牙重连异常: $e", isError: true);
       if (isManual) {
-        setError("重连失败，请确认设备已开机并靠近手机");
+        setError(_s.reconnectFailed);
       }
       return false;
     } finally {
@@ -299,7 +303,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     if (raw.contains("Exception:")) {
       return raw.split("Exception:").last.trim();
     }
-    return "配网异常或超时";
+    return _s.provisionErrorOrTimeout;
   }
 
   void _addLog(String msg, {bool isHighlight = false, bool isError = false}) {
@@ -445,7 +449,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       final hasPermission = await _bleManager.checkAndRequestPermissions();
       if (_isDisposed) return;
       if (!hasPermission) {
-        setError("未获取蓝牙权限");
+        setError(_s.bluetoothPermissionDenied);
         return;
       }
 
@@ -461,7 +465,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
             .timeout(const Duration(seconds: 3));
         if (state != BluetoothAdapterState.on) throw Exception("Status is not on");
       } catch (e) {
-        if (!_isDisposed) setError("请确保已开启蓝牙");
+        if (!_isDisposed) setError(_s.enableBluetooth);
         return;
       }
 
@@ -473,7 +477,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
         await _bleManager.startScan(targetChipType: '', timeout: const Duration(seconds: 15));
       } catch (e) {
         if (!_isDisposed) {
-          setError("扫描失败");
+          setError(_s.scanFailed);
           _isScanning = false;
           notifyListeners();
         }
@@ -756,7 +760,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     bool rememberPassword = true,
   }) async {
     if (ssid.isEmpty || password.isEmpty) {
-      setError("Wi-Fi 或密码不能为空");
+      setError(_s.wifiOrPasswordEmpty);
       return false;
     }
 
@@ -805,7 +809,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _addLog("获取云端注册参数失败", isError: true);
       _configStep = 0;
       _isReadyForWifi = true;
-      setError("获取云端配置失败");
+      setError(_s.cloudConfigFailed);
       return false;
     }
 
@@ -834,7 +838,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       if (mac.isEmpty || pid.isEmpty) {
         _addLog("无法绑定：未获取到有效 MAC($mac) 或 产品ID($pid)", isError: true);
         if (!completer.isCompleted) {
-          completer.completeError(Exception("未匹配到有效的产品ID，无法绑定设备"));
+          completer.completeError(Exception(_s.bindNoProductId));
         }
         return;
       }
@@ -874,7 +878,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
               if (!completer.isCompleted) completer.complete(true);
             } else {
               if (!completer.isCompleted) {
-                completer.completeError(Exception("绑定设备超时或失败，请重试"));
+                completer.completeError(Exception(_s.bindTimeout));
               }
             }
           });
@@ -926,7 +930,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                 if (mac.isEmpty || finalPid.isEmpty) {
                   _addLog("无法绑定：未获取到有效 MAC($mac) 或 产品ID($finalPid)", isError: true);
                   if (!completer.isCompleted) {
-                    completer.completeError(Exception("未获取到有效的产品ID，无法绑定设备"));
+                    completer.completeError(Exception(_s.bindNoProductId));
                   }
                   return;
                 }
@@ -967,12 +971,12 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                         _addLog("设备云端注册完成！(deviceId: $_boundDeviceId)", isHighlight: true);
                         if (!completer.isCompleted) completer.complete(true);
                       } else {
-                        if (!completer.isCompleted) completer.completeError(Exception("绑定设备失败，请重试"));
+                        if (!completer.isCompleted) completer.completeError(Exception(_s.bindFailed));
                       }
                     });
               } else if (stage == 2 && code != 0) {
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error' ? "Wi-Fi 密码错误或信号极弱" : "网络连接中断";
+                  final String errMsg = payload['msg'] == 'password_error' ? _s.wifiPasswordError : _s.networkInterrupted;
                   completer.completeError(Exception(errMsg));
                 }
               }
@@ -1013,7 +1017,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
               } else if (code != 0) {
                 stage0DelayTimer?.cancel();
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error' ? "Wi-Fi 密码错误或信号极弱" : "网络连接中断";
+                  final String errMsg = payload['msg'] == 'password_error' ? _s.wifiPasswordError : _s.networkInterrupted;
                   completer.completeError(Exception(errMsg));
                 }
               }

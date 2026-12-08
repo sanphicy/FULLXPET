@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
@@ -8,6 +9,7 @@ class FeederWifiSheet {
   static const Color _subTextColor = Color(0xFF888888);
 
   static void show(BuildContext parentContext, FeederViewModel vm) {
+    final s = S.of(parentContext)!;
     showModalBottomSheet(
       context: parentContext,
       backgroundColor: Colors.white,
@@ -35,15 +37,15 @@ class FeederWifiSheet {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        '网络参数与重置',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
+                      Text(
+                        s.networkParamsReset,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
                       ),
                       const SizedBox(height: 16),
-                      _buildInfoRow('Wi-Fi 名称', model.wifiSsid.isNotEmpty ? model.wifiSsid : '-'),
-                      _buildInfoRow('信号强度', model.wifiRssi),
-                      _buildInfoRow('网络信道', model.wifiChannel),
-                      _buildInfoRow('硬件地址', model.hardwareAddress),
+                      _buildInfoRow(s.wifiName, model.wifiSsid.isNotEmpty ? model.wifiSsid : '-'),
+                      _buildInfoRow(s.signalStrength, model.wifiRssi),
+                      _buildInfoRow(s.networkChannel, model.wifiChannel),
+                      _buildInfoRow(s.hardwareAddress, model.hardwareAddress),
                       const SizedBox(height: 24),
                       SizedBox(
                         width: double.infinity,
@@ -54,33 +56,33 @@ class FeederWifiSheet {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           ),
                           icon: const Icon(Icons.wifi_off_rounded, color: Colors.redAccent, size: 18),
-                          label: const Text(
-                            '重置设备网络',
-                            style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+                          label: Text(
+                            s.resetDeviceNetwork,
+                            style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
                           ),
                           onPressed: () async {
                             final confirmed = await showDialog<bool>(
                               context: sheetCtx,
                               builder: (dialogCtx) => AlertDialog(
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                title: const Text(
-                                  '重置设备网络',
-                                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                title: Text(
+                                  s.resetDeviceNetwork,
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                                 ),
-                                content: const Text(
-                                  '重置后设备将断开当前 Wi-Fi 并进入重新配网状态，确认继续？',
-                                  style: TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
+                                content: Text(
+                                  s.resetNetworkConfirm,
+                                  style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
                                 ),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(dialogCtx, false),
-                                    child: const Text('取消', style: TextStyle(color: Colors.grey)),
+                                    child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
                                   ),
                                   TextButton(
                                     onPressed: () => Navigator.pop(dialogCtx, true),
-                                    child: const Text(
-                                      '确认重置',
-                                      style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
+                                    child: Text(
+                                      s.confirmReset,
+                                      style: const TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold),
                                     ),
                                   ),
                                 ],
@@ -91,7 +93,7 @@ class FeederWifiSheet {
 
                             final ok = await model.resetWifi();
                             if (ok && parentContext.mounted) {
-                              parentContext.showAppToast(message: '已发送重置网络指令', type: AppToastType.success);
+                              parentContext.showAppToast(message: s.resetWifiSuccess, type: AppToastType.success);
                             }
                           },
                         ),

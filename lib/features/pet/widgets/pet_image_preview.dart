@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import '../models/pet_dto.dart';
 
@@ -120,6 +121,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -161,7 +163,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      widget.isAvatarMode ? '宠物头像' : '${_currentIndex + 1} / ${_urls.length}',
+                      widget.isAvatarMode ? s.petAvatar : '${_currentIndex + 1} / ${_urls.length}',
                       style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -171,7 +173,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                       onPressed: _handleDeleteCurrent,
                       style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.14)),
                       icon: const Icon(Icons.delete_outline_rounded, color: Colors.white, size: 20),
-                      tooltip: '删除照片',
+                      tooltip: s.deletePhoto,
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -179,7 +181,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                     onPressed: () => Navigator.pop(context),
                     style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.14)),
                     icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
-                    tooltip: '关闭',
+                    tooltip: s.close,
                   ),
                 ],
               ),
@@ -205,7 +207,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                         widget.onReplaceAvatar?.call();
                       },
                       icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                      label: const Text('更换头像', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      label: Text(s.replaceAvatar, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ),
@@ -283,6 +285,7 @@ class _ZoomableNetworkImageState extends State<_ZoomableNetworkImage> with Singl
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onSingleTap,
@@ -308,12 +311,12 @@ class _ZoomableNetworkImageState extends State<_ZoomableNetworkImage> with Singl
                 child: CircularProgressIndicator(color: AppTheme.primaryPurple, strokeWidth: 2.2),
               );
             },
-            errorBuilder: (_, __, ___) => const Column(
+            errorBuilder: (_, __, ___) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.broken_image_outlined, color: Colors.white54, size: 44),
                 SizedBox(height: 8),
-                Text('图片加载失败', style: TextStyle(color: Colors.white54, fontSize: 13)),
+                Text(s.imageLoadFailed, style: TextStyle(color: Colors.white54, fontSize: 13)),
               ],
             ),
           ),

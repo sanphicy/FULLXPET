@@ -1,3 +1,5 @@
+import 'package:fullxpet/common/l10n/app_localizations.dart';
+
 enum HealthPeriod {
   day('day', '日'),
   week('week', '周'),
@@ -7,6 +9,19 @@ enum HealthPeriod {
   final String apiValue;
   final String label;
   const HealthPeriod(this.apiValue, this.label);
+
+  String getLocalizedLabel(S s) {
+    switch (this) {
+      case HealthPeriod.day:
+        return s.periodDay;
+      case HealthPeriod.week:
+        return s.periodWeek;
+      case HealthPeriod.month:
+        return s.periodMonth;
+      case HealthPeriod.year:
+        return s.periodYear;
+    }
+  }
 }
 
 int _toInt(dynamic v, [int fallback = 0]) {
@@ -147,18 +162,18 @@ class HealthComparisonDto {
     this.weightKgDeltaPct,
   });
 
-  String get baselineLabel {
+  String baselineLabel(S s) {
     switch (baselinePeriod) {
       case 'previous_day':
-        return '较昨日';
+        return s.baselinePrevDay;
       case 'previous_week':
-        return compareMode == 'daily_avg' ? '较上周日均' : '较上周';
+        return compareMode == 'daily_avg' ? s.baselinePrevWeekAvg : s.baselinePrevWeek;
       case 'previous_month':
-        return compareMode == 'daily_avg' ? '较上月日均' : '较上月';
+        return compareMode == 'daily_avg' ? s.baselinePrevMonthAvg : s.baselinePrevMonth;
       case 'previous_year':
-        return '较去年';
+        return s.baselinePrevYear;
       default:
-        return '较上期';
+        return s.baselinePrevPeriod;
     }
   }
 

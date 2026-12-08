@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -60,6 +61,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final litterCount = widget.devices.where((d) => ProductConstants.isLitterBox(d.productId)).length;
     final feederCount = widget.devices.where((d) => ProductConstants.isFeeder(d.productId)).length;
     final showFilter = litterCount > 0 && feederCount > 0;
@@ -92,16 +94,16 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
             padding: const EdgeInsets.fromLTRB(20, 6, 12, 8),
             child: Row(
               children: [
-                const Text(
-                  '切换设备',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+                Text(
+                  s.switchDevice,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
                 ),
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
                   child: Text(
-                    '共 ${widget.devices.length} 台',
+                    s.totalDevices(widget.devices.length),
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
                   ),
                 ),
@@ -118,11 +120,11 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Row(
                 children: [
-                  _buildFilterChip('ALL', '全部 (${widget.devices.length})'),
+                  _buildFilterChip('ALL', s.allDevicesCount(widget.devices.length)),
                   const SizedBox(width: 8),
-                  _buildFilterChip('LITTER', '猫砂盆 ($litterCount)'),
+                  _buildFilterChip('LITTER', s.litterBoxFilter(litterCount)),
                   const SizedBox(width: 8),
-                  _buildFilterChip('FEEDER', '喂食器 ($feederCount)'),
+                  _buildFilterChip('FEEDER', s.feederFilter(feederCount)),
                 ],
               ),
             ),
@@ -133,7 +135,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               itemCount: filtered.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => _buildDeviceTile(filtered[index]),
+              itemBuilder: (_, index) => _buildDeviceTile(s, filtered[index]),
             ),
           ),
         ],
@@ -161,12 +163,12 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
     );
   }
 
-  Widget _buildDeviceTile(DeviceItemDto dev) {
+  Widget _buildDeviceTile(S s, DeviceItemDto dev) {
     final isSelected = dev.deviceId == widget.selectedDeviceId;
     final isFeeder = ProductConstants.isFeeder(dev.productId);
-    final name = dev.nickname.isNotEmpty ? dev.nickname : '智能设备';
+    final name = dev.nickname.isNotEmpty ? dev.nickname : s.smartDevice;
     final modelName = widget.deviceProvider.resolveProductName(dev);
-    final subtitle = modelName.isNotEmpty ? modelName : (isFeeder ? '智能喂食器' : '智能猫砂盆');
+    final subtitle = modelName.isNotEmpty ? modelName : (isFeeder ? s.smartFeeder : s.smartLitterBox);
     final imageUrl = widget.deviceProvider.resolveImageUrl(dev);
 
     return GestureDetector(
@@ -226,9 +228,9 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                             decoration: BoxDecoration(color: _primaryPurple, borderRadius: BorderRadius.circular(6)),
-                            child: const Text(
-                              '当前',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white),
+                            child: Text(
+                              s.current,
+                              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white),
                             ),
                           ),
                         ],
@@ -264,7 +266,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      dev.online ? '在线' : '离线',
+                      dev.online ? s.online : s.offline,
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
@@ -15,6 +16,7 @@ class FeederControlBoard extends StatelessWidget {
   static const Color _textMuted = Color(0xFF8E8E9A);
 
   void _showModeHelpDialog(BuildContext context) {
+    final s = S.of(context)!;
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -28,10 +30,10 @@ class FeederControlBoard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  '工作模式说明',
+                Text(
+                  s.workModeHelpTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
                 ),
                 const SizedBox(height: 16),
                 Flexible(
@@ -41,13 +43,13 @@ class FeederControlBoard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildHelpItem('敞开模式', '仅该模式下支持在控制页手动切换推拉杆的推出与收回。'),
+                        _buildHelpItem(s.feederModeOpen, s.openModeHelp),
                         const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem('红外模式', '红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'),
+                        _buildHelpItem(s.feederModeInfrared, s.infraredModeHelp),
                         const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem('猫脸识别', '摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'),
+                        _buildHelpItem(s.feederModeFaceAi, s.faceAiModeHelp),
                         const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem('定时模式（设置页配置）', '需在敞开模式下执行；到达设定时间段自动推出，结束时自动收回。'),
+                        _buildHelpItem(s.timerModeHelp, s.timerModeHelpDesc),
                       ],
                     ),
                   ),
@@ -63,7 +65,7 @@ class FeederControlBoard extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('我知道了', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    child: Text(s.iUnderstand, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   ),
                 ),
               ],
@@ -103,9 +105,10 @@ class FeederControlBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context)!;
     final vm = context.watch<FeederViewModel>();
     final timerRange = vm.singleTimerRange;
-    final String timerBadgeText = timerRange != null ? '定时 ${timerRange.start}-${timerRange.end}' : '定时已开';
+    final String timerBadgeText = timerRange != null ? s.timerBadge('${timerRange.start}-${timerRange.end}') : s.timerEnabled;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -121,9 +124,9 @@ class FeederControlBoard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                '工作模式',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textSub),
+              Text(
+                s.workMode,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textSub),
               ),
               const SizedBox(width: 6),
               GestureDetector(
@@ -150,21 +153,21 @@ class FeederControlBoard extends StatelessWidget {
           Row(
             children: [
               _buildModePill(
-                title: '敞开模式',
+                title: s.feederModeOpen,
                 icon: Icons.lock_open_rounded,
                 isActive: vm.currentMode == FeederMode.open,
                 onTap: () => vm.switchMode(FeederMode.open),
               ),
               const SizedBox(width: 10),
               _buildModePill(
-                title: '红外模式',
+                title: s.feederModeInfrared,
                 icon: Icons.sensors_rounded,
                 isActive: vm.currentMode == FeederMode.infrared,
                 onTap: () => vm.switchMode(FeederMode.infrared),
               ),
               const SizedBox(width: 10),
               _buildModePill(
-                title: '猫脸识别',
+                title: s.feederModeFaceAi,
                 icon: Icons.pets_rounded,
                 isActive: vm.currentMode == FeederMode.faceAi,
                 onTap: () => vm.switchMode(FeederMode.faceAi),

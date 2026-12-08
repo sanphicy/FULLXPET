@@ -136,9 +136,9 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(widget.s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
                 ),
-                const Text(
-                  '等离子工作模式',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+                Text(
+                  widget.s.plasmaWorkMode,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
                 ),
                 TextButton(
                   onPressed: () {
@@ -149,9 +149,9 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                       widget.vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
                     }
                   },
-                  child: const Text(
-                    '确定',
-                    style: TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
+                  child: Text(
+                    widget.s.confirm,
+                    style: const TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                 ),
               ],
@@ -165,8 +165,8 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                     value: true,
                     groupValue: _isAlwaysOn,
                     activeColor: const Color(0xFF917CEE),
-                    title: const Text('常开模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                    subtitle: const Text('开启后持续工作，直到手动关闭', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    title: Text(widget.s.alwaysOnMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    subtitle: Text(widget.s.alwaysOnSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
                     onChanged: (_) => setState(() => _isAlwaysOn = true),
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
@@ -174,8 +174,8 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                     value: false,
                     groupValue: _isAlwaysOn,
                     activeColor: const Color(0xFF917CEE),
-                    title: const Text('循环模式', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                    subtitle: const Text('运行指定时间后自动休眠，循环往复', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    title: Text(widget.s.cycleMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    subtitle: Text(widget.s.cycleSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
                     onChanged: (_) {
                       if (!_isAlwaysOn) return;
                       setState(() {
@@ -192,9 +192,9 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    '精细调节 (精确到秒)',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
+                  Text(
+                    widget.s.fineTuneSeconds,
+                    style: const TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
                   ),
                   Switch(
                     value: _isFineGrained,
@@ -218,7 +218,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                 children: [
                   Expanded(
                     child: _buildTimePickerColumn(
-                      title: '运行工作',
+                      title: widget.s.runTime,
                       minuteCtrl: _runMinCtrl,
                       secondCtrl: _runSecCtrl,
                       minList: currentRunMinList,
@@ -231,7 +231,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _buildTimePickerColumn(
-                      title: '停歇休眠',
+                      title: widget.s.restTime,
                       minuteCtrl: _outMinCtrl,
                       secondCtrl: _outSecCtrl,
                       minList: currentOutMinList,
@@ -252,13 +252,13 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFFFE066)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
                       Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
                       SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '单次启闭低于30秒可能会加速除臭模块损耗',
+                          widget.s.shortCycleWarning,
                           style: TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
                         ),
                       ),
@@ -324,7 +324,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                           childCount: minList.length,
                           builder: (context, index) => Center(
                             child: Text(
-                              '${minList[index]} 分',
+                              '${minList[index]} ${widget.s.minuteUnit}',
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
@@ -346,7 +346,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                             childCount: secList.length,
                             builder: (context, index) => Center(
                               child: Text(
-                                '${secList[index]} 秒',
+                                '${secList[index]} ${widget.s.secondsUnit}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
