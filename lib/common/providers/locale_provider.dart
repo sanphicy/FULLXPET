@@ -1,9 +1,12 @@
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// 全局语言状态管理（默认跟随系统，预留手动切换入口）
+/// 全局语言状态管理（默认跟随系统，支持手动切换并持久化）
 class LocaleProvider extends ChangeNotifier {
+  static const String _kLocalePrefKey = 'pref_override_locale_code';
+
   Locale? _overrideLocale;
   Locale? get overrideLocale => _overrideLocale;
 
@@ -26,12 +29,35 @@ class LocaleProvider extends ChangeNotifier {
     return matched;
   }
 
-  /// 供后续设置页切换语言调用：传 null 恢复跟随系统，传 Locale('zh') / Locale('en') 手动指定
+  /// 启动时加载上次保存的语言选择（未选择则跟随系统）
+  Future<void> load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final code = prefs.getString(_kLocalePrefKey);
+      _overrideLocale = (code == 'zh' || code == 'en') ? Locale(code!) : null;
+      _activeLocaleCode = _normalize(_overrideLocale ?? PlatformDispatcher.instance.locale);
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  /// 手动切换语言：传 null 恢复跟随系统，传 Locale('zh') / Locale('en') 手动指定
   void setLocale(Locale? locale) {
     if (_overrideLocale == locale) return;
     _overrideLocale = locale;
     _activeLocaleCode = _normalize(locale ?? PlatformDispatcher.instance.locale);
     notifyListeners();
+    _persist(locale);
+  }
+
+  Future<void> _persist(Locale? locale) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (locale == null) {
+        await prefs.remove(_kLocalePrefKey);
+      } else {
+        await prefs.setString(_kLocalePrefKey, _normalize(locale));
+      }
+    } catch (_) {}
   }
 
   static String _normalize(Locale? locale) {

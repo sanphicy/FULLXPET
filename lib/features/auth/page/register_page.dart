@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -32,6 +33,7 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   int _countdown = 0;
+  Timer? _countdownTimer;
 
   final Color _primaryPurple = const Color(0xFF917CEE);
   final Color _textColor = const Color(0xFF333333);
@@ -39,27 +41,50 @@ class _RegisterPageState extends State<RegisterPage> {
   final Color _lineColor = const Color(0xFFE5E5E5);
 
   @override
+  void initState() {
+    super.initState();
+    _accountCtrl.addListener(_onAccountChanged);
+  }
+
+  void _onAccountChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _accountCtrl.removeListener(_onAccountChanged);
     _accountCtrl.dispose();
     _codeCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
     _isSubmitting.dispose();
     _isSendingCode.dispose();
+    _countdownTimer?.cancel();
     super.dispose();
   }
 
   void _startCountdown(int seconds) {
+    _countdownTimer?.cancel();
     setState(() => _countdown = seconds);
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
-      if (!mounted) return false;
-      if (_countdown > 0) {
-        setState(() => _countdown--);
-        return true;
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
       }
-      return false;
+      if (_countdown > 1) {
+        setState(() => _countdown--);
+      } else {
+        setState(() => _countdown = 0);
+        timer.cancel();
+      }
     });
+  }
+
+  void _resetCountdown() {
+    _countdownTimer?.cancel();
+    if (_countdown != 0 && mounted) {
+      setState(() => _countdown = 0);
+    }
   }
 
   Future<void> _handleRegister(RegisterViewModel viewModel, S s) async {
@@ -110,8 +135,6 @@ class _RegisterPageState extends State<RegisterPage> {
     if (mounted) _isSubmitting.value = false;
     if (success && mounted) {
       context.go(AppRoutes.home);
-    } else if (viewModel.hasError && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(viewModel.errorMsg)));
     }
   }
 
@@ -165,6 +188,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         _tabIndex = index;
                         _accountCtrl.clear();
                       });
+                      _resetCountdown();
                     }
                   },
                   primaryColor: _primaryPurple,
@@ -253,10 +277,6 @@ class _RegisterPageState extends State<RegisterPage> {
                                   if (mounted) _isSendingCode.value = false;
                                   if (cooldown > 0) {
                                     _startCountdown(cooldown);
-                                  } else if (viewModel.hasError && mounted) {
-                                    ScaffoldMessenger.of(
-                                      context,
-                                    ).showSnackBar(SnackBar(content: Text(viewModel.errorMsg)));
                                   }
                                 },
                           style: ElevatedButton.styleFrom(

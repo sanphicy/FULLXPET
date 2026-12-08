@@ -119,7 +119,7 @@ class UserViewModel extends BaseProvider {
       final bool isEmail = _userProvider.user.account.contains('@');
       final channel = isEmail ? 'email' : 'phone';
       await _authRepo.deleteAccount(DeleteAccountRequest(channel: channel, verificationCode: trimmed));
-      await _userProvider.logout();
+      await _userProvider.clearSession();
       return true;
     } catch (e) {
       setError(ApiException.from(e).message);

@@ -79,13 +79,13 @@ class BluetoothManager with WidgetsBindingObserver {
         Permission.location, // <=== 必须加上定位权限
       ].request();
 
-      // 判断所有必要权限是否都被授予
-      final isScanGranted = statuses[Permission.bluetoothScan]?.isGranted ?? true; // Android 11以下可能返回null或默认true
-      final isConnectGranted = statuses[Permission.bluetoothConnect]?.isGranted ?? true;
+      // 判断所有必要权限是否都被授予（Android 12+ 蓝牙扫描/连接为真实值，旧系统恒为 granted）
+      final isScanGranted = statuses[Permission.bluetoothScan]?.isGranted ?? false;
+      final isConnectGranted = statuses[Permission.bluetoothConnect]?.isGranted ?? false;
       final isLocationGranted = statuses[Permission.location]?.isGranted ?? false;
 
-      // 兼容不同Android版本的判断
-      return (isScanGranted && isConnectGranted) || isLocationGranted;
+      // 蓝牙与定位权限需同时满足，避免「仅定位授权但蓝牙权限被拒」时误判为已授权
+      return isScanGranted && isConnectGranted && isLocationGranted;
     } else if (Platform.isIOS) {
       final status = await Permission.bluetooth.request();
       return status.isGranted;
@@ -147,6 +147,9 @@ class BluetoothManager with WidgetsBindingObserver {
       return true;
     } catch (e) {
       debugPrint("设备连接异常: $e");
+      try {
+        await device.disconnect();
+      } catch (_) {}
       if (currentSession == _connectionSessionId) {
         _cleanupCurrentConnection();
       }

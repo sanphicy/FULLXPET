@@ -87,5 +87,11 @@
   "macAddress": "MAC Address",
   "resetWifi": "Reset Wi-Fi",
   "resetWifiSuccess": "Reset Wi-Fi command sent, device entering pairing mode",
-  "latestVersion":"Latest"
+  "latestVersion":"Latest",
+  "timezoneSetSuccess": "Time zone updated",
+  "renameRecording": "Rename Recording",
+  "enterNewRecordingName": "Enter new name",
+  "recordingRenamed": "Name updated",
+  "deviceUnsupportedTitle": "Device Not Supported",
+  "deviceUnsupportedDesc": "This device model is not supported yet. Please upgrade the app and try again."
 }

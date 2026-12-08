@@ -51,7 +51,7 @@ class AuthRepository {
         return true;
       }
     }
-    return true;
+    throw Exception(_tokenParseErrorMsg);
   }
 
   /// 邮箱注册：成功返回 true，并自动持久化 Token
@@ -65,7 +65,7 @@ class AuthRepository {
         return true;
       }
     }
-    return true;
+    throw Exception(_tokenParseErrorMsg);
   }
 
   /// 重置密码 (邮箱)

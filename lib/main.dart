@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/locator.dart';
 import 'package:fullxpet/app.dart';
@@ -15,6 +16,9 @@ void main() async {
 
   // 注册 GetIt 依赖注入容器
   setupLocator();
+
+  // 恢复上次选择的语言（未选择则跟随系统）
+  await locator<LocaleProvider>().load();
 
   // 设备批次映射数据预加载
   try {

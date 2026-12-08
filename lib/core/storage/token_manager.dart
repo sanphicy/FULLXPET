@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenManager {
-  static late String _accessTokenKey;
+  static String _accessTokenKey = 'v3_prod_access_token';
   static const _storage = FlutterSecureStorage();
   static String? _cachedAccessToken;
 

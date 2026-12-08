@@ -159,7 +159,7 @@ class PetProvider extends BaseProvider {
         'weight': weight,
         'breedCode': breedCode,
         'extInfo': extInfo,
-        if (validDeviceIds.isNotEmpty) 'deviceIds': validDeviceIds,
+        if (deviceIds != null) 'deviceIds': validDeviceIds,
       };
 
       final updatedPet = await _petRepo.updatePet(petId, payload);

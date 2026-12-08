@@ -112,6 +112,8 @@ class LitterBoxSettingView extends StatelessWidget {
       ],
       hasNewFirmware: vm.hasNewFirmware,
       newFirmwareVersion: vm.newFirmwareVersion,
+      firmwareType: vm.firmwareType,
+      releaseNote: vm.releaseNote,
       isOtaUpdating: vm.isOtaUpdating,
       onStartOtaUpgrade: () => vm.startFirmwareUpgrade(timeoutSeconds: 120),
       extraToolTiles: [

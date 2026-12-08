@@ -17,5 +17,8 @@
   "actionAddLitter": "Add Litter",
   "actionEmptyLitter": "Empty Litter",
   "actionResetting": "Resetting",
-  "networkError":"Network Error"
+  "networkError":"Network Error",
+  "petDeleted": "Pet deleted",
+  "savingPleaseWait": "Saving, please wait",
+  "webViewDefaultTitle": "Web Page"
 }

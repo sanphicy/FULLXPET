@@ -325,6 +325,24 @@ abstract class S {
   /// **'网络连接失败，请检查网络设置'**
   String get networkError;
 
+  /// No description provided for @petDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除宠物'**
+  String get petDeleted;
+
+  /// No description provided for @savingPleaseWait.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存，请稍候'**
+  String get savingPleaseWait;
+
+  /// No description provided for @webViewDefaultTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页链接'**
+  String get webViewDefaultTitle;
+
   /// No description provided for @wifiConfigTitle.
   ///
   /// In zh, this message translates to:
@@ -943,6 +961,42 @@ abstract class S {
   /// **'最新'**
   String get latestVersion;
 
+  /// No description provided for @timezoneSetSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'时区设置成功'**
+  String get timezoneSetSuccess;
+
+  /// No description provided for @renameRecording.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改录音名称'**
+  String get renameRecording;
+
+  /// No description provided for @enterNewRecordingName.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入新名称'**
+  String get enterNewRecordingName;
+
+  /// No description provided for @recordingRenamed.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称已更新'**
+  String get recordingRenamed;
+
+  /// No description provided for @deviceUnsupportedTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂不支持该设备'**
+  String get deviceUnsupportedTitle;
+
+  /// No description provided for @deviceUnsupportedDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本暂不支持该型号设备，请升级 App 后重试'**
+  String get deviceUnsupportedDesc;
+
   /// No description provided for @dataStatistics.
   ///
   /// In zh, this message translates to:
@@ -1104,6 +1158,18 @@ abstract class S {
   /// In zh, this message translates to:
   /// **'退出登录'**
   String get logout;
+
+  /// No description provided for @language.
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get language;
+
+  /// No description provided for @followSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
+  String get followSystem;
 
   /// No description provided for @appVersion.
   ///

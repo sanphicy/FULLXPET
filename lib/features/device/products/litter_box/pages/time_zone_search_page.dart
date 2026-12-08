@@ -122,10 +122,8 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
 
     setState(() => _isSubmitting = false);
     if (ok) {
-      context.showAppToast(message: '时区设置成功', type: AppToastType.success);
+      context.showAppToast(message: s.timezoneSetSuccess, type: AppToastType.success);
       context.pop();
-    } else {
-      vm.errorMsg.isNotEmpty ? vm.errorMsg : s.operationFailed;
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
@@ -51,11 +52,8 @@ class _PetListPageState extends State<PetListPage> {
               Navigator.pop(ctx);
               final provider = context.read<PetProvider>();
               final success = await provider.deletePet(pet.id);
-              if (mounted) {
-                context.showAppToast(
-                  message: success ? '已删除宠物' : (provider.errorMsg.isNotEmpty ? provider.errorMsg : '删除失败'),
-                  type: success ? AppToastType.success : AppToastType.error,
-                );
+              if (mounted && success) {
+                context.showAppToast(message: S.of(context)!.petDeleted, type: AppToastType.success);
               }
             },
             child: const Text(

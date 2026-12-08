@@ -1,0 +1,16 @@
+{
+  "wifiConfigTitle": "Configure Device Network",
+  "selectWifiTitle": "Select Device Wi-Fi",
+  "wifiConfigDesc": "Select a Wi-Fi network and enter the password.",
+  "wifiPasswordHint": "Enter Wi-Fi password",
+  "searchingLabel": "Searching for devices",
+  "startConfig": "Start Configuration",
+  "configProgress": "Configuring...",
+  "configStep1": "Sending network info to device",
+  "configStep2": "Device connecting to router",
+  "configStep3": "Registering device to cloud",
+  "configSuccess": "Device added successfully!",
+  "autoSearching": "Auto searching for available devices...",
+  "noDeviceFoundDesc": "No device connected. Tap below to connect.",
+  "searchingAvailable": "Searching for available devices"
+}

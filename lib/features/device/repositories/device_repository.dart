@@ -340,7 +340,7 @@ class DeviceRepository {
       }
 
       if (payload is List && payload.isNotEmpty) {
-        final maps = payload.whereType().map((e) => JsonMap.from(e)).toList();
+        final maps = payload.whereType<Map>().map((e) => JsonMap.from(e)).toList();
         if (maps.isEmpty) return null;
         final pending = maps.firstWhere(
           (m) => m['status']?.toString().toLowerCase() == 'pending',

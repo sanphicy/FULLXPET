@@ -432,21 +432,19 @@ class DeviceSettingScaffold extends StatelessWidget {
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx);
-                BuildContext? loadingCtx;
-                showDialog(
+                final NavigatorState rootNavigator = Navigator.of(context, rootNavigator: true);
+                showDialog<void>(
                   context: context,
                   barrierDismissible: false,
                   useRootNavigator: true,
-                  builder: (dialogCtx) {
-                    loadingCtx = dialogCtx;
-                    return const Center(child: CircularProgressIndicator(color: primaryPurple));
-                  },
+                  builder: (_) => const Center(child: CircularProgressIndicator(color: primaryPurple)),
                 );
 
                 final success = await onDelete();
 
-                if (loadingCtx != null && loadingCtx!.mounted) {
-                  Navigator.of(loadingCtx!).pop();
+                // 用根导航器关闭全局 Loading，避免外层 context 销毁后引用失效
+                if (rootNavigator.mounted && rootNavigator.canPop()) {
+                  rootNavigator.pop();
                 }
                 if (!context.mounted) return;
 

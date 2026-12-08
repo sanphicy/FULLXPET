@@ -5,6 +5,7 @@ import 'package:fullxpet/features/pet/pages/pet_list_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/web_view_page.dart';
 import 'package:fullxpet/core/services/nav_service.dart';
 
@@ -251,10 +252,13 @@ class AppRouter {
     // 3. 未登记品类显式拦截页
     GoRoute(
       path: AppRoutes.deviceUnsupported,
-      builder: (context, state) => Scaffold(
-        appBar: AppBar(title: const Text('暂不支持该设备')),
-        body: const Center(child: Text('当前版本暂不支持该型号设备，请升级 App 后重试')),
-      ),
+      builder: (context, state) {
+        final s = S.of(context)!;
+        return Scaffold(
+          appBar: AppBar(title: Text(s.deviceUnsupportedTitle)),
+          body: Center(child: Text(s.deviceUnsupportedDesc)),
+        );
+      },
     ),
 
     // 4. 配网独立会话：单页发现 + 底部半屏弹窗三态切换
@@ -290,8 +294,9 @@ class AppRouter {
     GoRoute(
       path: AppRoutes.webView,
       builder: (context, state) {
+        final s = S.of(context)!;
         final args = state.extra as Map<String, dynamic>? ?? {};
-        final title = args['title'] ?? '网页链接';
+        final title = args['title'] ?? s.webViewDefaultTitle;
         final url = args['url'] ?? 'https://www.google.com';
         return WebViewPage(title: title, url: url);
       },

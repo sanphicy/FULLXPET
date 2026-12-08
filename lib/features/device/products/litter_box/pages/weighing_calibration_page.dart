@@ -46,11 +46,6 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
       final success = await provider.startCalibrationStep1();
       if (mounted) _isProcessing.value = false;
       if (!success) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(provider.errorMsg.isNotEmpty ? provider.errorMsg : s.operationFailed)));
-        }
         return;
       }
     } else if (_currentStep == 1) {
@@ -66,11 +61,6 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
       final success = await provider.submitCalibrationStep3(weight);
       if (mounted) _isProcessing.value = false;
       if (!success) {
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(provider.errorMsg.isNotEmpty ? provider.errorMsg : s.operationFailed)));
-        }
         return;
       }
     } else if (_currentStep == 3) {

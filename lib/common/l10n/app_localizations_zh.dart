@@ -123,6 +123,15 @@ class SZh extends S {
   String get networkError => '网络连接失败，请检查网络设置';
 
   @override
+  String get petDeleted => '已删除宠物';
+
+  @override
+  String get savingPleaseWait => '正在保存，请稍候';
+
+  @override
+  String get webViewDefaultTitle => '网页链接';
+
+  @override
   String get wifiConfigTitle => '配置设备网络';
 
   @override
@@ -440,6 +449,24 @@ class SZh extends S {
   String get latestVersion => '最新';
 
   @override
+  String get timezoneSetSuccess => '时区设置成功';
+
+  @override
+  String get renameRecording => '修改录音名称';
+
+  @override
+  String get enterNewRecordingName => '请输入新名称';
+
+  @override
+  String get recordingRenamed => '名称已更新';
+
+  @override
+  String get deviceUnsupportedTitle => '暂不支持该设备';
+
+  @override
+  String get deviceUnsupportedDesc => '当前版本暂不支持该型号设备，请升级 App 后重试';
+
+  @override
   String get dataStatistics => '数据统计';
 
   @override
@@ -519,6 +546,12 @@ class SZh extends S {
 
   @override
   String get logout => '退出登录';
+
+  @override
+  String get language => '语言';
+
+  @override
+  String get followSystem => '跟随系统';
 
   @override
   String get appVersion => '软件版本';

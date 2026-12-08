@@ -87,5 +87,11 @@
   "macAddress": "MAC 地址",
   "resetWifi": "重置 Wi-Fi",
   "resetWifiSuccess": "重置 Wi-Fi 指令已发送，设备即将重启配网模式",
-  "latestVersion":"最新"
+  "latestVersion":"最新",
+  "timezoneSetSuccess": "时区设置成功",
+  "renameRecording": "修改录音名称",
+  "enterNewRecordingName": "请输入新名称",
+  "recordingRenamed": "名称已更新",
+  "deviceUnsupportedTitle": "暂不支持该设备",
+  "deviceUnsupportedDesc": "当前版本暂不支持该型号设备，请升级 App 后重试"
 }

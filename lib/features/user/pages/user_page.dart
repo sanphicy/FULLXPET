@@ -7,6 +7,7 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/features/pet/pet_provider.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -44,6 +45,7 @@ class _UserPageState extends State<UserPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
+    final localeProvider = context.watch<LocaleProvider>();
     const Color primaryPurple = AppTheme.primaryPurple;
     const Color textColor = Color(0xFF333333);
     const Color subTextColor = Color(0xFF666666);
@@ -171,6 +173,14 @@ class _UserPageState extends State<UserPage> {
                   child: Column(
                     children: [
                       _buildListTile(
+                        Icons.language,
+                        const Color(0xFF3B9EBA),
+                        s.language,
+                        trailingText: _languageLabel(localeProvider.overrideLocale, s),
+                        onTap: () => _showLanguagePicker(context, localeProvider),
+                      ),
+                      _buildDivider(),
+                      _buildListTile(
                         Icons.privacy_tip_outlined,
                         primaryPurple,
                         s.privacyPolicy,
@@ -278,5 +288,78 @@ class _UserPageState extends State<UserPage> {
 
   Widget _buildDivider() {
     return const Divider(height: 1, thickness: 0.5, indent: 52, color: Color(0xFFF0EFF5));
+  }
+
+  String _languageLabel(Locale? locale, S s) {
+    if (locale == null) return s.followSystem;
+    return locale.languageCode == 'zh' ? '简体中文' : 'English';
+  }
+
+  void _showLanguagePicker(BuildContext context, LocaleProvider localeProvider) {
+    final s = S.of(context)!;
+    final current = localeProvider.overrideLocale;
+
+    Widget option({required String label, required bool selected, required VoidCallback onTap}) {
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(label, style: const TextStyle(fontSize: 15, color: Color(0xFF333333))),
+              ),
+              if (selected) const Icon(Icons.check_rounded, color: AppTheme.primaryPurple, size: 20),
+            ],
+          ),
+        ),
+      );
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Text(
+                s.language,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+              ),
+              const SizedBox(height: 8),
+              option(
+                label: s.followSystem,
+                selected: current == null,
+                onTap: () {
+                  localeProvider.setLocale(null);
+                  Navigator.pop(ctx);
+                },
+              ),
+              option(
+                label: '简体中文',
+                selected: current?.languageCode == 'zh',
+                onTap: () {
+                  localeProvider.setLocale(const Locale('zh'));
+                  Navigator.pop(ctx);
+                },
+              ),
+              option(
+                label: 'English',
+                selected: current?.languageCode == 'en',
+                onTap: () {
+                  localeProvider.setLocale(const Locale('en'));
+                  Navigator.pop(ctx);
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

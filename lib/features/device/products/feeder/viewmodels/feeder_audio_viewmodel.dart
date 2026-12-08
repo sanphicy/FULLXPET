@@ -22,14 +22,13 @@ class FeederAudioViewModel extends BaseProvider {
   final Map<String, Timer> _pollTimers = {};
   final Map<String, int> _pollAttempts = {};
   StreamSubscription? _playerCompleteSub;
-  bool _isDisposed = false;
 
   static const int _maxPollAttempts = 15;
   static const Duration _pollInterval = Duration(seconds: 2);
 
   FeederAudioViewModel({required this.deviceId}) {
     _playerCompleteSub = _player.onPlayerComplete.listen((_) {
-      if (!_isDisposed && _playingAudioId != null) {
+      if (!isDisposed && _playingAudioId != null) {
         _playingAudioId = null;
         notifyListeners();
       }
@@ -38,7 +37,6 @@ class FeederAudioViewModel extends BaseProvider {
 
   @override
   void dispose() {
-    _isDisposed = true;
     for (final timer in _pollTimers.values) {
       timer.cancel();
     }
@@ -53,7 +51,7 @@ class FeederAudioViewModel extends BaseProvider {
     clearError();
     try {
       final list = await _repo.fetchAudioList(deviceId);
-      if (_isDisposed) return;
+      if (isDisposed) return;
       _items = list;
       for (final item in _items) {
         if (item.isSyncing) {
@@ -62,9 +60,9 @@ class FeederAudioViewModel extends BaseProvider {
       }
       notifyListeners();
     } catch (e) {
-      if (!_isDisposed) setError(ApiException.from(e).message);
+      if (!isDisposed) setError(ApiException.from(e).message);
     } finally {
-      if (!_isDisposed && !silent) setLoading(false);
+      if (!isDisposed && !silent) setLoading(false);
     }
   }
 
@@ -77,14 +75,14 @@ class FeederAudioViewModel extends BaseProvider {
 
     try {
       final uploaded = await _repo.uploadAudioFile(deviceId: deviceId, filePath: filePath, durationMs: durationMs);
-      if (_isDisposed) return false;
+      if (isDisposed) return false;
 
       final created = await _repo.createDeviceAudio(
         deviceId: deviceId,
         mediaAssetId: uploaded.mediaAssetId,
         name: name.trim(),
       );
-      if (_isDisposed) return false;
+      if (isDisposed) return false;
 
       _items = [created, ..._items];
       notifyListeners();
@@ -94,10 +92,10 @@ class FeederAudioViewModel extends BaseProvider {
       }
       return true;
     } catch (e) {
-      if (!_isDisposed) setError(ApiException.from(e).message);
+      if (!isDisposed) setError(ApiException.from(e).message);
       return false;
     } finally {
-      if (!_isDisposed) {
+      if (!isDisposed) {
         _isUploading = false;
         notifyListeners();
       }
@@ -110,12 +108,12 @@ class FeederAudioViewModel extends BaseProvider {
     clearError();
     try {
       final confirmedName = await _repo.renameAudio(deviceId: deviceId, audioId: audioId, newName: trimmed);
-      if (_isDisposed) return false;
+      if (isDisposed) return false;
       _items = _items.map((e) => e.audioId == audioId ? e.copyWith(name: confirmedName) : e).toList();
       notifyListeners();
       return true;
     } catch (e) {
-      if (!_isDisposed) setError(ApiException.from(e).message);
+      if (!isDisposed) setError(ApiException.from(e).message);
       return false;
     }
   }
@@ -127,13 +125,13 @@ class FeederAudioViewModel extends BaseProvider {
     }
     try {
       await _repo.deleteAudio(deviceId: deviceId, audioId: audioId);
-      if (_isDisposed) return false;
+      if (isDisposed) return false;
       _items = _items.map((e) => e.audioId == audioId ? e.copyWith(syncStatus: 'syncing') : e).toList();
       notifyListeners();
       _startPolling(audioId, isDeleteOp: true);
       return true;
     } catch (e) {
-      if (!_isDisposed) setError(ApiException.from(e).message);
+      if (!isDisposed) setError(ApiException.from(e).message);
       return false;
     }
   }
@@ -171,7 +169,7 @@ class FeederAudioViewModel extends BaseProvider {
     _pollAttempts[audioId] = 0;
 
     _pollTimers[audioId] = Timer.periodic(_pollInterval, (timer) async {
-      if (_isDisposed) {
+      if (isDisposed) {
         timer.cancel();
         return;
       }
@@ -180,7 +178,7 @@ class FeederAudioViewModel extends BaseProvider {
 
       try {
         final status = await _repo.fetchSyncStatus(deviceId: deviceId, audioId: audioId);
-        if (_isDisposed) return;
+        if (isDisposed) return;
 
         if (status.deleted || (isDeleteOp && status.isSynced)) {
           _stopPolling(audioId);
@@ -209,7 +207,7 @@ class FeederAudioViewModel extends BaseProvider {
 
       if (attempts >= _maxPollAttempts) {
         _stopPolling(audioId);
-        if (!_isDisposed) {
+        if (!isDisposed) {
           await loadAudios(silent: true);
         }
       }

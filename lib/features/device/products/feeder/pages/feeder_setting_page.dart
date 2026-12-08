@@ -134,7 +134,11 @@ class _FeederSettingView extends StatelessWidget {
                 value: vm.isTimerEnabled,
                 activeThumbColor: primaryPurple,
                 onChanged: (val) async {
-                  await _handleTimerModeTap(context, vm, openScheduleAfterAgree: false);
+                  if (val) {
+                    await _handleTimerModeTap(context, vm, openScheduleAfterAgree: false);
+                  } else {
+                    vm.disableTimerMode();
+                  }
                 },
               ),
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
@@ -161,6 +165,8 @@ class _FeederSettingView extends StatelessWidget {
       ],
       hasNewFirmware: vm.hasNewFirmware,
       newFirmwareVersion: vm.newFirmwareVersion,
+      firmwareType: vm.firmwareType,
+      releaseNote: vm.releaseNote,
       isOtaUpdating: vm.isOtaUpdating,
       onStartOtaUpgrade: () => vm.startFirmwareUpgrade(timeoutSeconds: 120),
       onRename: (newName) => vm.updateDeviceName(newName),

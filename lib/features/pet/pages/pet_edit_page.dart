@@ -8,6 +8,7 @@ import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
@@ -29,11 +30,6 @@ class PetEditPage extends StatefulWidget {
 
 class _PetEditPageState extends State<PetEditPage> {
   static const Color _primaryPurple = AppTheme.primaryPurple;
-
-  /// 需要摄像头 AI 识别的设备 productId 集合（可按需继续追加新机型）
-  static const Set<String> _kAiRecognitionProductIds = {
-    '9c2608de680bf9b6', // AI 喂食器
-  };
 
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _weightCtrl = TextEditingController();
@@ -69,12 +65,12 @@ class _PetEditPageState extends State<PetEditPage> {
     for (final linked in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[]) {
       if (linked.deviceId == deviceId) {
         if (linked.linkType.trim().toLowerCase() == 'feeder') return true;
-        if (_kAiRecognitionProductIds.contains(linked.productId.trim().toLowerCase())) return true;
+        if (ProductConstants.isFeeder(linked.productId.trim().toLowerCase())) return true;
       }
     }
     for (final device in allDevices) {
       if (device.deviceId == deviceId) {
-        if (_kAiRecognitionProductIds.contains(device.productId.trim().toLowerCase())) return true;
+        if (ProductConstants.isFeeder(device.productId.trim().toLowerCase())) return true;
       }
     }
     return false;
@@ -272,7 +268,6 @@ class _PetEditPageState extends State<PetEditPage> {
   void _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) {
     final deviceProvider = context.read<DeviceProvider>();
     final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
-    final bool requireAtLeastOne = _isEditMode && _initialDeviceIds.isNotEmpty;
     final bool wasAiDevice = _hasAiRecognitionDevice(devices);
 
     showModalBottomSheet(
@@ -312,9 +307,9 @@ class _PetEditPageState extends State<PetEditPage> {
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  requireAtLeastOne ? '勾选即绑定，取消勾选即换绑（至少保留 1 台）' : '可同时关联多台智能设备',
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                                const Text(
+                                  '可同时关联多台智能设备',
+                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
                                 ),
                               ],
                             ),
@@ -357,10 +352,6 @@ class _PetEditPageState extends State<PetEditPage> {
                                   onTap: () {
                                     setSheetState(() {
                                       if (isSelected) {
-                                        if (requireAtLeastOne && tempSelected.length <= 1) {
-                                          context.showAppToast(message: '已绑定设备至少需保留 1 台', type: AppToastType.info);
-                                          return;
-                                        }
                                         tempSelected.remove(d.deviceId);
                                       } else {
                                         tempSelected.add(d.deviceId);
@@ -384,10 +375,6 @@ class _PetEditPageState extends State<PetEditPage> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                           onPressed: () {
-                            if (requireAtLeastOne && tempSelected.isEmpty) {
-                              context.showAppToast(message: '已绑定设备至少需保留 1 台', type: AppToastType.warning);
-                              return;
-                            }
                             setState(() {
                               _selectedDeviceIds
                                 ..clear()
@@ -654,7 +641,7 @@ class _PetEditPageState extends State<PetEditPage> {
         weight: weightGrams,
         breedCode: _breedCode,
         extInfo: _extInfoCtrl.text.trim(),
-        deviceIds: (_hasDeviceSelectionChanged && _selectedDeviceIds.isNotEmpty) ? _selectedDeviceIds.toList() : null,
+        deviceIds: _hasDeviceSelectionChanged ? _selectedDeviceIds.toList() : null,
       );
     } else {
       ok = await provider.savePet(
@@ -690,8 +677,16 @@ class _PetEditPageState extends State<PetEditPage> {
   Widget build(BuildContext context) {
     final deviceProvider = context.watch<DeviceProvider>();
     final bool isAiDevice = _hasAiRecognitionDevice(deviceProvider.devices);
+    final bool isBusy = _isSaving || _isUploadingAvatar || _isUploadingPhoto;
 
-    return Scaffold(
+    return PopScope(
+      canPop: !isBusy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && isBusy) {
+          context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF9F9FC),
       appBar: AppBar(
         title: Text(
@@ -703,7 +698,13 @@ class _PetEditPageState extends State<PetEditPage> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (_isSaving || _isUploadingAvatar || _isUploadingPhoto) {
+              context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
+              return;
+            }
+            context.pop();
+          },
         ),
       ),
       body: SafeArea(
@@ -1011,6 +1012,7 @@ class _PetEditPageState extends State<PetEditPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -58,6 +58,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   StreamSubscription? _repoSub;
   StreamSubscription? _dpidSub;
   Timer? _optimisticResetTimer;
+  final Set<String> _pendingOptimisticDpids = {};
 
   FeederViewModel() {
     _otaController = DeviceOtaController(
@@ -73,6 +74,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
         for (final dpid in event.dpids) {
           _optimisticOverrides.remove(dpid);
+          _pendingOptimisticDpids.remove(dpid);
         }
       }
     });
@@ -274,6 +276,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     _deviceId = id;
     _optimisticResetTimer?.cancel();
     _optimisticOverrides.clear();
+    _pendingOptimisticDpids.clear();
     if (isSwitchingDevice) {
       _otaController.reset();
     }
@@ -345,14 +348,15 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       return false;
     }
 
-    final pendingKeys = optimisticChanges.keys.toSet();
+    _pendingOptimisticDpids.addAll(optimisticChanges.keys);
     _optimisticResetTimer?.cancel();
     _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
       if (_isDisposed || _deviceId.isEmpty) return;
       bool removed = false;
-      for (final key in pendingKeys) {
+      for (final key in _pendingOptimisticDpids) {
         if (_optimisticOverrides.remove(key) != null) removed = true;
       }
+      _pendingOptimisticDpids.clear();
       if (removed) {
         _deviceRepo.fetchDeviceProperties(_deviceId);
         notifyListeners();

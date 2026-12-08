@@ -11,6 +11,9 @@ abstract class BaseProvider extends ChangeNotifier {
   bool get hasError => _errorMsg.isNotEmpty;
   String get errorMsg => _errorMsg;
 
+  /// 供子类在异步回调中短路用的销毁状态
+  bool get isDisposed => _isDisposed;
+
   @override
   void dispose() {
     _isDisposed = true;

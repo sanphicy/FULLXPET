@@ -90,6 +90,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   StreamSubscription? _dpidSub;
   StreamSubscription<MqttAttrReportDto>? _mqttReportSub;
   Timer? _optimisticResetTimer;
+  final Set<String> _pendingOptimisticDpids = {};
 
   LitterBoxViewModel() {
     _otaController = DeviceOtaController(
@@ -105,6 +106,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
         for (final dpid in event.dpids) {
           _optimisticOverrides.remove(dpid);
+          _pendingOptimisticDpids.remove(dpid);
         }
         if (event.dpids.contains(DeviceThingModel.deviceStatus.dpid) ||
             event.dpids.contains(DeviceThingModel.deviceExecute.dpid)) {
@@ -367,6 +369,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     _deviceId = id;
     _optimisticResetTimer?.cancel();
     _optimisticOverrides.clear();
+    _pendingOptimisticDpids.clear();
     clearError();
     if (isSwitchingDevice) {
       _resetLogsState();
@@ -438,15 +441,16 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       return false;
     }
 
-    // 指令下发成功后，若 6 秒内未收到 MQTT 对应 DP 确认，仅移除本次乐观项并拉取最新状态兜底
-    final pendingKeys = optimisticChanges.keys.toSet();
+    // 指令下发成功后，若 6 秒内未收到 MQTT 对应 DP 确认，统一移除累计的乐观项并拉取最新状态兜底
+    _pendingOptimisticDpids.addAll(optimisticChanges.keys);
     _optimisticResetTimer?.cancel();
     _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
       if (_isDisposed || _deviceId.isEmpty) return;
       bool removed = false;
-      for (final key in pendingKeys) {
+      for (final key in _pendingOptimisticDpids) {
         if (_optimisticOverrides.remove(key) != null) removed = true;
       }
+      _pendingOptimisticDpids.clear();
       if (removed) {
         _deviceRepo.fetchDeviceProperties(_deviceId);
         notifyListeners();

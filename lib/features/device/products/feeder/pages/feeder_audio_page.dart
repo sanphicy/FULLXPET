@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../models/feeder_audio_dto.dart';
 import '../viewmodels/feeder_audio_viewmodel.dart';
@@ -14,46 +15,16 @@ class FeederAudioPage extends StatelessWidget {
   static const Color _textSub = Color(0xFF777777);
 
   Future<void> _showRenameDialog(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
-    final controller = TextEditingController(text: item.name);
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('修改录音名称', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 20,
-          decoration: InputDecoration(
-            hintText: '请输入新名称',
-            counterText: '',
-            filled: true,
-            fillColor: const Color(0xFFF7F7FA),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消', style: TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text(
-              '保存',
-              style: TextStyle(color: _primary, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      builder: (_) => _RenameAudioDialog(currentName: item.name),
     );
-    controller.dispose();
 
     if (newName == null || newName.isEmpty || newName == item.name || !context.mounted) return;
     final ok = await vm.renameAudio(item.audioId, newName);
     if (!context.mounted) return;
     if (ok) {
-      context.showAppToast(message: '名称已更新', type: AppToastType.success);
+      context.showAppToast(message: S.of(context)!.recordingRenamed, type: AppToastType.success);
     }
   }
 
@@ -284,6 +255,64 @@ class FeederAudioPage extends StatelessWidget {
         '同步失败',
         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F)),
       ),
+    );
+  }
+}
+
+class _RenameAudioDialog extends StatefulWidget {
+  final String currentName;
+  const _RenameAudioDialog({required this.currentName});
+
+  @override
+  State<_RenameAudioDialog> createState() => _RenameAudioDialogState();
+}
+
+class _RenameAudioDialogState extends State<_RenameAudioDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.currentName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context)!;
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(s.renameRecording, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: 20,
+        decoration: InputDecoration(
+          hintText: s.enterNewRecordingName,
+          counterText: '',
+          filled: true,
+          fillColor: const Color(0xFFF7F7FA),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(
+            s.save,
+            style: const TextStyle(color: FeederAudioPage._primary, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
     );
   }
 }

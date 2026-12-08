@@ -62,12 +62,20 @@ class RegionService {
       if (savedBaseUrl != null && savedBaseUrl.isNotEmpty) {
         _currentApiBaseUrl = savedBaseUrl;
         _apiClient.updateBaseUrl(_currentApiBaseUrl);
-        // 后台静默预热国家列表，不阻塞进入主页
-        loadCountryList();
+        // 后台静默预热国家列表并恢复当前国家/区号，不阻塞进入主页
+        _restoreCurrentCountry(prefs);
         return;
       }
     }
 
+    await _restoreCurrentCountry(prefs);
+
+    final countryCode = _currentCountry?.countryCode ?? 'CN';
+    await switchCountryByCode(countryCode);
+  }
+
+  /// 恢复当前国家/区号（优先取本地缓存列表，命中 savedCode 则选中，否则按系统地区匹配）
+  Future<void> _restoreCurrentCountry(SharedPreferences prefs) async {
     await loadCountryList();
 
     final savedCode = prefs.getString(_keySelectedCountryCode);
@@ -76,9 +84,6 @@ class RegionService {
     } else {
       _currentCountry = _matchDefaultCountryBySystem();
     }
-
-    final countryCode = _currentCountry?.countryCode ?? 'CN';
-    await switchCountryByCode(countryCode);
   }
 
   // 加载国家列表

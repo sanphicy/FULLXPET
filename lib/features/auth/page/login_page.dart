@@ -31,7 +31,18 @@ class _LoginPageState extends State<LoginPage> {
   final Color _hintColor = const Color(0xFF9E9E9E);
 
   @override
+  void initState() {
+    super.initState();
+    _accountCtrl.addListener(_onAccountChanged);
+  }
+
+  void _onAccountChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _accountCtrl.removeListener(_onAccountChanged);
     _accountCtrl.dispose();
     _passwordCtrl.dispose();
     _isSubmitting.dispose();
@@ -62,8 +73,6 @@ class _LoginPageState extends State<LoginPage> {
 
     if (success && mounted) {
       context.go(AppRoutes.home);
-    } else if (viewModel.hasError && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(viewModel.errorMsg)));
     }
   }
 
@@ -141,6 +150,7 @@ class _LoginPageState extends State<LoginPage> {
                       Expanded(
                         child: TextField(
                           controller: _accountCtrl,
+                          textInputAction: TextInputAction.next,
                           style: TextStyle(color: _textColor, fontSize: 14),
                           decoration: InputDecoration(
                             hintText: s.emailHint,
@@ -148,8 +158,14 @@ class _LoginPageState extends State<LoginPage> {
                             border: InputBorder.none,
                             isDense: true,
                           ),
+                          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                         ),
                       ),
+                      if (_accountCtrl.text.isNotEmpty)
+                        GestureDetector(
+                          onTap: () => setState(() => _accountCtrl.clear()),
+                          child: Icon(Icons.cancel, color: Colors.grey.shade400, size: 18),
+                        ),
                     ],
                   ),
                 ),
@@ -174,6 +190,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: TextField(
                           controller: _passwordCtrl,
                           obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.done,
                           style: TextStyle(color: _textColor, fontSize: 14),
                           decoration: InputDecoration(
                             hintText: s.passwordHint,
@@ -181,6 +198,7 @@ class _LoginPageState extends State<LoginPage> {
                             border: InputBorder.none,
                             isDense: true,
                           ),
+                          onSubmitted: (_) => _handleLogin(viewModel, s),
                         ),
                       ),
                     ],

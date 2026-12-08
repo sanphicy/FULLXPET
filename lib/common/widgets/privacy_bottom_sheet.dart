@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
 class PrivacyBottomSheet {
@@ -39,7 +40,7 @@ class PrivacyBottomSheet {
                               AppRoutes.webView,
                               extra: {
                                 'title': '用户协议',
-                                'url': 'https://chen-2001.github.io/ljzn/FULLXPET-User_Agreement.html',
+                                'url': AppConstants.userAgreementUrl,
                               },
                             );
                           },
@@ -54,7 +55,7 @@ class PrivacyBottomSheet {
                               AppRoutes.webView,
                               extra: {
                                 'title': '隐私政策',
-                                'url': 'https://chen-2001.github.io/ljzn/FULLXPET_Privacy_Policy.html',
+                                'url': AppConstants.privacyPolicyUrl,
                               },
                             );
                           },

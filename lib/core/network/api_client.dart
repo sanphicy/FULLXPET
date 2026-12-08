@@ -66,7 +66,7 @@ class ApiClient {
       }
 
       if (code != null && code.toString().startsWith('401')) {
-        _handleUnauthorized();
+        _handleUnauthorized(requestToken: _extractBearerToken(response.requestOptions));
       }
 
       final apiError = ApiException(
@@ -99,21 +99,36 @@ class ApiClient {
       debugPrint('=================================================');
     }
     if (e.response?.statusCode == 401) {
-      _handleUnauthorized();
+      _handleUnauthorized(requestToken: _extractBearerToken(e.requestOptions));
     }
     final apiException = ApiException.from(e);
     handler.next(e.copyWith(error: apiException, message: apiException.message));
   }
 
-  Future<void> _handleUnauthorized() async {
+  Future<void> _handleUnauthorized({String? requestToken}) async {
     if (_isHandling401) return;
+    // 未携带 Token 的请求（登录/注册等）返回 401 属业务错误而非会话过期，不应触发全局登出
+    if (requestToken == null || requestToken.isEmpty) return;
     _isHandling401 = true;
     try {
+      final currentToken = await TokenManager.getAccessToken() ?? '';
+      // 触发 401 的请求 Token 与当前 Token 不一致，说明期间已重新登录，忽略本次过期 401
+      if (currentToken.isNotEmpty && requestToken != currentToken) {
+        return;
+      }
       await locator<UserProvider>().clearSession();
     } finally {
       Future.delayed(const Duration(seconds: 2), () {
         _isHandling401 = false;
       });
     }
+  }
+
+  String _extractBearerToken(RequestOptions options) {
+    final auth = options.headers['Authorization'];
+    if (auth is String && auth.startsWith('Bearer ')) {
+      return auth.substring('Bearer '.length);
+    }
+    return '';
   }
 }

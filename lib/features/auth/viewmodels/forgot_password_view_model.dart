@@ -14,7 +14,7 @@ class ForgotPasswordViewModel extends BaseProvider {
 
   Future<void> switchCountry(CountryDto country) async {
     final success = await _regionService.switchCountry(country);
-    if (!success) {
+    if (success) {
       notifyListeners();
     }
   }

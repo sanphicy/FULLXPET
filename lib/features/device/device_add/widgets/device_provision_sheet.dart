@@ -198,7 +198,9 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
     _ssidCtrl.dispose();
     _pwdCtrl.dispose();
     _provider.removeListener(_onProviderChanged);
-    if (_provider.configStep != 4) {
+    if (_provider.configStep == 4) {
+      unawaited(_provider.disconnectAfterProvisioning());
+    } else {
       _provider.resetStateForRescan();
     }
     super.dispose();
@@ -504,7 +506,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       return;
                     }
                     if (isSoftDisconnected) {
-                      await provider.reconnectSilently();
+                      await provider.reconnectSilently(isManual: true);
                       return;
                     }
                     final targetSsid = _ssidCtrl.text.trim();

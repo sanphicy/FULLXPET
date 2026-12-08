@@ -86,7 +86,7 @@ class HealthStatsProvider extends BaseProvider {
       if (_period == HealthPeriod.day) return _stats!.anchorDate;
       if (_period == HealthPeriod.year) return '${_anchorDate.year} 年';
       if (_period == HealthPeriod.month) return '${_anchorDate.year}年${_anchorDate.month}月';
-      return '${_stats!.periodStart} ~${_stats!.periodEnd}';
+      return '${_stats!.periodStart} ~ ${_stats!.periodEnd}';
     }
     switch (_period) {
       case HealthPeriod.day:
@@ -94,7 +94,7 @@ class HealthStatsProvider extends BaseProvider {
       case HealthPeriod.week:
         final start = _weekStart(_anchorDate);
         final end = start.add(const Duration(days: 6));
-        return '${_formatDate(start)} ~${_formatDate(end)}';
+        return '${_formatDate(start)} ~ ${_formatDate(end)}';
       case HealthPeriod.month:
         return '${_anchorDate.year}年${_anchorDate.month}月';
       case HealthPeriod.year:

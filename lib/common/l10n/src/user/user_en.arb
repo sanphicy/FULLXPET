@@ -14,6 +14,8 @@
   "notBound": "Not Bound",
   "deleteAccount": "Delete Account",
   "logout": "Log Out",
+  "language": "Language",
+  "followSystem": "Follow System",
   "appVersion": "Version",
   "feedback": "Feedback",
   "aboutUs": "About Us"

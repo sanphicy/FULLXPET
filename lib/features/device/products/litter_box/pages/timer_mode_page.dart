@@ -67,9 +67,6 @@ class _TimerModePageState extends State<TimerModePage> {
     if (ok) {
       context.showAppToast(message: s.saveTimersSuccess, type: AppToastType.success);
       context.pop();
-    } else {
-      final msg = vm.errorMsg.isNotEmpty ? vm.errorMsg : s.saveTimersFailed;
-      context.showAppToast(message: msg, type: AppToastType.error);
     }
   }
 

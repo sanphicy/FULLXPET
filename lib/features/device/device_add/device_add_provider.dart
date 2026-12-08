@@ -264,7 +264,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
       _isBleConnected = true;
       _attachConnectionListener(targetDevice.device!);
-      await targetDevice.device!.discoverServices();
       if (_isDisposed || epoch != _provisionSessionEpoch) return false;
 
       await _ensureNotifyStream(targetDevice.id);
@@ -348,12 +347,36 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _connectionStateSub?.cancel();
     _activeNotifyStream = null;
     _activeNotifyDeviceId = null;
-    _bleManager.stopScan();
-    if (_configStep != 4) {
-      _bleManager.disconnectActiveDevice();
-    }
+    unawaited(_safeStopScan());
+    unawaited(_safeDisconnect());
     _isScanning = false;
     super.dispose();
+  }
+
+  Future<void> _safeStopScan() async {
+    try {
+      await _bleManager.stopScan();
+    } catch (e) {
+      debugPrint('停止扫描异常: $e');
+    }
+  }
+
+  Future<void> _safeDisconnect() async {
+    try {
+      await _bleManager.disconnectActiveDevice();
+    } catch (e) {
+      debugPrint('断开蓝牙异常: $e');
+    }
+  }
+
+  /// 配网成功后释放蓝牙连接，让设备顺利切换到 Wi-Fi 模式（不再重新扫描）
+  Future<void> disconnectAfterProvisioning() async {
+    try {
+      await _releaseNotifyStream();
+      await _bleManager.disconnectActiveDevice();
+    } catch (e) {
+      debugPrint('配网完成后释放蓝牙异常: $e');
+    }
   }
 
   void resetStateForRescan() {

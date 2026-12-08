@@ -124,46 +124,55 @@ class SEn extends S {
   String get networkError => 'Network Error';
 
   @override
-  String get wifiConfigTitle => '配置设备网络';
+  String get petDeleted => 'Pet deleted';
 
   @override
-  String get selectWifiTitle => '选择设备的 Wi-Fi';
+  String get savingPleaseWait => 'Saving, please wait';
 
   @override
-  String get wifiConfigDesc => '请选择 Wi-Fi 网络并输入密码。';
+  String get webViewDefaultTitle => 'Web Page';
 
   @override
-  String get wifiPasswordHint => '请输入 Wi-Fi 密码';
+  String get wifiConfigTitle => 'Configure Device Network';
 
   @override
-  String get searchingLabel => '搜索设备';
+  String get selectWifiTitle => 'Select Device Wi-Fi';
 
   @override
-  String get startConfig => '开始配网';
+  String get wifiConfigDesc => 'Select a Wi-Fi network and enter the password.';
 
   @override
-  String get configProgress => '正在配网中...';
+  String get wifiPasswordHint => 'Enter Wi-Fi password';
 
   @override
-  String get configStep1 => '正在向设备下发网络信息';
+  String get searchingLabel => 'Searching for devices';
 
   @override
-  String get configStep2 => '设备正在连接路由器';
+  String get startConfig => 'Start Configuration';
 
   @override
-  String get configStep3 => '正在向云端注册设备';
+  String get configProgress => 'Configuring...';
 
   @override
-  String get configSuccess => '设备添加成功！';
+  String get configStep1 => 'Sending network info to device';
 
   @override
-  String get autoSearching => '正在自动搜索可用设备...';
+  String get configStep2 => 'Device connecting to router';
 
   @override
-  String get noDeviceFoundDesc => '当前未连接设备，请点击下方进行连接。';
+  String get configStep3 => 'Registering device to cloud';
 
   @override
-  String get searchingAvailable => '正在搜索可用设备';
+  String get configSuccess => 'Device added successfully!';
+
+  @override
+  String get autoSearching => 'Auto searching for available devices...';
+
+  @override
+  String get noDeviceFoundDesc => 'No device connected. Tap below to connect.';
+
+  @override
+  String get searchingAvailable => 'Searching for available devices';
 
   @override
   String get myDevices => 'My Devices';
@@ -446,6 +455,25 @@ class SEn extends S {
   String get latestVersion => 'Latest';
 
   @override
+  String get timezoneSetSuccess => 'Time zone updated';
+
+  @override
+  String get renameRecording => 'Rename Recording';
+
+  @override
+  String get enterNewRecordingName => 'Enter new name';
+
+  @override
+  String get recordingRenamed => 'Name updated';
+
+  @override
+  String get deviceUnsupportedTitle => 'Device Not Supported';
+
+  @override
+  String get deviceUnsupportedDesc =>
+      'This device model is not supported yet. Please upgrade the app and try again.';
+
+  @override
   String get dataStatistics => 'Data Statistics';
 
   @override
@@ -525,6 +553,12 @@ class SEn extends S {
 
   @override
   String get logout => 'Log Out';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get followSystem => 'Follow System';
 
   @override
   String get appVersion => 'Version';

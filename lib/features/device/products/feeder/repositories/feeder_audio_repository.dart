@@ -90,7 +90,7 @@ class FeederAudioRepository {
     final data = _unwrapMap(res.data);
     final items = data['items'];
     if (items is! List) return const [];
-    return items.whereType().map((e) => FeederAudioItemDto.fromJson(Map<String, dynamic>.from(e))).toList();
+    return items.whereType<Map>().map((e) => FeederAudioItemDto.fromJson(Map<String, dynamic>.from(e))).toList();
   }
 
   /// 4. 查询单条音频同步状态 (GET .../audios/{audioId}/sync-status)

@@ -71,12 +71,18 @@ class BlePacketCodec {
     if (value.isEmpty) return null;
 
     if (mode == ProvisionMode.hooget) {
-      if (_hoogetExpectedLen == 0 && value[0] == 0x86 && value.length >= 2) {
+      // 0x86 为 Hooget 协议包头标记：一旦出现即视为新包开始，避免中途丢包后旧包体被误拼
+      if (value[0] == 0x86 && value.length >= 2) {
         _hoogetExpectedLen = value[1];
-        _hoogetBuffer.clear();
-        _hoogetBuffer.addAll(value.sublist(2));
-      } else {
+        _hoogetBuffer
+          ..clear()
+          ..addAll(value.sublist(2));
+      } else if (_hoogetExpectedLen > 0) {
+        // 续包：仅在已进入拼包状态时追加
         _hoogetBuffer.addAll(value);
+      } else {
+        // 非包头且未在拼包，忽略无效数据
+        return null;
       }
 
       if (_hoogetExpectedLen > 0 && _hoogetBuffer.length >= _hoogetExpectedLen) {
