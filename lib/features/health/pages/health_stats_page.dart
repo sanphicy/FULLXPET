@@ -76,12 +76,16 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                 child: Row(
                   children: [
-                    Text(
-                      s.healthStats,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: _textMain),
+                    Expanded(
+                      child: Text(
+                        s.healthStats,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _textMain),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
-                    if (currentDevice != null)
+                    if (currentDevice != null) ...[
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => HealthDevicePickerSheet.show(
                           context,
@@ -91,8 +95,8 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                           onSelected: vm.selectDevice,
                         ),
                         child: Container(
-                          constraints: const BoxConstraints(maxWidth: 200),
-                          padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
@@ -109,21 +113,22 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _buildMiniDeviceThumb(currentImageUrl, currentDevice.online),
-                              const SizedBox(width: 7),
+                              const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
                                   currentDevice.nickname.isNotEmpty ? currentDevice.nickname : s.smartDevice,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textMain),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _textMain),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: _textSub),
+                              const SizedBox(width: 2),
+                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: _textSub),
                             ],
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),
@@ -264,46 +269,59 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
 
   Widget _buildDateNavigator(HealthStatsProvider vm) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(
           onPressed: vm.canGoPrev ? () => vm.shiftDate(-1) : null,
           icon: Icon(Icons.chevron_left_rounded, color: vm.canGoPrev ? _textMain : const Color(0xFFD5D5DC)),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           splashRadius: 20,
         ),
-        GestureDetector(
-          onTap: () => HealthDatePickerSheet.show(
-            context,
-            period: vm.period,
-            initialDate: vm.anchorDate,
-            minDate: vm.minAvailableDate,
-            onSelected: vm.selectDate,
-          ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _pillGray),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.calendar_today_rounded, size: 13, color: _primaryPurple),
-                const SizedBox(width: 6),
-                Text(
-                  vm.dateRangeTitle,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+        Expanded(
+          child: Center(
+            child: GestureDetector(
+              onTap: () => HealthDatePickerSheet.show(
+                context,
+                period: vm.period,
+                initialDate: vm.anchorDate,
+                minDate: vm.minAvailableDate,
+                onSelected: vm.selectDate,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _pillGray),
                 ),
-                const SizedBox(width: 2),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: _textSub),
-              ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.calendar_today_rounded, size: 13, color: _primaryPurple),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          vm.dateRangeTitle,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+                          maxLines: 1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: _textSub),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
         IconButton(
           onPressed: vm.canGoNext ? () => vm.shiftDate(1) : null,
           icon: Icon(Icons.chevron_right_rounded, color: vm.canGoNext ? _textMain : const Color(0xFFD5D5DC)),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           splashRadius: 20,
         ),
       ],
@@ -348,7 +366,10 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
       children: [
         if (vm.isFeeder) ...[
           _buildFeederSummaryCards(s, stats),
-          if (stats.summary.feedAmountG > 0) ...[const SizedBox(height: 12), _buildFeedAttributionCard(s, stats.summary)],
+          if (stats.summary.feedAmountG > 0) ...[
+            const SizedBox(height: 12),
+            _buildFeedAttributionCard(s, stats.summary),
+          ],
         ] else
           _buildLitterBoxSummaryCards(s, stats),
         const SizedBox(height: 14),
@@ -362,34 +383,44 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     final c = stats.comparison;
     final hasWeight = sum.weightKgSnapshot != null;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _buildMetricCard(
-            title: s.toiletTimes,
-            value: '${sum.toiletCount}',
-            unit: s.timesUnit,
-            deltaText: _formatDelta(s, c.baselineLabel(s), c.toiletCountDelta, s.timesUnit, c.toiletCountDeltaPct),
-            deltaPositive: c.toiletCountDelta >= 0,
-            isNeutral: c.toiletCountDelta == 0 && c.toiletCountDeltaPct == null,
-          ),
-        ),
-        if (hasWeight) ...[
-          const SizedBox(width: 12),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Expanded(
             child: _buildMetricCard(
-              title: s.latestWeight,
-              value: sum.weightKgSnapshot!.toStringAsFixed(2),
-              unit: s.kgUnit,
-              deltaText: c.weightKgDelta != null
-                  ? _formatDelta(s, c.baselineLabel(s), c.weightKgDelta!, s.kgUnit, c.weightKgDeltaPct, isDecimal: true)
-                  : null,
-              deltaPositive: (c.weightKgDelta ?? 0) >= 0,
-              isNeutral: c.weightKgDelta == 0 && c.weightKgDeltaPct == null,
+              title: s.toiletTimes,
+              value: '${sum.toiletCount}',
+              unit: s.timesUnit,
+              deltaText: _formatDelta(s, c.baselineLabel(s), c.toiletCountDelta, s.timesUnit, c.toiletCountDeltaPct),
+              deltaPositive: c.toiletCountDelta >= 0,
+              isNeutral: c.toiletCountDelta == 0 && c.toiletCountDeltaPct == null,
             ),
           ),
+          if (hasWeight) ...[
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildMetricCard(
+                title: s.latestWeight,
+                value: sum.weightKgSnapshot!.toStringAsFixed(2),
+                unit: s.kgUnit,
+                deltaText: c.weightKgDelta != null
+                    ? _formatDelta(
+                        s,
+                        c.baselineLabel(s),
+                        c.weightKgDelta!,
+                        s.kgUnit,
+                        c.weightKgDeltaPct,
+                        isDecimal: true,
+                      )
+                    : null,
+                deltaPositive: (c.weightKgDelta ?? 0) >= 0,
+                isNeutral: c.weightKgDelta == 0 && c.weightKgDeltaPct == null,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -397,30 +428,33 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     final sum = stats.summary;
     final c = stats.comparison;
 
-    return Row(
-      children: [
-        Expanded(
-          child: _buildMetricCard(
-            title: s.totalFeedAmount,
-            value: sum.feedAmountG.round().toString(),
-            unit: s.gramUnit,
-            deltaText: _formatDelta(s, c.baselineLabel(s), c.feedAmountGDelta, s.gramUnit, c.feedAmountGDeltaPct),
-            deltaPositive: c.feedAmountGDelta >= 0,
-            isNeutral: c.feedAmountGDelta == 0 && c.feedAmountGDeltaPct == null,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _buildMetricCard(
+              title: s.totalFeedAmount,
+              value: sum.feedAmountG.round().toString(),
+              unit: s.gramUnit,
+              deltaText: _formatDelta(s, c.baselineLabel(s), c.feedAmountGDelta, s.gramUnit, c.feedAmountGDeltaPct),
+              deltaPositive: c.feedAmountGDelta >= 0,
+              isNeutral: c.feedAmountGDelta == 0 && c.feedAmountGDeltaPct == null,
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildMetricCard(
-            title: s.feedCount,
-            value: '${sum.feedCount}',
-            unit: s.timesUnit,
-            deltaText: _formatDelta(s, c.baselineLabel(s), c.feedCountDelta, s.timesUnit, c.feedCountDeltaPct),
-            deltaPositive: c.feedCountDelta >= 0,
-            isNeutral: c.feedCountDelta == 0 && c.feedCountDeltaPct == null,
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildMetricCard(
+              title: s.feedCount,
+              value: '${sum.feedCount}',
+              unit: s.timesUnit,
+              deltaText: _formatDelta(s, c.baselineLabel(s), c.feedCountDelta, s.timesUnit, c.feedCountDeltaPct),
+              deltaPositive: c.feedCountDelta >= 0,
+              isNeutral: c.feedCountDelta == 0 && c.feedCountDeltaPct == null,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -456,9 +490,13 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                 decoration: BoxDecoration(color: _primaryPurple, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(width: 7),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textSub),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textSub),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -485,8 +523,8 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
               decoration: BoxDecoration(color: deltaBg, borderRadius: BorderRadius.circular(8)),
               child: Text(
                 deltaText,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: deltaFg),
-                maxLines: 1,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: deltaFg, height: 1.25),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -515,11 +553,23 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                s.attributedFeed(attributed.round()),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _primaryPurple),
+              Flexible(
+                child: Text(
+                  s.attributedFeed(attributed.round()),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _primaryPurple),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              Text(s.unattributedFeed(unallocated.round()), style: const TextStyle(fontSize: 12, color: _textMuted)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  s.unattributedFeed(unallocated.round()),
+                  style: const TextStyle(fontSize: 12, color: _textMuted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -537,9 +587,47 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
+  String _resolveSeriesLabel(S s, HealthPeriod period, HealthSeriesItemDto item) {
+    if (period == HealthPeriod.week) {
+      final dt = DateTime.tryParse(item.bucket);
+      if (dt != null) {
+        return switch (dt.weekday) {
+          DateTime.monday => s.mon,
+          DateTime.tuesday => s.tue,
+          DateTime.wednesday => s.wed,
+          DateTime.thursday => s.thu,
+          DateTime.friday => s.fri,
+          DateTime.saturday => s.sat,
+          DateTime.sunday => s.sun,
+          _ => item.bucketLabel,
+        };
+      }
+      return switch (item.bucketLabel.trim()) {
+        '周一' => s.mon,
+        '周二' => s.tue,
+        '周三' => s.wed,
+        '周四' => s.thu,
+        '周五' => s.fri,
+        '周六' => s.sat,
+        '周日' => s.sun,
+        _ => item.bucketLabel.isNotEmpty ? item.bucketLabel : item.bucket,
+      };
+    }
+    if (period == HealthPeriod.year) {
+      final parts = item.bucket.split('-');
+      final month = parts.length >= 2 ? int.tryParse(parts[1]) : null;
+      if (month != null && month >= 1 && month <= 12) {
+        return s.monthFormat(month);
+      }
+    }
+    return item.bucketLabel.isNotEmpty ? item.bucketLabel : item.bucket;
+  }
+
   Widget _buildChartCard(S s, HealthStatsProvider vm, HealthStatsDto stats) {
     final bool useHourly = vm.period == HealthPeriod.day && stats.hourly != null && stats.hourly!.isNotEmpty;
-    final String unit = vm.isFeeder ? (vm.feederMetric == FeederChartMetric.amount ? 'g' : '次') : '次';
+    final String unit = vm.isFeeder
+        ? (vm.feederMetric == FeederChartMetric.amount ? s.gramUnit : s.timesUnit)
+        : s.timesUnit;
 
     final List<HealthBarItem> barItems = useHourly
         ? stats.hourly!.map((h) {
@@ -549,13 +637,14 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
             final shortHour = h.hour.length >= 2 ? h.hour.substring(0, 2) : h.hour;
             return HealthBarItem(label: shortHour, tooltipTitle: h.hour, value: val);
           }).toList()
-        : stats.series.map((s) {
+        : stats.series.map((item) {
             final double val = vm.isFeeder
-                ? (vm.feederMetric == FeederChartMetric.amount ? s.feedAmountG : s.feedCount.toDouble())
-                : s.toiletCount.toDouble();
+                ? (vm.feederMetric == FeederChartMetric.amount ? item.feedAmountG : item.feedCount.toDouble())
+                : item.toiletCount.toDouble();
+            final label = _resolveSeriesLabel(s, vm.period, item);
             return HealthBarItem(
-              label: s.bucketLabel.isNotEmpty ? s.bucketLabel : s.bucket,
-              tooltipTitle: s.bucketLabel.isNotEmpty ? '${s.bucket} (${s.bucketLabel})' : s.bucket,
+              label: label,
+              tooltipTitle: label.isNotEmpty && label != item.bucket ? '${item.bucket} ($label)' : item.bucket,
               value: val,
             );
           }).toList();
@@ -575,12 +664,16 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
         children: [
           Row(
             children: [
-              Text(
-                useHourly ? s.todayHourlyDistribution : s.periodTrend(vm.period.getLocalizedLabel(s)),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+              Expanded(
+                child: Text(
+                  useHourly ? s.todayHourlyDistribution : s.periodTrend(vm.period.getLocalizedLabel(s)),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const Spacer(),
-              if (vm.isFeeder)
+              if (vm.isFeeder) ...[
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
@@ -600,12 +693,13 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
                     ],
                   ),
                 ),
+              ],
             ],
           ),
           if (vm.period == HealthPeriod.day && !useHourly)
             Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text(s.hourlyOnlyToday, style: TextStyle(fontSize: 11, color: _textMuted)),
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(s.hourlyOnlyToday, style: const TextStyle(fontSize: 11, color: _textMuted)),
             ),
           const SizedBox(height: 12),
           HealthBarChart(items: barItems, unit: unit),

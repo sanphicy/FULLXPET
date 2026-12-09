@@ -89,7 +89,7 @@ class HealthStatsProvider extends BaseProvider {
     if (_stats != null && _stats!.periodStart.isNotEmpty) {
       if (_period == HealthPeriod.day) return _stats!.anchorDate;
       if (_period == HealthPeriod.year) return _s.yearFormat(_anchorDate.year);
-      if (_period == HealthPeriod.month) return _s.yearMonthFormat(_anchorDate.year, _anchorDate.month);
+      if (_period == HealthPeriod.month) return _s.yearMonthFormat(_anchorDate.month, _anchorDate.year);
       return '${_stats!.periodStart} ~ ${_stats!.periodEnd}';
     }
     switch (_period) {
@@ -100,7 +100,7 @@ class HealthStatsProvider extends BaseProvider {
         final end = start.add(const Duration(days: 6));
         return '${_formatDate(start)} ~ ${_formatDate(end)}';
       case HealthPeriod.month:
-        return _s.yearMonthFormat(_anchorDate.year, _anchorDate.month);
+        return _s.yearMonthFormat(_anchorDate.month, _anchorDate.year);
       case HealthPeriod.year:
         return _s.yearFormat(_anchorDate.year);
     }

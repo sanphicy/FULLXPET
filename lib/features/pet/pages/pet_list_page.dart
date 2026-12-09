@@ -257,7 +257,7 @@ class _PetListPageState extends State<PetListPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      s.petAgeActiveness(pet.ageStr(s), pet.petActiveness.getLocalizedLabel(s)),
+                      s.petAgeActiveness(pet.petActiveness.getLocalizedLabel(s), pet.ageStr(s)),
                       style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
                     ),
                   ],

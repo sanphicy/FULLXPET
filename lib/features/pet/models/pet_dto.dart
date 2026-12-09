@@ -206,7 +206,7 @@ class PetDto {
     if (years <= 0) {
       return months <= 0 ? s.ageUnderMonth : s.ageMonths(months);
     }
-    return months > 0 ? s.ageYearsMonths(years, months) : s.ageYears(years);
+    return months > 0 ? s.ageYearsMonths(months, years) : s.ageYears(years);
   }
 
   factory PetDto.fromJson(Map<String, dynamic> json) {

@@ -637,8 +637,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     return success;
   }
 
-  Future<void> resetWifi() async {
-    if (!_checkOnline()) return;
+  Future<bool> resetWifi() async {
+    if (!_checkOnline()) return false;
     setLoading(true);
     final success = await _executeWithTimeout(
       () => _deviceRepo.sendDeviceCommand(_deviceId, [
@@ -647,6 +647,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     );
     setLoading(false);
     if (!success) setError(_s.operationFailed);
+    return success;
   }
 
   Future<void> setPlasmaSchedule({required int runSeconds, required int outSeconds}) async {

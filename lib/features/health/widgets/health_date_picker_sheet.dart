@@ -127,7 +127,9 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   child: Text(
-                    widget.period == HealthPeriod.year ? s.thisYear : (widget.period == HealthPeriod.month ? s.thisMonth : s.today),
+                    widget.period == HealthPeriod.year
+                        ? s.thisYear
+                        : (widget.period == HealthPeriod.month ? s.thisMonth : s.today),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -163,7 +165,15 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
     final daysInMonth = DateTime(_viewYear, _viewMonth + 1, 0).day;
     final totalCells = ((leadingBlanks + daysInMonth + 6) ~/ 7) * 7;
 
-    final weekHeaders = [s.weekdaySun, s.weekdayMon, s.weekdayTue, s.weekdayWed, s.weekdayThu, s.weekdayFri, s.weekdaySat];
+    final weekHeaders = [
+      s.weekdaySun,
+      s.weekdayMon,
+      s.weekdayTue,
+      s.weekdayWed,
+      s.weekdayThu,
+      s.weekdayFri,
+      s.weekdaySat,
+    ];
     final minWeekStart = _weekStart(_minDate);
     final maxWeekStart = _weekStart(_today);
 
@@ -188,7 +198,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                 splashRadius: 18,
               ),
               Text(
-                s.yearMonthFormat(_viewYear, _viewMonth),
+                s.yearMonthFormat(_viewMonth, _viewYear),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
               ),
               IconButton(

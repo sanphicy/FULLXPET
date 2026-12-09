@@ -97,8 +97,8 @@ class WifiInfoPage extends StatelessWidget {
                         onPressed: isLoading
                             ? null
                             : () async {
-                                await provider.resetWifi();
-                                if (context.mounted) {
+                                final ok = await provider.resetWifi();
+                                if (ok && context.mounted) {
                                   context.showAppToast(message: s.resetWifiSuccess, type: AppToastType.info);
                                 }
                               },

@@ -138,7 +138,7 @@ class _FeederSettingView extends StatelessWidget {
                   if (val) {
                     await _handleTimerModeTap(context, vm, openScheduleAfterAgree: false);
                   } else {
-                    vm.disableTimerMode();
+                    await vm.disableTimerMode();
                   }
                 },
               ),
