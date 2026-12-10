@@ -49,7 +49,7 @@ class LitterBoxWeighingCard extends StatelessWidget {
         children: [
           Text(
             s.deviceWeight,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
           ),
           const SizedBox(height: 8),
           IntrinsicHeight(
@@ -66,12 +66,16 @@ class LitterBoxWeighingCard extends StatelessWidget {
                         SizedBox(
                           height: 18,
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                s.litterRemaining,
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                              Expanded(
+                                child: Text(
+                                  s.litterRemaining,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                                ),
                               ),
+                              const SizedBox(width: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                 decoration: BoxDecoration(
@@ -116,7 +120,9 @@ class LitterBoxWeighingCard extends StatelessWidget {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               s.wasteBin,
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
                             ),
                           ),
                         ),

@@ -88,9 +88,11 @@ class FeederControlBoard extends StatelessWidget {
               decoration: BoxDecoration(color: _primary, borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(width: 7),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+              ),
             ),
           ],
         ),
@@ -108,7 +110,9 @@ class FeederControlBoard extends StatelessWidget {
     final s = S.of(context)!;
     final vm = context.watch<FeederViewModel>();
     final timerRange = vm.singleTimerRange;
-    final String timerBadgeText = timerRange != null ? s.timerBadge('${timerRange.start}-${timerRange.end}') : s.timerEnabled;
+    final String timerBadgeText = timerRange != null
+        ? s.timerBadge('${timerRange.start}-${timerRange.end}')
+        : s.timerEnabled;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -137,16 +141,24 @@ class FeederControlBoard extends StatelessWidget {
                   child: Icon(Icons.help_outline_rounded, size: 16, color: _textMuted),
                 ),
               ),
-              const Spacer(),
-              if (vm.isTimerEnabled)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
-                  child: Text(
-                    timerBadgeText,
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _primary),
+              if (vm.isTimerEnabled) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
+                      child: Text(
+                        timerBadgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _primary),
+                      ),
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -190,7 +202,8 @@ class FeederControlBoard extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          height: 98,
+          height: 102,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: isActive ? _primary : _pillGray,
             borderRadius: BorderRadius.circular(22),
@@ -210,8 +223,12 @@ class FeederControlBoard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: 12,
+                  height: 1.15,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                   color: isActive ? Colors.white : _textSub,
                 ),

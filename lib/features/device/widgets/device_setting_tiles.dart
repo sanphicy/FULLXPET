@@ -87,7 +87,15 @@ class DeviceSettingTile extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (trailingText != null)
-                    Text(trailingText!, style: const TextStyle(fontSize: 13, color: Color(0xFF888888))),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 140),
+                      child: Text(
+                        trailingText!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF888888)),
+                      ),
+                    ),
                   if (isLoading) ...[
                     const SizedBox(width: 8),
                     const SizedBox(

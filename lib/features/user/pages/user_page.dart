@@ -269,13 +269,27 @@ class _UserPageState extends State<UserPage> {
               child: Icon(icon, color: iconColor, size: 18),
             ),
             const SizedBox(width: 12),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF333333), fontWeight: FontWeight.w500),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, color: Color(0xFF333333), fontWeight: FontWeight.w500),
+              ),
             ),
-            const Spacer(),
-            if (trailingText != null && trailingText.isNotEmpty)
-              Text(trailingText, style: const TextStyle(fontSize: 13, color: Color(0xFF999999))),
+            if (trailingText != null && trailingText.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Text(
+                  trailingText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                ),
+              ),
+            ],
             if (onTap != null) ...[
               const SizedBox(width: 4),
               const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),

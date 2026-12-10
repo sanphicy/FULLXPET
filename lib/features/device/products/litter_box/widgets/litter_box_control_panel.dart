@@ -44,12 +44,17 @@ class LitterBoxControlPanel extends StatelessWidget {
                 s.workMode,
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
-                child: Text(
-                  vm.modeSubParamText,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: _primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    vm.modeSubParamText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: _primary),
+                  ),
                 ),
               ),
             ],
@@ -97,7 +102,7 @@ class LitterBoxControlPanel extends StatelessWidget {
               ],
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildDockAction(
                   label: s.actionClean,
@@ -171,16 +176,17 @@ class LitterBoxControlPanel extends StatelessWidget {
                 child: Icon(icon, color: isActive ? _primary : Colors.grey.shade400, size: 22),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: isActive ? Colors.white : _textSub,
                     fontSize: 11,
+                    height: 1.15,
                     fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -198,33 +204,43 @@ class LitterBoxControlPanel extends StatelessWidget {
     bool isHighlighted = false,
     bool isLocked = false,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Opacity(
-        opacity: isLocked ? 0.5 : 1.0,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: isHighlighted ? Border.all(color: const Color(0xFFFCD34D), width: 2) : null,
-              ),
-              child: Icon(icon, color: _primary, size: 20),
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Opacity(
+          opacity: isLocked ? 0.5 : 1.0,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: isHighlighted ? Border.all(color: const Color(0xFFFCD34D), width: 2) : null,
+                  ),
+                  child: Icon(icon, color: _primary, size: 20),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isHighlighted ? const Color(0xFFFDE68A) : Colors.white,
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: isHighlighted ? const Color(0xFFFDE68A) : Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

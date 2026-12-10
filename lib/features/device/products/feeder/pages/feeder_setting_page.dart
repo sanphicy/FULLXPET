@@ -151,7 +151,7 @@ class _FeederSettingView extends StatelessWidget {
               trailingText: vm.singleTimerRange != null
                   ? '${vm.singleTimerRange!.start}-${vm.singleTimerRange!.end}'
                   : s.notSet,
-              showDivider: false,
+              showDivider: true,
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
             ),
             DeviceSettingTile(

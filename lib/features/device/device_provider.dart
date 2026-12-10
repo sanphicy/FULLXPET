@@ -46,7 +46,6 @@ class DeviceProvider extends BaseProvider {
   StreamSubscription? _repoSub;
   static const int _maxPrefetchConcurrency = 3;
   int _prefetchEpoch = 0;
-  bool _isDisposed = false;
 
   String get selectedCategoryKey => _selectedCategoryKey;
   String get selectedProductId => _selectedProductId;
@@ -64,7 +63,6 @@ class DeviceProvider extends BaseProvider {
 
   @override
   void dispose() {
-    _isDisposed = true;
     _prefetchEpoch++;
     _repoSub?.cancel();
     super.dispose();
@@ -324,23 +322,23 @@ class DeviceProvider extends BaseProvider {
     clearError();
     try {
       await _deviceRepo.getDeviceList();
-      if (_isDisposed) return;
+      if (isDisposed) return;
       _ensureSelectionValid();
       unawaited(_prefetchDeviceProperties());
       unawaited(_deviceRepo.ensureMqttReadyForCurrentDevices());
       notifyListeners();
     } catch (e) {
-      if (!_isDisposed) {
+      if (!isDisposed) {
         setError(ApiException.from(e).message);
       }
     } finally {
-      if (!_isDisposed && isLoading) setLoading(false);
+      if (!isDisposed && isLoading) setLoading(false);
     }
   }
 
   Future<void> _prefetchDeviceProperties() async {
     final int epoch = ++_prefetchEpoch;
-    if (_isDisposed) return;
+    if (isDisposed) return;
 
     final all = devices;
     if (all.isEmpty) return;
@@ -356,7 +354,7 @@ class DeviceProvider extends BaseProvider {
 
     int nextIndex = 0;
     Future<void> runWorker() async {
-      while (!_isDisposed && epoch == _prefetchEpoch) {
+      while (!isDisposed && epoch == _prefetchEpoch) {
         if (nextIndex >= queue.length) break;
         final String deviceId = queue[nextIndex++];
         await _deviceRepo.fetchDeviceProperties(deviceId);

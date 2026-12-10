@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fullxpet/common/config/app_config.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/locator.dart';
@@ -20,33 +21,37 @@ class RegionService {
   final AppConfig _appConfig = locator<AppConfig>();
 
   List<CountryDto> _countries = [];
+  String _loadedLocale = '';
   CountryDto? _currentCountry;
   String _currentApiBaseUrl = '';
 
   final Map<String, String> _dcUrlCache = {};
 
-  List<CountryDto> get countries => _countries;
+  String get _currentLocaleParam => locator<LocaleProvider>().apiLocale == 'zh' ? 'zh-CN' : 'en-US';
+
+  /// 当前语种已加载则返回列表；切换语言后返回空以触发选择器自动刷新语种
+  List<CountryDto> get countries => _loadedLocale == _currentLocaleParam ? _countries : const [];
   CountryDto? get currentCountry => _currentCountry;
   String get currentApiBaseUrl => _currentApiBaseUrl;
 
   // 默认兜底国家（防止极端断网情况列表完全为空）
-  static final List<CountryDto> _fallbackCountries = [
+  static List<CountryDto> _buildFallbackCountries({required bool isZh}) => [
     CountryDto(
-      name: '中国',
+      name: isZh ? '中国' : 'China',
       countryCode: 'CN',
       phoneCountryCode: '+86',
       defaultDataRegion: 'CN',
       defaultDataCenter: 'CN',
     ),
     CountryDto(
-      name: 'United States',
+      name: isZh ? '美国' : 'United States',
       countryCode: 'US',
       phoneCountryCode: '+1',
       defaultDataRegion: 'US',
       defaultDataCenter: 'US',
     ),
     CountryDto(
-      name: '中国香港',
+      name: isZh ? '中国香港' : 'Hong Kong, China',
       countryCode: 'HK',
       phoneCountryCode: '+852',
       defaultDataRegion: 'CN',
@@ -86,28 +91,45 @@ class RegionService {
     }
   }
 
-  // 加载国家列表
-  Future<List<CountryDto>> loadCountryList() async {
-    // 如果内存已有，直接返回
-    if (_countries.isNotEmpty) return _countries;
+  void _syncCurrentCountryLabel() {
+    if (_currentCountry == null || _countries.isEmpty) return;
+    final code = _currentCountry!.countryCode;
+    final matched = _countries.where((c) => c.countryCode == code).firstOrNull;
+    if (matched != null) {
+      _currentCountry = matched;
+    }
+  }
 
-    // 读本地落盘缓存
+  // 加载国家列表（按当前界面语言隔离内存与本地缓存）
+  Future<List<CountryDto>> loadCountryList() async {
+    final localeParam = _currentLocaleParam;
+    final cacheKey = '${_keyCountryList}_$localeParam';
+
+    // 如果当前语言的列表已在内存中，直接返回
+    if (_loadedLocale == localeParam && _countries.isNotEmpty) {
+      return _countries;
+    }
+
+    // 读当前语种的本地落盘缓存
     final prefs = await SharedPreferences.getInstance();
-    final cachedStr = prefs.getString(_keyCountryList);
+    final cachedStr = prefs.getString(cacheKey);
 
     if (cachedStr != null && cachedStr.isNotEmpty) {
       try {
         final List<dynamic> list = jsonDecode(cachedStr);
-        _countries = list.map((e) => CountryDto.fromJson(e)).toList();
-        if (_countries.isNotEmpty) return _countries;
+        final parsed = list.whereType().map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e))).toList();
+        if (parsed.isNotEmpty) {
+          _countries = parsed;
+          _loadedLocale = localeParam;
+          _syncCurrentCountryLabel();
+          return _countries;
+        }
       } catch (_) {}
     }
 
     // 网络拉取
+    List<CountryDto> fetched = [];
     try {
-      final currentLocale = ui.PlatformDispatcher.instance.locale;
-      final localeParam = currentLocale.languageCode.toLowerCase() == 'zh' ? 'zh-CN' : 'en-US';
-
       final res = await _dio.get(
         '${_appConfig.baseUrl}${ApiEndpoints.countries}',
         queryParameters: {'locale': localeParam, 'clientAppId': 'fullxpet'},
@@ -116,18 +138,25 @@ class RegionService {
       final data = res.data;
       if (data is Map<String, dynamic>) {
         final List<dynamic> items = data['items'] ?? [];
-        _countries = items.map((e) => CountryDto.fromJson(e)).toList();
-        await prefs.setString(_keyCountryList, jsonEncode(items));
+        fetched = items.whereType().map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e))).toList();
+        if (fetched.isNotEmpty) {
+          await prefs.setString(cacheKey, jsonEncode(items));
+        }
       }
     } catch (e) {
       debugPrint("Fetch Country List Error: $e");
     }
 
-    // 网络失败时兜底，确保绝对不为空
-    if (_countries.isEmpty) {
-      _countries = List.from(_fallbackCountries);
+    if (fetched.isNotEmpty) {
+      _countries = fetched;
+      _loadedLocale = localeParam;
+      _syncCurrentCountryLabel();
+      return _countries;
     }
 
+    // 网络失败时兜底，确保绝对不为空（不标记 _loadedLocale，方便网络恢复后重试）
+    _countries = _buildFallbackCountries(isZh: localeParam == 'zh-CN');
+    _syncCurrentCountryLabel();
     return _countries;
   }
 
@@ -183,12 +212,13 @@ class RegionService {
   CountryDto _matchDefaultCountryBySystem() {
     final systemLocale = ui.PlatformDispatcher.instance.locale;
     final sysCountryCode = systemLocale.countryCode?.toUpperCase() ?? 'CN';
+    final fallback = _buildFallbackCountries(isZh: _currentLocaleParam == 'zh-CN');
 
     return _countries.firstWhere(
       (c) => c.countryCode.toUpperCase() == sysCountryCode,
       orElse: () => _countries.isNotEmpty
           ? _countries.firstWhere((c) => c.countryCode == 'CN', orElse: () => _countries.first)
-          : _fallbackCountries.first,
+          : fallback.first,
     );
   }
 }

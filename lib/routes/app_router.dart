@@ -5,6 +5,7 @@ import 'package:fullxpet/features/pet/pages/pet_list_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/web_view_page.dart';
 import 'package:fullxpet/core/services/nav_service.dart';
@@ -125,6 +126,9 @@ class AppRoutes {
 }
 
 class AppRouter {
+  /// 喂食器会话外壳专用路由观察者（仅监听 PageRoute，不响应弹窗/底窗）
+  static final RouteObserver<PageRoute<dynamic>> feederRouteObserver = RouteObserver<PageRoute<dynamic>>();
+
   static final GoRouter router = GoRouter(
     navigatorKey: NavService.rootNavigatorKey,
     initialLocation: AppRoutes.splash,
@@ -215,6 +219,7 @@ class AppRouter {
 
     // 2. 喂食器独立会话外壳：管理页 -> 设置页共享同一个 FeederViewModel
     ShellRoute(
+      observers: [feederRouteObserver],
       builder: (context, state, child) {
         final id = state.pathParameters['id'] ?? '';
         return ChangeNotifierProvider<FeederViewModel>(
@@ -296,8 +301,9 @@ class AppRouter {
       builder: (context, state) {
         final s = S.of(context)!;
         final args = state.extra as Map<String, dynamic>? ?? {};
-        final title = args['title'] ?? s.webViewDefaultTitle;
-        final url = args['url'] ?? 'https://www.google.com';
+        final title = args['title']?.toString() ?? s.webViewDefaultTitle;
+        final rawUrl = args['url']?.toString().trim() ?? '';
+        final url = rawUrl.isNotEmpty ? rawUrl : AppConstants.officialWebsite;
         return WebViewPage(title: title, url: url);
       },
     ),

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
+import 'package:fullxpet/locator.dart';
 
 class DeviceOtaController {
   final DeviceRepository _deviceRepo;
@@ -11,6 +13,7 @@ class DeviceOtaController {
   final void Function(bool loading) _setLoading;
 
   bool _hasNewFirmware = false;
+  bool _hasExactTargetVersion = false;
   String _newFirmwareVersion = '';
   String _pendingOtaRecordId = '';
   String _firmwareType = '';
@@ -42,21 +45,28 @@ class DeviceOtaController {
   bool get isOtaUpdating => _isOtaUpdating;
 
   String _resolveReleaseNote(Map<String, dynamic> data) {
+    final isZh = locator<LocaleProvider>().apiLocale == 'zh';
     final i18n = data['copyI18n'];
     if (i18n is Map) {
-      final zh = i18n['zh-CN']?.toString().trim() ?? '';
-      final en = i18n['en-US']?.toString().trim() ?? '';
-      if (zh.isNotEmpty) return zh;
-      if (en.isNotEmpty) return en;
+      final zh = (i18n['zh-CN'] ?? i18n['zh'])?.toString().trim() ?? '';
+      final en = (i18n['en-US'] ?? i18n['en'])?.toString().trim() ?? '';
+      final primary = isZh ? zh : en;
+      final secondary = isZh ? en : zh;
+      if (primary.isNotEmpty) return primary;
+      if (secondary.isNotEmpty) return secondary;
     }
-    for (final key in ['copyZh', 'copy', 'copyEn', 'description', 'remark']) {
+
+    final fallbackKeys = isZh
+        ? const ['copyZh', 'copy', 'copyEn', 'description', 'remark']
+        : const ['copyEn', 'copy', 'copyZh', 'description', 'remark'];
+    for (final key in fallbackKeys) {
       final val = data[key]?.toString().trim() ?? '';
       if (val.isNotEmpty) return val;
     }
     return '';
   }
 
-  Future<void> checkFirmwareUpdate({String fallbackVersion = '最新'}) async {
+  Future<void> checkFirmwareUpdate({String? fallbackVersion}) async {
     final id = _getDeviceId();
     if (_isDisposed || id.isEmpty) return;
 
@@ -68,13 +78,17 @@ class DeviceOtaController {
       final recordIdStr = otaData?['recordId']?.toString().trim() ?? '';
       if (otaData != null && recordIdStr.isNotEmpty && recordIdStr != 'null') {
         final rawVersion = otaData['version']?.toString().trim();
+        final hasExact = rawVersion != null && rawVersion.isNotEmpty;
+        final resolvedFallback = fallbackVersion ?? locator<LocaleProvider>().l10n.latestVersion;
         _hasNewFirmware = true;
-        _newFirmwareVersion = (rawVersion != null && rawVersion.isNotEmpty) ? rawVersion : fallbackVersion;
+        _hasExactTargetVersion = hasExact;
+        _newFirmwareVersion = hasExact ? rawVersion : resolvedFallback;
         _pendingOtaRecordId = recordIdStr;
         _firmwareType = otaData['firmwareType']?.toString().trim().toLowerCase() ?? '';
         _releaseNote = _resolveReleaseNote(otaData);
       } else {
         _hasNewFirmware = false;
+        _hasExactTargetVersion = false;
         _newFirmwareVersion = '';
         _pendingOtaRecordId = '';
         _firmwareType = '';
@@ -87,9 +101,13 @@ class DeviceOtaController {
   Future<bool> startFirmwareUpgrade({
     int timeoutSeconds = 120,
     String? emptyRecordError,
-    String dispatchFailedError = '下发固件升级失败',
-    String timeoutError = 'OTA 升级超时',
+    String? dispatchFailedError,
+    String? timeoutError,
   }) async {
+    final l10n = locator<LocaleProvider>().l10n;
+    final resolvedDispatchError = dispatchFailedError ?? l10n.firmwareDispatchFailed;
+    final resolvedTimeoutError = timeoutError ?? l10n.upgradeTimeout;
+
     final id = _getDeviceId();
     if (_isDisposed || id.isEmpty || _pendingOtaRecordId.isEmpty) {
       if (!_isDisposed && emptyRecordError != null) {
@@ -100,6 +118,7 @@ class DeviceOtaController {
 
     final int seq = _requestSeq;
     final targetVersion = _newFirmwareVersion;
+    final hasExactTarget = _hasExactTargetVersion;
     final recordId = _pendingOtaRecordId;
 
     _setLoading(true);
@@ -108,11 +127,12 @@ class DeviceOtaController {
     _setLoading(false);
 
     if (!success) {
-      _onError(dispatchFailedError);
+      _onError(resolvedDispatchError);
       return false;
     }
 
     _hasNewFirmware = false;
+    _hasExactTargetVersion = false;
     _pendingOtaRecordId = '';
     _firmwareType = '';
     _releaseNote = '';
@@ -122,8 +142,9 @@ class DeviceOtaController {
     _startPolling(
       deviceId: id,
       targetVersion: targetVersion,
+      hasExactTargetVersion: hasExactTarget,
       timeoutSeconds: timeoutSeconds,
-      timeoutError: timeoutError,
+      timeoutError: resolvedTimeoutError,
       seq: seq,
     );
     return true;
@@ -134,6 +155,7 @@ class DeviceOtaController {
   void _startPolling({
     required String deviceId,
     required String targetVersion,
+    required bool hasExactTargetVersion,
     required int timeoutSeconds,
     required String timeoutError,
     required int seq,
@@ -160,9 +182,9 @@ class DeviceOtaController {
         await _deviceRepo.fetchDeviceProperties(deviceId);
         if (_isDisposed || seq != _requestSeq) return;
         final currentVer = _getCurrentFirmwareVersion().trim();
-        if (currentVer.isNotEmpty &&
+        if (hasExactTargetVersion &&
+            currentVer.isNotEmpty &&
             normTarget.isNotEmpty &&
-            normTarget != '最新' &&
             _normalizeVersion(currentVer) == normTarget) {
           stopPolling(notify: true);
         }
@@ -188,6 +210,7 @@ class DeviceOtaController {
     _requestSeq++;
     stopPolling();
     _hasNewFirmware = false;
+    _hasExactTargetVersion = false;
     _newFirmwareVersion = '';
     _pendingOtaRecordId = '';
     _firmwareType = '';

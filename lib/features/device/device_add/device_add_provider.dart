@@ -68,7 +68,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
 
   // ================= Wi-Fi 密码安全存储（Keystore / Keychain） =================
-  Future<Map<String, String>> _loadSavedWifiMap() async {
+  Future _loadSavedWifiMap() async {
     try {
       final raw = await _secureStorage.read(key: _kSecureWifiMapKey);
       if (raw == null || raw.isEmpty) return {};
@@ -105,7 +105,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
   }
   // =========================================================================
 
-  bool _isDisposed = false;
   int _provisionSessionEpoch = 0;
 
   bool _isStartingScan = false;
@@ -219,11 +218,10 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
-  /// 静默重连蓝牙与通知通道（不重复扫描设备周围 Wi-Fi，保留表单内容）
   /// 重连蓝牙与通知通道（isManual 为 true 时，失败会向 UI 显式报错）
   Future<bool> reconnectSilently({bool isManual = false}) async {
     final targetDevice = _activeTargetDevice;
-    if (_isDisposed || targetDevice?.device == null || _configStep != 0) return false;
+    if (isDisposed || targetDevice?.device == null || _configStep != 0) return false;
     if (_isReconnecting) return false;
 
     if (targetDevice!.device!.isConnected && _isBleConnected && _activeNotifyStream != null) {
@@ -241,7 +239,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
         const Duration(seconds: 2),
         onTimeout: () => BluetoothAdapterState.unknown,
       );
-      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+      if (isDisposed || epoch != _provisionSessionEpoch) return false;
 
       if (adapterState != BluetoothAdapterState.on) {
         _isBleConnected = false;
@@ -255,7 +253,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       final ok = await _bleManager
           .connectToDevice(targetDevice.device!)
           .timeout(const Duration(seconds: 8), onTimeout: () => false);
-      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+      if (isDisposed || epoch != _provisionSessionEpoch) return false;
 
       if (!ok) {
         _isBleConnected = false;
@@ -268,7 +266,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
       _isBleConnected = true;
       _attachConnectionListener(targetDevice.device!);
-      if (_isDisposed || epoch != _provisionSessionEpoch) return false;
+      if (isDisposed || epoch != _provisionSessionEpoch) return false;
 
       await _ensureNotifyStream(targetDevice.id);
       _isReadyForWifi = true;
@@ -282,7 +280,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
       return false;
     } finally {
-      if (!_isDisposed && epoch == _provisionSessionEpoch) {
+      if (!isDisposed && epoch == _provisionSessionEpoch) {
         _isReconnecting = false;
         notifyListeners();
       }
@@ -344,7 +342,6 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _isDisposed = true;
     _provisionSessionEpoch++;
     WidgetsBinding.instance.removeObserver(this);
     _cancelSubscriptions();
@@ -407,7 +404,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     Future.microtask(() async {
       await _releaseNotifyStream(deviceId: prevNotifyId);
       await _bleManager.disconnectActiveDevice();
-      if (!_isDisposed) {
+      if (!isDisposed) {
         await startSearchDevices();
       }
     });
@@ -426,7 +423,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
     try {
       await loadSettings();
-      if (_isDisposed) return;
+      if (isDisposed) return;
 
       clearError();
       _discoveredDevices.clear();
@@ -434,7 +431,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _cancelSubscriptions();
 
       _repository.fetchProductList().then((products) {
-        if (_isDisposed) return;
+        if (isDisposed) return;
         if (products.isNotEmpty && _discoveredDevices.isNotEmpty) {
           _discoveredDevices = _discoveredDevices.map((d) {
             final matched = d.hasShortPid
@@ -447,7 +444,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       });
 
       final hasPermission = await _bleManager.checkAndRequestPermissions();
-      if (_isDisposed) return;
+      if (isDisposed) return;
       if (!hasPermission) {
         setError(_s.bluetoothPermissionDenied);
         return;
@@ -465,18 +462,18 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
             .timeout(const Duration(seconds: 3));
         if (state != BluetoothAdapterState.on) throw Exception("Status is not on");
       } catch (e) {
-        if (!_isDisposed) setError(_s.enableBluetooth);
+        if (!isDisposed) setError(_s.enableBluetooth);
         return;
       }
 
-      if (_isDisposed) return;
+      if (isDisposed) return;
       _isScanning = true;
       notifyListeners();
 
       try {
         await _bleManager.startScan(targetChipType: '', timeout: const Duration(seconds: 15));
       } catch (e) {
-        if (!_isDisposed) {
+        if (!isDisposed) {
           setError(_s.scanFailed);
           _isScanning = false;
           notifyListeners();
@@ -646,7 +643,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     _addLog("设备开始连接");
 
     final connectSuccess = await _bleManager.connectToDevice(targetDevice.device!);
-    if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
+    if (isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
 
     if (!connectSuccess) {
       _connectingDeviceId = null;
@@ -669,7 +666,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
     try {
       final List<BluetoothService> services = await targetDevice.device!.discoverServices();
-      if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
+      if (isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
 
       for (final service in services) {
         final String sUuid = _shortUuid(service.uuid.toString());
@@ -733,7 +730,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
       isSuccess = true;
     } catch (e) {
-      if (_isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
+      if (isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
       if (!_isBleConnected || (targetDevice.device != null && !targetDevice.device!.isConnected)) {
         _addLog(kBleDisconnectedPrompt, isError: true);
         setError(kBleDisconnectedPrompt);
@@ -743,7 +740,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       }
     } finally {
       notifySub?.cancel();
-      if (!_isDisposed && sessionEpoch == _provisionSessionEpoch) {
+      if (!isDisposed && sessionEpoch == _provisionSessionEpoch) {
         _isFetchingWifi = false;
         _isReadyForWifi = true;
         notifyListeners();
@@ -788,7 +785,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
     final int sessionEpoch = ++_provisionSessionEpoch;
     bool isFinished = false;
-    bool isSessionCancelled() => _isDisposed || isFinished || sessionEpoch != _provisionSessionEpoch;
+    bool isSessionCancelled() => isDisposed || isFinished || sessionEpoch != _provisionSessionEpoch;
 
     clearError();
     _configStep = 1;
@@ -976,7 +973,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                     });
               } else if (stage == 2 && code != 0) {
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error' ? _s.wifiPasswordError : _s.networkInterrupted;
+                  final String errMsg = payload['msg'] == 'password_error'
+                      ? _s.wifiPasswordError
+                      : _s.networkInterrupted;
                   completer.completeError(Exception(errMsg));
                 }
               }
@@ -1017,7 +1016,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
               } else if (code != 0) {
                 stage0DelayTimer?.cancel();
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error' ? _s.wifiPasswordError : _s.networkInterrupted;
+                  final String errMsg = payload['msg'] == 'password_error'
+                      ? _s.wifiPasswordError
+                      : _s.networkInterrupted;
                   completer.completeError(Exception(errMsg));
                 }
               }

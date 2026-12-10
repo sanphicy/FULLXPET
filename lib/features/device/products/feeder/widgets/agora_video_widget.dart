@@ -10,6 +10,7 @@ import 'package:fullxpet/features/device/models/feeder_live_info.dart';
 
 class AgoraVideoWidget extends StatefulWidget {
   final bool isOnline;
+  final bool isPaused;
   final FeederLiveInfo? liveInfo;
   final bool isLoading;
   final String errorMsg;
@@ -18,6 +19,7 @@ class AgoraVideoWidget extends StatefulWidget {
   const AgoraVideoWidget({
     super.key,
     required this.isOnline,
+    this.isPaused = false,
     required this.liveInfo,
     this.isLoading = false,
     this.errorMsg = '',
@@ -53,7 +55,11 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   @override
   void initState() {
     super.initState();
-    if (widget.isOnline && widget.liveInfo != null && widget.liveInfo!.isValid) {
+    if (widget.isOnline &&
+        !widget.isPaused &&
+        !widget.isLoading &&
+        widget.liveInfo != null &&
+        widget.liveInfo!.isValid) {
       _scheduleInit(widget.liveInfo!);
     }
   }
@@ -62,10 +68,15 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   void didUpdateWidget(covariant AgoraVideoWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (!widget.isOnline) {
+    if (!widget.isOnline || widget.isPaused) {
       if (_engine != null || _isInitializing || _engineError.isNotEmpty || _remoteUid != null) {
         _scheduleRelease();
       }
+      return;
+    }
+
+    // 正在拉取最新直播参数时等待返回，避免先用旧凭证建连再触发二次重连
+    if (widget.isLoading) {
       return;
     }
 
@@ -81,10 +92,10 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
         newInfo.token != oldWidget.liveInfo?.token ||
         newInfo.channelName != oldWidget.liveInfo?.channelName ||
         newInfo.uid != oldWidget.liveInfo?.uid;
-    final bool recoveredOnline = !oldWidget.isOnline && _engine == null && !_isInitializing;
+    final bool recoveredActive = (!oldWidget.isOnline || oldWidget.isPaused) && _engine == null && !_isInitializing;
     final bool retriedSameToken = oldWidget.isLoading && !widget.isLoading && _engine == null && !_isInitializing;
 
-    if (paramsChanged || recoveredOnline || retriedSameToken) {
+    if (paramsChanged || recoveredActive || retriedSameToken) {
       _scheduleInit(newInfo);
     }
   }
@@ -117,7 +128,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
 
   Future<void> _initAgoraInternal(FeederLiveInfo info, int seq) async {
     await _releaseEngineInternal();
-    if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline) return;
+    if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline || widget.isPaused) return;
 
     final String targetChannel = info.channelName;
     RtcEngine? createdEngine;
@@ -129,7 +140,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
         RtcEngineContext(appId: info.appId, channelProfile: ChannelProfileType.channelProfileLiveBroadcasting),
       );
 
-      if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline) {
+      if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline || widget.isPaused) {
         await _disposeTempEngine(createdEngine, joined: false);
         return;
       }
@@ -199,7 +210,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
         await createdEngine.muteAllRemoteAudioStreams(true);
       }
 
-      if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline) {
+      if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline || widget.isPaused) {
         await _disposeTempEngine(createdEngine, joined: true);
         return;
       }
@@ -359,7 +370,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    final bool isStreamReady = widget.isOnline && _engine != null && _remoteUid != null;
+    final bool isStreamReady = widget.isOnline && !widget.isPaused && _engine != null && _remoteUid != null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -393,7 +404,12 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       );
     }
 
-    // 2. 拉流参数加载中 / 声网初始化中
+    // 2. 离开管理页暂停态：静默黑底，避免转场动画闪现错误文案
+    if (widget.isPaused) {
+      return Container(color: Colors.black);
+    }
+
+    // 3. 拉流参数加载中 / 声网初始化中
     if (widget.isLoading || _isInitializing) {
       return Container(
         color: Colors.black,
@@ -401,9 +417,11 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       );
     }
 
-    // 3. 拉流或连接失败
+    // 4. 拉流或连接失败
     if (_engineError.isNotEmpty || widget.liveInfo == null || !widget.liveInfo!.isValid || _engine == null) {
-      final tip = _engineError.isNotEmpty ? _engineError : (widget.errorMsg.isNotEmpty ? widget.errorMsg : s.liveFetchFailed);
+      final tip = _engineError.isNotEmpty
+          ? _engineError
+          : (widget.errorMsg.isNotEmpty ? widget.errorMsg : s.liveFetchFailed);
       return Container(
         color: Colors.black,
         child: Center(
@@ -415,7 +433,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
       );
     }
 
-    // 4. 正常播放 / 等待设备端推流（画面完全无遮挡）
+    // 5. 正常播放 / 等待设备端推流（画面完全无遮挡）
     return Container(
       color: Colors.black,
       child: Stack(
@@ -431,7 +449,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
             )
           else
             Center(
-              child: Text(s.waitingForStream, style: TextStyle(color: Colors.white70, fontSize: 13)),
+              child: Text(s.waitingForStream, style: const TextStyle(color: Colors.white70, fontSize: 13)),
             ),
 
           // 快门闪光反馈层

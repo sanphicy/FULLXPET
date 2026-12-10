@@ -35,8 +35,6 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   String _deviceId = '';
   String get deviceId => _deviceId;
 
-  bool _isDisposed = false;
-
   /// 乐观更新覆盖层
   final DpidValueMap _optimisticOverrides = {};
 
@@ -74,7 +72,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       setLoading: setLoading,
     );
     _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
-      if (_isDisposed) return;
+      if (isDisposed) return;
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
         for (final dpid in event.dpids) {
           _optimisticOverrides.remove(dpid);
@@ -83,7 +81,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       }
     });
     _repoSub = _deviceRepo.onDeviceUpdated.listen((updatedId) {
-      if (_isDisposed) return;
+      if (isDisposed) return;
       if (_deviceId.isNotEmpty && (updatedId == _deviceId || updatedId == 'ALL')) {
         if (!isOnline) {
           if (_liveInfo != null || _isLiveLoading || _liveErrorMsg.isNotEmpty) {
@@ -99,15 +97,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   @override
-  void notifyListeners() {
-    if (!_isDisposed) {
-      super.notifyListeners();
-    }
-  }
-
-  @override
   void dispose() {
-    _isDisposed = true;
     _liveRequestSeq++;
     _optimisticResetTimer?.cancel();
     _otaController.dispose();
@@ -136,7 +126,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
 
   DeviceHardwareInfo get hardwareInfo => _deviceRepo.getDeviceHardwareInfo(_deviceId);
 
-  String get deviceName => basicInfo?.nickname.isNotEmpty == true ? basicInfo!.nickname : 'PETLUX AI Feeder';
+  String get deviceName => basicInfo?.nickname.isNotEmpty == true ? basicInfo!.nickname : 'FULLXPET';
 
   String get productName => productInfo?.name ?? '';
 
@@ -302,7 +292,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     } catch (e) {
       setError(e.toString());
     } finally {
-      if (!_isDisposed) {
+      if (!isDisposed) {
         if (isLoading) setLoading(false);
         if (isOnline && _liveInfo == null && !_isLiveLoading) {
           unawaited(fetchLiveStreamInfo());
@@ -340,7 +330,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     } catch (_) {
       success = false;
     }
-    if (_isDisposed) return false;
+    if (isDisposed) return false;
 
     if (!success) {
       _optimisticOverrides
@@ -355,7 +345,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     _pendingOptimisticDpids.addAll(optimisticChanges.keys);
     _optimisticResetTimer?.cancel();
     _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
-      if (_isDisposed || _deviceId.isEmpty) return;
+      if (isDisposed || _deviceId.isEmpty) return;
       bool removed = false;
       for (final key in _pendingOptimisticDpids) {
         if (_optimisticOverrides.remove(key) != null) removed = true;
@@ -536,7 +526,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   // ================= 4. 直播流、OTA、改名、解绑删除 =================
 
   Future<void> fetchLiveStreamInfo({int camera = 0, int resolution = 0, int retryCount = 1}) async {
-    if (_isDisposed || _deviceId.isEmpty) return;
+    if (isDisposed || _deviceId.isEmpty) return;
     if (!isOnline) {
       _clearLiveState();
       notifyListeners();
@@ -557,11 +547,11 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     required int resolution,
     required int retryCount,
   }) async {
-    if (_isDisposed || seq != _liveRequestSeq || !isOnline) return;
+    if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
     try {
       final info = await _deviceRepo.fetchLiveInfo(_deviceId, camera: camera, resolution: resolution);
-      if (_isDisposed || seq != _liveRequestSeq || !isOnline) return;
+      if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
       if (info.isValid) {
         _liveInfo = info;
@@ -579,7 +569,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         notifyListeners();
       }
     } catch (e) {
-      if (_isDisposed || seq != _liveRequestSeq || !isOnline) return;
+      if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
       if (retryCount > 0) {
         await Future.delayed(const Duration(milliseconds: 800));
         await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount - 1);
@@ -591,7 +581,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
-  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate();
+  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
     clearError();

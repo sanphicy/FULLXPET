@@ -72,25 +72,24 @@ class BluetoothManager with WidgetsBindingObserver {
   /// 检查并请求蓝牙扫描与连接所需的系统权限
   Future<bool> checkAndRequestPermissions() async {
     if (Platform.isAndroid) {
-      // 同时请求蓝牙扫描、蓝牙连接和定位权限
-      final statuses = await [
-        Permission.bluetoothScan,
-        Permission.bluetoothConnect,
-        Permission.location, // <=== 必须加上定位权限
-      ].request();
+      // Android 12+ 仅申请「附近设备」蓝牙权限，不强制索要定位权限；
+      // Android 11 及以下这两项权限会直接返回 granted，若扫描需定位权限将在 startScan 中按需兜底申请。
+      final statuses = await [Permission.bluetoothScan, Permission.bluetoothConnect].request();
 
-      // 判断所有必要权限是否都被授予（Android 12+ 蓝牙扫描/连接为真实值，旧系统恒为 granted）
       final isScanGranted = statuses[Permission.bluetoothScan]?.isGranted ?? false;
       final isConnectGranted = statuses[Permission.bluetoothConnect]?.isGranted ?? false;
-      final isLocationGranted = statuses[Permission.location]?.isGranted ?? false;
 
-      // 蓝牙与定位权限需同时满足，避免「仅定位授权但蓝牙权限被拒」时误判为已授权
-      return isScanGranted && isConnectGranted && isLocationGranted;
+      return isScanGranted && isConnectGranted;
     } else if (Platform.isIOS) {
       final status = await Permission.bluetooth.request();
       return status.isGranted;
     }
     return true;
+  }
+
+  bool _isLocationPermissionError(Object error) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('location') || msg.contains('access_fine_location') || msg.contains('access_coarse_location');
   }
 
   /// 启动蓝牙扫描
@@ -99,7 +98,19 @@ class BluetoothManager with WidgetsBindingObserver {
   Future<void> startScan({required String targetChipType, Duration timeout = const Duration(seconds: 15)}) async {
     if (!(await checkAndRequestPermissions())) throw Exception("未获得蓝牙权限");
     if (FlutterBluePlus.isScanningNow) await FlutterBluePlus.stopScan();
-    await FlutterBluePlus.startScan(timeout: timeout);
+    try {
+      await FlutterBluePlus.startScan(timeout: timeout);
+    } catch (e) {
+      // Android 11 及以下（API <= 30）蓝牙扫描依赖定位权限，按需兜底申请后重试一次
+      if (Platform.isAndroid && _isLocationPermissionError(e)) {
+        final locationStatus = await Permission.locationWhenInUse.request();
+        if (locationStatus.isGranted) {
+          await FlutterBluePlus.startScan(timeout: timeout);
+          return;
+        }
+      }
+      rethrow;
+    }
   }
 
   /// 停止蓝牙扫描

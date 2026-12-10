@@ -55,7 +55,13 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     final devices = _supportedDevices(deviceProvider.devices);
     final vm = context.watch<HealthStatsProvider>();
 
-    if (devices.isNotEmpty && !devices.any((d) => d.deviceId == vm.selectedDeviceId)) {
+    if (devices.isEmpty) {
+      if (vm.selectedDeviceId.isNotEmpty || vm.stats != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) context.read<HealthStatsProvider>().syncDevices(const []);
+        });
+      }
+    } else if (!devices.any((d) => d.deviceId == vm.selectedDeviceId)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) context.read<HealthStatsProvider>().syncDevices(devices);
       });

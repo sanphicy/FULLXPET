@@ -75,11 +75,11 @@ class LitterBoxHeroCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.auto_awesome, size: 9, color: Colors.white),
-                              SizedBox(width: 2),
+                              const Icon(Icons.auto_awesome, size: 9, color: Colors.white),
+                              const SizedBox(width: 2),
                               Text(
                                 s.deodorizing,
-                                style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -129,7 +129,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         decoration: BoxDecoration(
                           color: _primary,
                           borderRadius: BorderRadius.circular(18),
@@ -144,10 +144,18 @@ class LitterBoxHeroCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              s.todayToilet,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70),
-                              maxLines: 1,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                s.todayToilet,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white70,
+                                ),
+                                maxLines: 1,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -164,7 +172,15 @@ class LitterBoxHeroCard extends StatelessWidget {
                                     height: 1,
                                   ),
                                 ),
-                                Text(s.timesUnit, style: const TextStyle(fontSize: 11, color: Colors.white)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    s.timesUnit,
+                                    style: const TextStyle(fontSize: 11, color: Colors.white),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -174,7 +190,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         decoration: BoxDecoration(
                           color: _bgPage,
                           borderRadius: BorderRadius.circular(18),
@@ -183,10 +199,14 @@ class LitterBoxHeroCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              s.averageDuration,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
-                              maxLines: 1,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                s.averageDuration,
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _textSub),
+                                maxLines: 1,
+                              ),
                             ),
                             const SizedBox(height: 8),
                             Row(
@@ -203,7 +223,15 @@ class LitterBoxHeroCard extends StatelessWidget {
                                     height: 1,
                                   ),
                                 ),
-                                Text(s.secondsUnit, style: const TextStyle(fontSize: 11, color: _textSub)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    s.secondsUnit,
+                                    style: const TextStyle(fontSize: 11, color: _textSub),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ],
                             ),
                           ],
@@ -237,12 +265,16 @@ class LitterBoxHeroCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        buckleFastened == null ? '--' : (buckleFastened ? s.buckleFastened : s.buckleLoose),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: buckleFastened == null ? _textSub : (buckleFastened ? _online : _danger),
+                      Flexible(
+                        child: Text(
+                          buckleFastened == null ? '--' : (buckleFastened ? s.buckleFastened : s.buckleLoose),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: buckleFastened == null ? _textSub : (buckleFastened ? _online : _danger),
+                          ),
                         ),
                       ),
                     ],

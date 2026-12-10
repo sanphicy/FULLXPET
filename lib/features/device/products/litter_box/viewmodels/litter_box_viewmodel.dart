@@ -37,7 +37,6 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   static const int _logPageSize = 20;
   static const int _maxEmptyPageAutoAdvance = 5;
 
-  bool _isDisposed = false;
   bool _isLoadingLogs = false;
   bool _isLoadingMoreLogs = false;
   bool _hasMoreLogs = false;
@@ -102,7 +101,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       setLoading: setLoading,
     );
     _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
-      if (_isDisposed) return;
+      if (isDisposed) return;
       if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
         for (final dpid in event.dpids) {
           _optimisticOverrides.remove(dpid);
@@ -117,7 +116,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     });
     _mqttReportSub = _deviceRepo.onMqttAttrReport.listen(_handleMqttLogReport);
     _repoSub = _deviceRepo.onDeviceUpdated.listen((updatedId) {
-      if (_isDisposed) return;
+      if (isDisposed) return;
       if (_deviceId.isNotEmpty && (updatedId == _deviceId || updatedId == 'ALL')) {
         notifyListeners();
       }
@@ -127,7 +126,6 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _isDisposed = true;
     _logsRequestSeq++;
     _optimisticResetTimer?.cancel();
     _otaController.dispose();
@@ -445,7 +443,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     _pendingOptimisticDpids.addAll(optimisticChanges.keys);
     _optimisticResetTimer?.cancel();
     _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
-      if (_isDisposed || _deviceId.isEmpty) return;
+      if (isDisposed || _deviceId.isEmpty) return;
       bool removed = false;
       for (final key in _pendingOptimisticDpids) {
         if (_optimisticOverrides.remove(key) != null) removed = true;
@@ -671,11 +669,13 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
+    clearError();
     if (!_checkOnline()) return false;
     return _otaController.startFirmwareUpgrade(
       timeoutSeconds: timeoutSeconds,
-      dispatchFailedError: _s.operationFailed,
-      timeoutError: _s.operationFailed,
+      emptyRecordError: _s.noFirmwareToUpgrade,
+      dispatchFailedError: _s.firmwareDispatchFailed,
+      timeoutError: _s.upgradeTimeout,
     );
   }
 
@@ -760,7 +760,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   void _handleMqttLogReport(MqttAttrReportDto report) {
-    if (_isDisposed || _deviceId.isEmpty || report.deviceId != _deviceId) return;
+    if (isDisposed || _deviceId.isEmpty || report.deviceId != _deviceId) return;
     final changes = report.changedAttributes.isNotEmpty ? report.changedAttributes : report.functionalAttributes;
     if (changes.isEmpty) return;
 
@@ -813,7 +813,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   /// 拉取今日日志第 1 页（锁定本次时间窗口；若整页均为过滤噪声则自动续拉，最多 5 页）
   Future<void> fetchTodayLogs() async {
-    if (_isDisposed || _deviceId.isEmpty) return;
+    if (isDisposed || _deviceId.isEmpty) return;
 
     final int seq = ++_logsRequestSeq;
     _isLoadingLogs = true;
@@ -843,7 +843,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
           sort: 'desc',
           pageToken: currentToken,
         );
-        if (_isDisposed || seq != _logsRequestSeq) return;
+        if (isDisposed || seq != _logsRequestSeq) return;
 
         if (currentToken != null) {
           seenTokens.add(currentToken);
@@ -874,7 +874,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('获取猫砂盆今日日志异常: $e');
     } finally {
-      if (!_isDisposed && seq == _logsRequestSeq) {
+      if (!isDisposed && seq == _logsRequestSeq) {
         _isLoadingLogs = false;
         notifyListeners();
       }
@@ -883,7 +883,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   /// 上拉触底无感加载今日下一页日志
   Future<void> loadMoreTodayLogs() async {
-    if (_isDisposed || _deviceId.isEmpty || _isLoadingLogs || _isLoadingMoreLogs || !_hasMoreLogs) {
+    if (isDisposed || _deviceId.isEmpty || _isLoadingLogs || _isLoadingMoreLogs || !_hasMoreLogs) {
       return;
     }
 
@@ -926,7 +926,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
           sort: 'desc',
           pageToken: currentToken,
         );
-        if (_isDisposed || seq != _logsRequestSeq) return;
+        if (isDisposed || seq != _logsRequestSeq) return;
 
         batchTokens.add(currentToken);
         added.addAll(_parseLogItems(page.items, batchKeys: batchKeys, existingKeys: _seenLogKeys));
@@ -951,7 +951,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     } catch (e) {
       debugPrint('加载更多猫砂盆今日日志异常: $e');
     } finally {
-      if (!_isDisposed && seq == _logsRequestSeq) {
+      if (!isDisposed && seq == _logsRequestSeq) {
         _isLoadingMoreLogs = false;
         notifyListeners();
       }

@@ -166,7 +166,11 @@ class DeviceCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [_buildNetworkImage(size: 48), _buildStatusBadge(s, isCompact: true)],
+              children: [
+                _buildNetworkImage(size: 48),
+                const SizedBox(width: 6),
+                Flexible(child: _buildStatusBadge(s, isCompact: true)),
+              ],
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,12 +221,16 @@ class DeviceCard extends StatelessWidget {
             decoration: BoxDecoration(color: isOnline ? _onlineColor : _offlineColor, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
-          Text(
-            isOnline ? s.online : s.offline,
-            style: TextStyle(
-              fontSize: isCompact ? 10 : 11,
-              fontWeight: FontWeight.bold,
-              color: isOnline ? _onlineColor : _offlineColor,
+          Flexible(
+            child: Text(
+              isOnline ? s.online : s.offline,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: isCompact ? 10 : 11,
+                fontWeight: FontWeight.bold,
+                color: isOnline ? _onlineColor : _offlineColor,
+              ),
             ),
           ),
         ],
@@ -243,12 +251,16 @@ class DeviceCard extends StatelessWidget {
         children: [
           Icon(badge.icon, size: 11, color: badge.isHighlight ? _primaryPurple : _textSub),
           const SizedBox(width: 4),
-          Text(
-            badge.text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: badge.isHighlight ? _primaryPurple : _textSub,
+          Flexible(
+            child: Text(
+              badge.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: badge.isHighlight ? _primaryPurple : _textSub,
+              ),
             ),
           ),
         ],
