@@ -15,14 +15,9 @@ import 'package:fullxpet/features/health/widgets/health_date_picker_sheet.dart';
 import 'package:fullxpet/features/health/widgets/health_device_picker_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
-class HealthStatsPage extends StatefulWidget {
+class HealthStatsPage extends StatelessWidget {
   const HealthStatsPage({super.key});
 
-  @override
-  State<HealthStatsPage> createState() => _HealthStatsPageState();
-}
-
-class _HealthStatsPageState extends State<HealthStatsPage> {
   static const Color _primaryPurple = AppTheme.primaryPurple;
   static const Color _bgPage = Color(0xFFF9F9FC);
   static const Color _pillGray = Color(0xFFF0EFF5);
@@ -31,16 +26,6 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
   static const Color _textMain = Color(0xFF333333);
   static const Color _textSub = Color(0xFF666666);
   static const Color _textMuted = Color(0xFF999999);
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final devices = context.read<DeviceProvider>().devices;
-      context.read<HealthStatsProvider>().syncDevices(_supportedDevices(devices));
-    });
-  }
 
   List<DeviceItemDto> _supportedDevices(List<DeviceItemDto> all) {
     return all
@@ -54,18 +39,6 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     final deviceProvider = context.watch<DeviceProvider>();
     final devices = _supportedDevices(deviceProvider.devices);
     final vm = context.watch<HealthStatsProvider>();
-
-    if (devices.isEmpty) {
-      if (vm.selectedDeviceId.isNotEmpty || vm.stats != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.read<HealthStatsProvider>().syncDevices(const []);
-        });
-      }
-    } else if (!devices.any((d) => d.deviceId == vm.selectedDeviceId)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<HealthStatsProvider>().syncDevices(devices);
-      });
-    }
 
     final currentDevice = devices.where((d) => d.deviceId == vm.selectedDeviceId).firstOrNull ?? devices.firstOrNull;
     final currentImageUrl = currentDevice != null ? deviceProvider.resolveImageUrl(currentDevice) : '';
@@ -143,7 +116,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
               else ...[
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildPeriodBar(s, vm)),
                 const SizedBox(height: 8),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildDateNavigator(vm)),
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _buildDateNavigator(context, vm)),
                 const SizedBox(height: 8),
                 Expanded(
                   child: RefreshIndicator(
@@ -273,7 +246,7 @@ class _HealthStatsPageState extends State<HealthStatsPage> {
     );
   }
 
-  Widget _buildDateNavigator(HealthStatsProvider vm) {
+  Widget _buildDateNavigator(BuildContext context, HealthStatsProvider vm) {
     return Row(
       children: [
         IconButton(

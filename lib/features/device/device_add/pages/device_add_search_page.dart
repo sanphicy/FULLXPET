@@ -35,6 +35,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     super.initState();
     _radarCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<DeviceAddProvider>().startSearchDevices();
     });
   }
@@ -315,7 +316,9 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              hasBleError ? s.enableBluetoothPermission : (provider.isScanning ? s.powerOnDeviceNearby : s.noNearbyDevice),
+              hasBleError
+                  ? s.enableBluetoothPermission
+                  : (provider.isScanning ? s.powerOnDeviceNearby : s.noNearbyDevice),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5.sp, color: _textSub, height: 1.5),
             ),

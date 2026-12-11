@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
@@ -29,6 +30,8 @@ class ApiClient {
       dio.options.baseUrl = newBaseUrl;
     }
   }
+
+  bool _isUnauthorizedCode(int? code) => code != null && code.toString().startsWith('401');
 
   Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     final token = await TokenManager.getAccessToken();
@@ -66,8 +69,8 @@ class ApiClient {
         return;
       }
 
-      if (code != null && code.toString().startsWith('401')) {
-        _handleUnauthorized(requestToken: _extractBearerToken(response.requestOptions));
+      if (_isUnauthorizedCode(code)) {
+        unawaited(_handleUnauthorized(requestToken: _extractBearerToken(response.requestOptions)));
       }
 
       final apiError = ApiException(
@@ -99,10 +102,11 @@ class ApiClient {
       debugPrint('DATA   : ${e.response?.data}');
       debugPrint('=================================================');
     }
-    if (e.response?.statusCode == 401) {
-      _handleUnauthorized(requestToken: _extractBearerToken(e.requestOptions));
-    }
+
     final apiException = ApiException.from(e);
+    if (e.response?.statusCode == 401 || _isUnauthorizedCode(apiException.code)) {
+      unawaited(_handleUnauthorized(requestToken: _extractBearerToken(e.requestOptions)));
+    }
     handler.next(e.copyWith(error: apiException, message: apiException.message));
   }
 
@@ -113,15 +117,13 @@ class ApiClient {
     _isHandling401 = true;
     try {
       final currentToken = await TokenManager.getAccessToken() ?? '';
-      // 触发 401 的请求 Token 与当前 Token 不一致，说明期间已重新登录，忽略本次过期 401
-      if (currentToken.isNotEmpty && requestToken != currentToken) {
+      // 当前已无有效会话，或触发 401 的请求 Token 与当前 Token 不一致（说明已退出或已重新登录），直接忽略
+      if (currentToken.isEmpty || requestToken != currentToken) {
         return;
       }
       await locator<UserProvider>().clearSession();
     } finally {
-      Future.delayed(const Duration(seconds: 2), () {
-        _isHandling401 = false;
-      });
+      _isHandling401 = false;
     }
   }
 

@@ -116,13 +116,18 @@ class RegionService {
 
     if (cachedStr != null && cachedStr.isNotEmpty) {
       try {
-        final List<dynamic> list = jsonDecode(cachedStr);
-        final parsed = list.whereType().map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e))).toList();
-        if (parsed.isNotEmpty) {
-          _countries = parsed;
-          _loadedLocale = localeParam;
-          _syncCurrentCountryLabel();
-          return _countries;
+        final decoded = jsonDecode(cachedStr);
+        if (decoded is List) {
+          final parsed = decoded
+              .whereType<Map>()
+              .map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e)))
+              .toList();
+          if (parsed.isNotEmpty) {
+            _countries = parsed;
+            _loadedLocale = localeParam;
+            _syncCurrentCountryLabel();
+            return _countries;
+          }
         }
       } catch (_) {}
     }
@@ -137,10 +142,13 @@ class RegionService {
 
       final data = res.data;
       if (data is Map<String, dynamic>) {
-        final List<dynamic> items = data['items'] ?? [];
-        fetched = items.whereType().map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e))).toList();
-        if (fetched.isNotEmpty) {
-          await prefs.setString(cacheKey, jsonEncode(items));
+        final rawItems = data['items'];
+        if (rawItems is List) {
+          final validMaps = rawItems.whereType<Map>().toList();
+          fetched = validMaps.map((e) => CountryDto.fromJson(Map<String, dynamic>.from(e))).toList();
+          if (fetched.isNotEmpty) {
+            await prefs.setString(cacheKey, jsonEncode(validMaps));
+          }
         }
       }
     } catch (e) {

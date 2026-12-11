@@ -1,4 +1,5 @@
 {
+  "@@locale": "zh",
   "dataStatistics": "数据统计",
   "toiletTimes": "如厕次数",
   "toiletDuration": "如厕时长",
@@ -10,5 +11,109 @@
   "thu": "周四",
   "fri": "周五",
   "sat": "周六",
-  "sun": "周日"
+  "sun": "周日",
+  "healthStats": "健康统计",
+  "noStatsDevice": "暂无可统计的智能设备",
+  "noStatsDeviceSubtitle": "绑定猫砂盆或喂食器后，即可查看日/周/月/年使用趋势",
+  "goAddDevice": "去添加设备",
+  "latestWeight": "最新体重",
+  "totalFeedAmount": "进食总量",
+  "feedCount": "进食次数",
+  "attributedFeed": "已归属宠物 {grams}g",
+  "@attributedFeed": {
+    "placeholders": {
+      "grams": {}
+    }
+  },
+  "unattributedFeed": "未归属 {grams}g",
+  "@unattributedFeed": {
+    "placeholders": {
+      "grams": {}
+    }
+  },
+  "todayHourlyDistribution": "今日分时段分布",
+  "periodTrend": "{period}趋势统计",
+  "@periodTrend": {
+    "placeholders": {
+      "period": {}
+    }
+  },
+  "feedAmount": "进食量",
+  "countLabel": "次数",
+  "hourlyOnlyToday": "仅支持查看今日 24 小时分布，历史日期展示当日汇总",
+  "flat": "持平",
+  "noTrendData": "当前周期暂无趋势数据",
+  "periodDay": "日",
+  "periodWeek": "周",
+  "periodMonth": "月",
+  "periodYear": "年",
+  "baselinePrevDay": "较昨日",
+  "baselinePrevWeekAvg": "较上周日均",
+  "baselinePrevWeek": "较上周",
+  "baselinePrevMonthAvg": "较上月日均",
+  "baselinePrevMonth": "较上月",
+  "baselinePrevYear": "较去年",
+  "baselinePrevPeriod": "较上期",
+  "yearFormat": "{year} 年",
+  "@yearFormat": {
+    "placeholders": {
+      "year": {}
+    }
+  },
+  "yearMonthFormat": "{year}年{month}月",
+  "@yearMonthFormat": {
+    "placeholders": {
+      "month": {},
+      "year": {}
+    }
+  },
+  "monthFormat": "{month}月",
+  "@monthFormat": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "selectDate": "选择日期",
+  "selectWeek": "选择自然周",
+  "selectMonth": "选择月份",
+  "selectYear": "选择年份",
+  "thisYear": "今年",
+  "thisMonth": "本月",
+  "today": "今天",
+  "weekdaySun": "日",
+  "weekdayMon": "一",
+  "weekdayTue": "二",
+  "weekdayWed": "三",
+  "weekdayThu": "四",
+  "weekdayFri": "五",
+  "weekdaySat": "六",
+  "switchDevice": "切换设备",
+  "totalDevices": "共 {count} 台",
+  "@totalDevices": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "allDevicesCount": "全部 ({count})",
+  "@allDevicesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "litterBoxFilter": "猫砂盆 ({count})",
+  "@litterBoxFilter": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "feederFilter": "喂食器 ({count})",
+  "@feederFilter": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "smartDevice": "智能设备",
+  "smartFeeder": "智能喂食器",
+  "smartLitterBox": "智能猫砂盆",
+  "current": "当前"
 }

@@ -32,6 +32,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<DeviceProvider>().fetchDevices();
       context.read<UserProvider>().fetchUserInfo(isSilent: true);
     });

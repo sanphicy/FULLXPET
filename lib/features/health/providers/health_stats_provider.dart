@@ -3,6 +3,7 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
+import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/health/models/health_stats_dto.dart';
 import 'package:fullxpet/features/health/repositories/health_repository.dart';
@@ -12,6 +13,7 @@ enum FeederChartMetric { amount, count }
 
 class HealthStatsProvider extends BaseProvider {
   final HealthRepository _repo = locator<HealthRepository>();
+  final DeviceProvider _deviceProvider;
 
   S get _s => locator<LocaleProvider>().l10n;
 
@@ -24,6 +26,30 @@ class HealthStatsProvider extends BaseProvider {
   HealthStatsDto? _stats;
   String _loadError = '';
   int _requestSeq = 0;
+
+  HealthStatsProvider({DeviceProvider? deviceProvider})
+    : _deviceProvider = deviceProvider ?? locator<DeviceProvider>() {
+    _deviceProvider.addListener(_onDeviceProviderChanged);
+    _syncFromDeviceProvider(initial: true);
+  }
+
+  @override
+  void dispose() {
+    _deviceProvider.removeListener(_onDeviceProviderChanged);
+    super.dispose();
+  }
+
+  void _onDeviceProviderChanged() {
+    if (isDisposed) return;
+    _syncFromDeviceProvider(initial: false);
+  }
+
+  void _syncFromDeviceProvider({required bool initial}) {
+    final supported = _deviceProvider.devices
+        .where((d) => ProductConstants.isLitterBox(d.productId) || ProductConstants.isFeeder(d.productId))
+        .toList();
+    syncDevices(supported, notify: !initial);
+  }
 
   String get selectedDeviceId => _selectedDeviceId;
   String get selectedProductId => _selectedProductId;
@@ -106,15 +132,15 @@ class HealthStatsProvider extends BaseProvider {
     }
   }
 
-  void syncDevices(List<DeviceItemDto> devices) {
+  void syncDevices(List<DeviceItemDto> devices, {bool notify = true}) {
     if (devices.isEmpty) {
-      if (_selectedDeviceId.isNotEmpty || _stats != null) {
+      if (_selectedDeviceId.isNotEmpty || _stats != null || _loadError.isNotEmpty) {
         _requestSeq++;
         _selectedDeviceId = '';
         _selectedProductId = '';
         _stats = null;
         _loadError = '';
-        notifyListeners();
+        if (notify) notifyListeners();
       }
       return;
     }
@@ -123,6 +149,8 @@ class HealthStatsProvider extends BaseProvider {
     if (existing != null) {
       if (_stats == null && !isLoading && _loadError.isEmpty) {
         fetchStats();
+      } else if (notify) {
+        notifyListeners();
       }
       return;
     }
@@ -131,6 +159,7 @@ class HealthStatsProvider extends BaseProvider {
     _selectedDeviceId = first.deviceId;
     _selectedProductId = first.productId;
     _stats = null;
+    _loadError = '';
     fetchStats();
   }
 
@@ -228,13 +257,13 @@ class HealthStatsProvider extends BaseProvider {
         anchorDate: anchorDateStr,
         includeHourly: _period == HealthPeriod.day && isAnchorToday,
       );
-      if (seq != _requestSeq) return;
+      if (isDisposed || seq != _requestSeq) return;
       _stats = res;
     } catch (e) {
-      if (seq != _requestSeq) return;
+      if (isDisposed || seq != _requestSeq) return;
       _loadError = ApiException.from(e).message;
     } finally {
-      if (seq == _requestSeq) {
+      if (!isDisposed && seq == _requestSeq) {
         setLoading(false);
         notifyListeners();
       }

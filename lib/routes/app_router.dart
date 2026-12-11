@@ -29,6 +29,7 @@ import 'package:fullxpet/features/user/pages/user_page.dart';
 
 // Device
 import 'package:fullxpet/features/device/constants/product_constants.dart';
+import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/device_add/device_add_provider.dart';
 import 'package:fullxpet/features/device/device_add/pages/device_add_search_page.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
@@ -172,8 +173,10 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.tabUsage,
-            builder: (context, state) =>
-                ChangeNotifierProvider(create: (_) => HealthStatsProvider(), child: const HealthStatsPage()),
+            builder: (context, state) => ChangeNotifierProvider(
+              create: (ctx) => HealthStatsProvider(deviceProvider: ctx.read<DeviceProvider>()),
+              child: const HealthStatsPage(),
+            ),
           ),
         ],
       ),

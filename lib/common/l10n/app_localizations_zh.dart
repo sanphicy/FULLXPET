@@ -66,16 +66,13 @@ class SZh extends S {
   String get tokenParseError => '登录凭证解析失败，请重试';
 
   @override
-  String get confirm => '确认';
-
-  @override
-  String get cancel => '取消';
-
-  @override
-  String get save => '保存';
-
-  @override
   String get selectCountry => '选择国家/地区';
+
+  @override
+  String get accountPasswordNotEmpty => '账号或密码不能为空';
+
+  @override
+  String get accountNotEmpty => '账号不能为空';
 
   @override
   String get agreePrefix => '我已阅读并同意';
@@ -90,6 +87,155 @@ class SZh extends S {
   String get privacyPolicy => '《隐私政策》';
 
   @override
+  String get privacySheetTitle => '服务协议与隐私政策';
+
+  @override
+  String get privacyWelcome => '欢迎来到 FULLX PET！\n\n在使用我们的服务前，请仔细阅读并同意';
+
+  @override
+  String get privacySuffix => '。我们将严格保护您的个人信息安全。';
+
+  @override
+  String get userAgreementTitle => '用户协议';
+
+  @override
+  String get privacyPolicyTitle => '隐私政策';
+
+  @override
+  String get disagree => '不同意';
+
+  @override
+  String get agreeAndContinue => '同意并继续';
+
+  @override
+  String get confirm => '确认';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get done => '完成';
+
+  @override
+  String get nextStep => '下一步';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get retry => '重试';
+
+  @override
+  String get reload => '重新加载';
+
+  @override
+  String get copy => '复制';
+
+  @override
+  String get copySuccess => '复制成功';
+
+  @override
+  String get clear => '清空';
+
+  @override
+  String get stop => '停止';
+
+  @override
+  String get preview => '试听';
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String get loading => '加载中...';
+
+  @override
+  String get notSet => '未设置';
+
+  @override
+  String get unknown => '未知';
+
+  @override
+  String get all => '全部';
+
+  @override
+  String get optional => '选填';
+
+  @override
+  String get iUnderstand => '我知道了';
+
+  @override
+  String get chooseFromGallery => '从相册选择';
+
+  @override
+  String get takePhoto => '拍照';
+
+  @override
+  String get operationSuccess => '操作成功';
+
+  @override
+  String get operationFailed => '操作失败';
+
+  @override
+  String get savingPleaseWait => '正在保存，请稍候';
+
+  @override
+  String get webViewDefaultTitle => '网页链接';
+
+  @override
+  String get webViewLoadFailed => '页面加载失败，请检查网络';
+
+  @override
+  String get imageLoadFailed => '图片加载失败';
+
+  @override
+  String get imageUploadFailed => '图片上传失败，请稍后重试';
+
+  @override
+  String get homeInfoFailed => '未找到有效的家庭信息';
+
+  @override
+  String get serverFormatError => '服务端返回格式异常，请稍后重试';
+
+  @override
+  String get networkError => '网络连接失败，请检查网络设置';
+
+  @override
+  String get networkTimeout => '网络连接超时，请稍后重试';
+
+  @override
+  String get sessionExpired => '登录已过期，请重新登录';
+
+  @override
+  String get noPermission => '暂无权限访问';
+
+  @override
+  String serverError(Object code) {
+    return '服务器开小差了 ($code)';
+  }
+
+  @override
+  String get networkUnavailable => '网络未连接，请检查网络设置';
+
+  @override
+  String get requestCancelled => '请求已取消';
+
+  @override
+  String get networkRequestFailed => '网络请求异常，请稍后重试';
+
+  @override
+  String get dataParseError => '数据解析异常';
+
+  @override
+  String get unknownError => '未知错误';
+
+  @override
+  String get requestFailed => '请求失败';
+
+  @override
   String get timesUnit => '次';
 
   @override
@@ -97,6 +243,21 @@ class SZh extends S {
 
   @override
   String get minutesUnit => '分钟';
+
+  @override
+  String get minuteUnit => '分';
+
+  @override
+  String get gramUnit => 'g';
+
+  @override
+  String get kgUnit => 'kg';
+
+  @override
+  String get am => '上午';
+
+  @override
+  String get pm => '下午';
 
   @override
   String get tabDevice => '设备';
@@ -108,28 +269,16 @@ class SZh extends S {
   String get tabUser => '用户';
 
   @override
-  String get actionIdle => '空闲中';
+  String get greetingMorning => '早上好';
 
   @override
-  String get actionAddLitter => '加砂';
+  String get greetingNoon => '中午好';
 
   @override
-  String get actionEmptyLitter => '清砂';
+  String get greetingAfternoon => '下午好';
 
   @override
-  String get actionResetting => '复位中';
-
-  @override
-  String get networkError => '网络连接失败，请检查网络设置';
-
-  @override
-  String get petDeleted => '已删除宠物';
-
-  @override
-  String get savingPleaseWait => '正在保存，请稍候';
-
-  @override
-  String get webViewDefaultTitle => '网页链接';
+  String get greetingEvening => '晚上好';
 
   @override
   String get wifiConfigTitle => '配置设备网络';
@@ -174,249 +323,10 @@ class SZh extends S {
   String get searchingAvailable => '正在搜索可用设备';
 
   @override
-  String get myDevices => '我的设备';
-
-  @override
-  String get addDevice => '添加设备';
-
-  @override
-  String get online => '在线';
-
-  @override
-  String get offline => '离线';
-
-  @override
-  String get rename => '重命名';
-
-  @override
-  String get delete => '删除';
-
-  @override
-  String get renameDevice => '修改设备名称';
-
-  @override
-  String get deleteDevice => '删除设备';
-
-  @override
-  String deleteDeviceConfirm(Object name) {
-    return '确定要删除设备 \"$name\" 吗？解绑后设备将无法在 App 中操控。';
-  }
-
-  @override
-  String get deleteSuccess => '设备已成功解绑与删除';
-
-  @override
-  String get deleteFailed => '删除失败，请稍后重试';
-
-  @override
-  String get deleting => '正在删除...';
-
-  @override
-  String get enterNewDeviceName => '请输入新的设备名称';
-
-  @override
-  String get nameUpdated => '设备名称修改成功';
-
-  @override
-  String get todayToilet => '今日如厕';
-
-  @override
-  String get averageDuration => '上次时长';
-
-  @override
-  String get autoMode => '自动\n模式';
-
-  @override
-  String get dndMode => '勿扰\n模式';
-
-  @override
-  String get timerMode => '定时\n模式';
-
-  @override
-  String get manualMode => '手动\n模式';
-
-  @override
-  String get actionClean => '清理';
-
-  @override
-  String get actionSmooth => '抚平';
-
-  @override
-  String get actionDeodorize => '除臭';
-
-  @override
-  String get actionChildLock => '童锁';
-
-  @override
-  String get todayLogs => '今日运行动态';
-
-  @override
-  String get noLogs => '暂无相关动态';
-
-  @override
-  String get deviceSetting => '设备设置';
-
-  @override
-  String get firmwareVersion => '固件版本';
-
-  @override
-  String get serialNumber => '设备序列号';
-
-  @override
-  String get timezoneSetting => '时区设置';
-
-  @override
-  String get modeAndParams => '模式与参数配置';
-
-  @override
-  String get autoModeDelay => '自动模式延时';
-
-  @override
-  String get dndTimeRange => '勿扰时间段';
-
-  @override
-  String get timerSchedule => '定时模式计划';
-
-  @override
-  String get moreTools => '更多工具与辅助';
-
-  @override
-  String get firmwareUpgrade => '固件升级';
-
-  @override
-  String get firmwareUpgrading => '固件升级中...';
-
-  @override
-  String get upgrading => '升级中';
+  String get basicNetworkConfig => '基础与网络配置';
 
   @override
   String get wifiInfo => 'Wi-Fi 信息';
-
-  @override
-  String get weighingCalibration => '称重校准';
-
-  @override
-  String get helpAndSupport => '使用帮助与支持';
-
-  @override
-  String newFirmwareFound(Object version) {
-    return '检测到新版本 ($version)，是否立即升级？升级过程约需要 1~2 分钟。';
-  }
-
-  @override
-  String get confirmUpgrade => '确认升级';
-
-  @override
-  String get upgradeDispatched => '升级指令已下发，正在检测升级状态...';
-
-  @override
-  String get upgradeSuccess => '固件升级完成！';
-
-  @override
-  String get upgradeTimeout => 'OTA 升级超时，请检查设备状态';
-
-  @override
-  String get deviceOfflineError => '设备离线无法操作';
-
-  @override
-  String get deviceOperatingError => '设备正在运行中，请稍后操作';
-
-  @override
-  String get operationSuccess => '操作成功';
-
-  @override
-  String get operationFailed => '操作失败';
-
-  @override
-  String get useGuide => '使用指南';
-
-  @override
-  String get guideStep1 => '1. 确保设备已开启并连接网络';
-
-  @override
-  String get guideStep2 => '2. 点击右上角 + 按钮添加新设备';
-
-  @override
-  String get guideStep3 => '3. 向左滑动设备卡片可重命名或删除';
-
-  @override
-  String get guideStep4 => '4. 下拉列表可手动刷新设备状态';
-
-  @override
-  String get iUnderstand => '我知道了';
-
-  @override
-  String catToiletLog(Object seconds) {
-    return '猫咪本次如厕: $seconds秒';
-  }
-
-  @override
-  String get scaleCalibrationTitle => '称重校准';
-
-  @override
-  String get scaleStep1Title => '称重校准准备';
-
-  @override
-  String get scaleStep1Desc => '· 确保猫砂盆四周无任何遮挡与碰撞物\n· 确保猫砂盆平稳放置在坚硬平整的地面上';
-
-  @override
-  String get scaleStep2Title => '选择校准参考物';
-
-  @override
-  String get scaleStep2Desc => '· 请确保参考物体重量在 1000g - 5000g 之间';
-
-  @override
-  String get enterWeightInGrams => '请输入参考物重量 (单位: 克)';
-
-  @override
-  String get selectObjectFromList => '请将参考物平稳放入盆内中央';
-
-  @override
-  String get scaleStep3Title => '放入参考物';
-
-  @override
-  String get scaleStep3Desc => '请将已知重量的参考物放入设备桶仓中央';
-
-  @override
-  String get scaleStep4Title => '校准完成';
-
-  @override
-  String get scaleStep4Desc => '设备已成功完成称重传感器标定';
-
-  @override
-  String get nextStep => '下一步';
-
-  @override
-  String get done => '完成';
-
-  @override
-  String get invalidWeightError => '请输入合法的重量数值 (大于 0g)';
-
-  @override
-  String get timeZoneTitle => '设备时区';
-
-  @override
-  String get searchTimezoneHint => '搜索时区 (例如: Asia/Shanghai)...';
-
-  @override
-  String useSystemTimezone(Object timezone) {
-    return '使用手机当前系统时区 ($timezone)';
-  }
-
-  @override
-  String get noTimerRecord => '暂无定时任务记录';
-
-  @override
-  String get addTimer => '添加定时';
-
-  @override
-  String get selectExecutionTime => '选择执行时间';
-
-  @override
-  String get saveTimersSuccess => '定时任务已成功保存并同步至设备';
-
-  @override
-  String get saveTimersFailed => '定时任务保存失败，请检查设备状态';
 
   @override
   String get wifiInfoTitle => 'Wi-Fi 信息';
@@ -446,482 +356,31 @@ class SZh extends S {
   String get resetWifiSuccess => '重置 Wi-Fi 指令已发送，设备即将重启配网模式';
 
   @override
-  String get latestVersion => '最新';
+  String get resetWifiFailed => '重置网络指令发送失败';
 
   @override
-  String get timezoneSetSuccess => '时区设置成功';
+  String get networkParamsReset => '网络参数与重置';
 
   @override
-  String get renameRecording => '修改录音名称';
+  String get wifiName => 'Wi-Fi 名称';
 
   @override
-  String get enterNewRecordingName => '请输入新名称';
+  String get signalStrength => '信号强度';
 
   @override
-  String get recordingRenamed => '名称已更新';
+  String get networkChannel => '网络信道';
 
   @override
-  String get deviceUnsupportedTitle => '暂不支持该设备';
+  String get hardwareAddress => '硬件地址';
 
   @override
-  String get deviceUnsupportedDesc => '当前版本暂不支持该型号设备，请升级 App 后重试';
+  String get resetDeviceNetwork => '重置设备网络';
 
   @override
-  String get dataStatistics => '数据统计';
+  String get resetNetworkConfirm => '重置后设备将断开当前 Wi-Fi 并进入重新配网状态，确认继续？';
 
   @override
-  String get toiletTimes => '如厕次数';
-
-  @override
-  String get toiletDuration => '如厕时长';
-
-  @override
-  String get timesTrend => '如厕次数趋势';
-
-  @override
-  String get durationTrend => '如厕时长趋势';
-
-  @override
-  String get mon => '周一';
-
-  @override
-  String get tue => '周二';
-
-  @override
-  String get wed => '周三';
-
-  @override
-  String get thu => '周四';
-
-  @override
-  String get fri => '周五';
-
-  @override
-  String get sat => '周六';
-
-  @override
-  String get sun => '周日';
-
-  @override
-  String get user => '用户';
-
-  @override
-  String get personalInfo => '个人信息';
-
-  @override
-  String get avatar => '头像';
-
-  @override
-  String get chooseFromGallery => '从相册选择';
-
-  @override
-  String get takePhoto => '拍照';
-
-  @override
-  String get nickname => '昵称';
-
-  @override
-  String get editNickname => '修改昵称';
-
-  @override
-  String get enterNewNickname => '请输入新昵称';
-
-  @override
-  String get nicknameUpdated => '昵称已修改';
-
-  @override
-  String get accountLabel => '账号';
-
-  @override
-  String get emailLabel => '邮箱';
-
-  @override
-  String get phoneLabel => '手机号';
-
-  @override
-  String get notBound => '未绑定';
-
-  @override
-  String get deleteAccount => '注销账号';
-
-  @override
-  String get logout => '退出登录';
-
-  @override
-  String get language => '语言';
-
-  @override
-  String get followSystem => '跟随系统';
-
-  @override
-  String get appVersion => '软件版本';
-
-  @override
-  String get feedback => '意见反馈';
-
-  @override
-  String get aboutUs => '关于我们';
-
-  @override
-  String get privacySheetTitle => '服务协议与隐私政策';
-
-  @override
-  String get privacyWelcome => '欢迎来到 FULLX PET！\n\n在使用我们的服务前，请仔细阅读并同意';
-
-  @override
-  String get privacySuffix => '。我们将严格保护您的个人信息安全。';
-
-  @override
-  String get userAgreementTitle => '用户协议';
-
-  @override
-  String get privacyPolicyTitle => '隐私政策';
-
-  @override
-  String get disagree => '不同意';
-
-  @override
-  String get agreeAndContinue => '同意并继续';
-
-  @override
-  String get webViewLoadFailed => '页面加载失败，请检查网络';
-
-  @override
-  String get reload => '重新加载';
-
-  @override
-  String get accountPasswordNotEmpty => '账号或密码不能为空';
-
-  @override
-  String get accountNotEmpty => '账号不能为空';
-
-  @override
-  String get networkTimeout => '网络连接超时，请稍后重试';
-
-  @override
-  String get sessionExpired => '登录已过期，请重新登录';
-
-  @override
-  String get noPermission => '暂无权限访问';
-
-  @override
-  String serverError(Object code) {
-    return '服务器开小差了 ($code)';
-  }
-
-  @override
-  String get networkUnavailable => '网络未连接，请检查网络设置';
-
-  @override
-  String get requestCancelled => '请求已取消';
-
-  @override
-  String get networkRequestFailed => '网络请求异常，请稍后重试';
-
-  @override
-  String get dataParseError => '数据解析异常';
-
-  @override
-  String get unknownError => '未知错误';
-
-  @override
-  String get requestFailed => '请求失败';
-
-  @override
-  String get greetingMorning => '早上好';
-
-  @override
-  String get greetingNoon => '中午好';
-
-  @override
-  String get greetingAfternoon => '下午好';
-
-  @override
-  String get greetingEvening => '晚上好';
-
-  @override
-  String get healthStats => '健康统计';
-
-  @override
-  String get noStatsDevice => '暂无可统计的智能设备';
-
-  @override
-  String get noStatsDeviceSubtitle => '绑定猫砂盆或喂食器后，即可查看日/周/月/年使用趋势';
-
-  @override
-  String get goAddDevice => '去添加设备';
-
-  @override
-  String get latestWeight => '最新体重';
-
-  @override
-  String get kgUnit => 'kg';
-
-  @override
-  String get totalFeedAmount => '进食总量';
-
-  @override
-  String get feedCount => '进食次数';
-
-  @override
-  String attributedFeed(Object grams) {
-    return '已归属宠物 ${grams}g';
-  }
-
-  @override
-  String unattributedFeed(Object grams) {
-    return '未归属 ${grams}g';
-  }
-
-  @override
-  String get todayHourlyDistribution => '今日分时段分布';
-
-  @override
-  String periodTrend(Object period) {
-    return '$period趋势统计';
-  }
-
-  @override
-  String get feedAmount => '进食量';
-
-  @override
-  String get countLabel => '次数';
-
-  @override
-  String get hourlyOnlyToday => '仅支持查看今日 24 小时分布，历史日期展示当日汇总';
-
-  @override
-  String get flat => '持平';
-
-  @override
-  String get noTrendData => '当前周期暂无趋势数据';
-
-  @override
-  String get periodDay => '日';
-
-  @override
-  String get periodWeek => '周';
-
-  @override
-  String get periodMonth => '月';
-
-  @override
-  String get periodYear => '年';
-
-  @override
-  String get baselinePrevDay => '较昨日';
-
-  @override
-  String get baselinePrevWeekAvg => '较上周日均';
-
-  @override
-  String get baselinePrevWeek => '较上周';
-
-  @override
-  String get baselinePrevMonthAvg => '较上月日均';
-
-  @override
-  String get baselinePrevMonth => '较上月';
-
-  @override
-  String get baselinePrevYear => '较去年';
-
-  @override
-  String get baselinePrevPeriod => '较上期';
-
-  @override
-  String yearFormat(Object year) {
-    return '$year 年';
-  }
-
-  @override
-  String yearMonthFormat(Object month, Object year) {
-    return '$year年$month月';
-  }
-
-  @override
-  String monthFormat(Object month) {
-    return '$month月';
-  }
-
-  @override
-  String get selectDate => '选择日期';
-
-  @override
-  String get selectWeek => '选择自然周';
-
-  @override
-  String get selectMonth => '选择月份';
-
-  @override
-  String get selectYear => '选择年份';
-
-  @override
-  String get thisYear => '今年';
-
-  @override
-  String get thisMonth => '本月';
-
-  @override
-  String get today => '今天';
-
-  @override
-  String get weekdaySun => '日';
-
-  @override
-  String get weekdayMon => '一';
-
-  @override
-  String get weekdayTue => '二';
-
-  @override
-  String get weekdayWed => '三';
-
-  @override
-  String get weekdayThu => '四';
-
-  @override
-  String get weekdayFri => '五';
-
-  @override
-  String get weekdaySat => '六';
-
-  @override
-  String get switchDevice => '切换设备';
-
-  @override
-  String totalDevices(Object count) {
-    return '共 $count 台';
-  }
-
-  @override
-  String allDevicesCount(Object count) {
-    return '全部 ($count)';
-  }
-
-  @override
-  String litterBoxFilter(Object count) {
-    return '猫砂盆 ($count)';
-  }
-
-  @override
-  String feederFilter(Object count) {
-    return '喂食器 ($count)';
-  }
-
-  @override
-  String get smartDevice => '智能设备';
-
-  @override
-  String get smartFeeder => '智能喂食器';
-
-  @override
-  String get smartLitterBox => '智能猫砂盆';
-
-  @override
-  String get current => '当前';
-
-  @override
-  String get homeInfoFailed => '未找到有效的家庭信息';
-
-  @override
-  String get imageUploadFailed => '图片上传失败，请稍后重试';
-
-  @override
-  String get feedbackDetailFailed => '未获取到反馈详情';
-
-  @override
-  String get serverFormatError => '服务端返回格式异常，请稍后重试';
-
-  @override
-  String get audioUploadFailed => '音频上传失败，未返回有效的素材编号';
-
-  @override
-  String get categoryAll => '全部';
-
-  @override
-  String get subProductAll => '全部型号';
-
-  @override
-  String todayFeedTimes(Object times) {
-    return '今日进食 $times 次';
-  }
-
-  @override
-  String get feederModeFaceAi => '猫脸识别';
-
-  @override
-  String get feederModeInfrared => '红外模式';
-
-  @override
-  String get feederModeTimerOpen => '定时+敞开';
-
-  @override
-  String get feederModeOpen => '敞开模式';
-
-  @override
-  String todayTimesCount(Object times) {
-    return '今日 $times 次';
-  }
-
-  @override
-  String remainingLitter(Object weight) {
-    return '余砂 $weight';
-  }
-
-  @override
-  String wasteBinGrams(Object grams) {
-    return '便仓 ${grams}g';
-  }
-
-  @override
-  String get modeTimerLabel => '定时模式';
-
-  @override
-  String get modeManualLabel => '手动模式';
-
-  @override
-  String get modeAutoLabel => '自动模式';
-
-  @override
-  String get quickFilterTitle => '快速筛选设备分类';
-
-  @override
-  String get quickFilterSubtitle => '选择下方类目直达对应设备';
-
-  @override
-  String deviceUnit(Object count) {
-    return '$count台';
-  }
-
-  @override
-  String get noDeviceBoundEmpty => '暂未绑定智能设备，点击右上角 \"+\" 添加';
-
-  @override
-  String get copySuccess => '复制成功';
-
-  @override
-  String get basicNetworkConfig => '基础与网络配置';
-
-  @override
-  String get mcuFirmware => 'MCU 固件';
-
-  @override
-  String get moduleFirmware => '模组固件';
-
-  @override
-  String get deviceFirmware => '设备固件';
-
-  @override
-  String newVersionFound(Object version) {
-    return '发现新版本 $version';
-  }
-
-  @override
-  String get otaReleaseNoteFallback => '修复已知问题并优化设备运行稳定性。';
-
-  @override
-  String get updateContentLabel => '更新内容：';
+  String get confirmReset => '确认重置';
 
   @override
   String get bleDisconnected => '蓝牙断开，请返回列表重新配对';
@@ -1089,16 +548,307 @@ class SZh extends S {
   String get logCopied => '已复制全部原始日志';
 
   @override
-  String get copy => '复制';
-
-  @override
-  String get clear => '清空';
-
-  @override
   String get emptyLogs => '暂无日志';
 
   @override
   String get selectNearbyWifi => '选择附近 Wi-Fi';
+
+  @override
+  String get myDevices => '我的设备';
+
+  @override
+  String get addDevice => '添加设备';
+
+  @override
+  String get online => '在线';
+
+  @override
+  String get offline => '离线';
+
+  @override
+  String get rename => '重命名';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get renameDevice => '修改设备名称';
+
+  @override
+  String get deleteDevice => '删除设备';
+
+  @override
+  String deleteDeviceConfirm(Object name) {
+    return '确定要删除设备 \"$name\" 吗？解绑后设备将无法在 App 中操控。';
+  }
+
+  @override
+  String get deleteSuccess => '设备已成功解绑与删除';
+
+  @override
+  String get deleteFailed => '删除失败，请稍后重试';
+
+  @override
+  String get deleting => '正在删除...';
+
+  @override
+  String get enterNewDeviceName => '请输入新的设备名称';
+
+  @override
+  String get nameUpdated => '设备名称修改成功';
+
+  @override
+  String get renameFailed => '重命名失败';
+
+  @override
+  String get categoryAll => '全部';
+
+  @override
+  String get subProductAll => '全部型号';
+
+  @override
+  String get quickFilterTitle => '快速筛选设备分类';
+
+  @override
+  String get quickFilterSubtitle => '选择下方类目直达对应设备';
+
+  @override
+  String deviceUnit(Object count) {
+    return '$count台';
+  }
+
+  @override
+  String get noDeviceBoundEmpty => '暂未绑定智能设备，点击右上角 \"+\" 添加';
+
+  @override
+  String get useGuide => '使用指南';
+
+  @override
+  String get guideStep1 => '1. 确保设备已开启并连接网络';
+
+  @override
+  String get guideStep2 => '2. 点击右上角 + 按钮添加新设备';
+
+  @override
+  String get guideStep3 => '3. 向左滑动设备卡片可重命名或删除';
+
+  @override
+  String get guideStep4 => '4. 下拉列表可手动刷新设备状态';
+
+  @override
+  String get deviceUnsupportedTitle => '暂不支持该设备';
+
+  @override
+  String get deviceUnsupportedDesc => '当前版本暂不支持该型号设备，请升级 App 后重试';
+
+  @override
+  String get deviceSetting => '设备设置';
+
+  @override
+  String get firmwareVersion => '固件版本';
+
+  @override
+  String get serialNumber => '设备序列号';
+
+  @override
+  String get timezoneSetting => '时区设置';
+
+  @override
+  String get timeZoneTitle => '设备时区';
+
+  @override
+  String get searchTimezoneHint => '搜索时区 (例如: Asia/Shanghai)...';
+
+  @override
+  String useSystemTimezone(Object timezone) {
+    return '使用手机当前系统时区 ($timezone)';
+  }
+
+  @override
+  String get timezoneSetSuccess => '时区设置成功';
+
+  @override
+  String get modeAndParams => '模式与参数配置';
+
+  @override
+  String get moreTools => '更多工具与辅助';
+
+  @override
+  String get helpAndSupport => '使用帮助与支持';
+
+  @override
+  String get firmwareUpgrade => '固件升级';
+
+  @override
+  String get firmwareUpgrading => '固件升级中...';
+
+  @override
+  String get upgrading => '升级中';
+
+  @override
+  String get latestVersion => '最新';
+
+  @override
+  String get mcuFirmware => 'MCU 固件';
+
+  @override
+  String get moduleFirmware => '模组固件';
+
+  @override
+  String get deviceFirmware => '设备固件';
+
+  @override
+  String newVersionFound(Object version) {
+    return '发现新版本 $version';
+  }
+
+  @override
+  String newFirmwareFound(Object version) {
+    return '检测到新版本 ($version)，是否立即升级？升级过程约需要 1~2 分钟。';
+  }
+
+  @override
+  String get otaReleaseNoteFallback => '修复已知问题并优化设备运行稳定性。';
+
+  @override
+  String get updateContentLabel => '更新内容：';
+
+  @override
+  String get confirmUpgrade => '确认升级';
+
+  @override
+  String get upgradeDispatched => '升级指令已下发，正在检测升级状态...';
+
+  @override
+  String get upgradeSuccess => '固件升级完成！';
+
+  @override
+  String get upgradeTimeout => 'OTA 升级超时，请检查设备状态';
+
+  @override
+  String get noFirmwareToUpgrade => '没有要升级的固件';
+
+  @override
+  String get firmwareDispatchFailed => '下发固件升级失败';
+
+  @override
+  String get deviceOfflineError => '设备离线无法操作';
+
+  @override
+  String get deviceOffline => '设备离线';
+
+  @override
+  String get deviceOperatingError => '设备正在运行中，请稍后操作';
+
+  @override
+  String get actionIdle => '空闲中';
+
+  @override
+  String get actionAddLitter => '加砂';
+
+  @override
+  String get actionEmptyLitter => '清砂';
+
+  @override
+  String get actionResetting => '复位中';
+
+  @override
+  String get actionClean => '清理';
+
+  @override
+  String get actionSmooth => '抚平';
+
+  @override
+  String get actionDeodorize => '除臭';
+
+  @override
+  String get actionChildLock => '童锁';
+
+  @override
+  String get todayToilet => '今日如厕';
+
+  @override
+  String get averageDuration => '上次时长';
+
+  @override
+  String get autoMode => '自动\n模式';
+
+  @override
+  String get dndMode => '勿扰\n模式';
+
+  @override
+  String get timerMode => '定时\n模式';
+
+  @override
+  String get manualMode => '手动\n模式';
+
+  @override
+  String get modeTimerLabel => '定时模式';
+
+  @override
+  String get modeManualLabel => '手动模式';
+
+  @override
+  String get modeAutoLabel => '自动模式';
+
+  @override
+  String get autoModeDelay => '自动模式延时';
+
+  @override
+  String get dndTimeRange => '勿扰时间段';
+
+  @override
+  String get timerSchedule => '定时模式计划';
+
+  @override
+  String get noTimerRecord => '暂无定时任务记录';
+
+  @override
+  String get addTimer => '添加定时';
+
+  @override
+  String get selectExecutionTime => '选择执行时间';
+
+  @override
+  String get timerAlreadyExists => '该定时时间已存在';
+
+  @override
+  String get saveTimersSuccess => '定时任务已成功保存并同步至设备';
+
+  @override
+  String get saveTimersFailed => '定时任务保存失败，请检查设备状态';
+
+  @override
+  String get todayLogs => '今日运行动态';
+
+  @override
+  String get noLogs => '暂无相关动态';
+
+  @override
+  String get allLogsShown => '已显示今日全部动态';
+
+  @override
+  String catToiletLog(Object seconds) {
+    return '猫咪本次如厕: $seconds秒';
+  }
+
+  @override
+  String get catEntryLog => '猫咪进入';
+
+  @override
+  String todayTimesCount(Object times) {
+    return '今日 $times 次';
+  }
+
+  @override
+  String remainingLitter(Object weight) {
+    return '余砂 $weight';
+  }
+
+  @override
+  String wasteBinGrams(Object grams) {
+    return '便仓 ${grams}g';
+  }
 
   @override
   String get paused => '已暂停';
@@ -1125,31 +875,16 @@ class SZh extends S {
   String get manualOnlyClean => '仅手动触发清理';
 
   @override
-  String get catEntryLog => '猫咪进入';
-
-  @override
   String get buckleFastened => '卡扣已扣紧';
 
   @override
   String get buckleLoose => '卡扣未扣紧';
 
   @override
-  String get loadMore => '加载更多';
-
-  @override
-  String get allLogsShown => '已显示今日全部动态';
-
-  @override
-  String get am => '上午';
-
-  @override
-  String get pm => '下午';
+  String get buckleStatus => '卡扣状态';
 
   @override
   String get deodorizing => '净味中';
-
-  @override
-  String get buckleStatus => '卡扣状态';
 
   @override
   String get workMode => '工作模式';
@@ -1193,9 +928,6 @@ class SZh extends S {
   String get wasteBin => '集便仓';
 
   @override
-  String get gramUnit => 'g';
-
-  @override
   String get plasmaWorkMode => '等离子工作模式';
 
   @override
@@ -1217,7 +949,82 @@ class SZh extends S {
   String get shortCycleWarning => '单次启闭低于30秒可能会加速除臭模块损耗';
 
   @override
-  String get minuteUnit => '分';
+  String get weighingCalibration => '称重校准';
+
+  @override
+  String get scaleCalibrationTitle => '称重校准';
+
+  @override
+  String get scaleStep1Title => '称重校准准备';
+
+  @override
+  String get scaleStep1Desc =>
+      '· 确保猫砂盆四周无任何遮挡与碰撞物\n· 确保猫砂盆平稳放置在坚硬平整的地面上\n· 点击下一步后，设备将进入校准准备状态';
+
+  @override
+  String get scaleStep2Title => '选择校准参考物';
+
+  @override
+  String get scaleStep2Desc =>
+      '· 建议参考物重量在 1000g - 5000g 之间（仅作建议）\n· 请确保稍后放入的物品与输入重量基本一致，否则可能影响称重准确度';
+
+  @override
+  String get enterWeightInGrams => '请输入参考物重量 (单位: 克)';
+
+  @override
+  String get scaleStep3Title => '放入参考物';
+
+  @override
+  String get scaleStep3Desc =>
+      '· 请将参考物平稳放入设备桶仓中央，避免触碰周边\n· 请再次确认放入物品与输入重量基本一致，放置稳固后再点击下一步';
+
+  @override
+  String get scaleStep4Title => '校准完成';
+
+  @override
+  String get scaleStep4Desc => '标定数据已下发，待设备提示音结束后，请将参考物从桶仓内拿开。';
+
+  @override
+  String get invalidWeightError => '请输入合法的重量数值 (大于 0g)';
+
+  @override
+  String get scalePrepareBeepTip =>
+      '设备进入准备状态后会发出间隔约 1 秒的「滴—滴—」提示音，如未听到可点击重新下发。';
+
+  @override
+  String get scaleFinishBeepTip =>
+      '设备收到标定数据后会发出间隔约 1 秒的「滴—滴—」提示音，提示音结束后即可拿开参考物。如未听到可点击重新下发。';
+
+  @override
+  String get scaleResendCommand => '没听到？重新下发';
+
+  @override
+  String get scaleResendSuccess => '指令已重新下发，请留意设备提示音';
+
+  @override
+  String scaleCurrentWeightLabel(Object weight) {
+    return '当前输入参考物重量：${weight}g';
+  }
+
+  @override
+  String get scaleRemoveObjectTip => '请务必在提示音结束后拿开参考物';
+
+  @override
+  String todayFeedTimes(Object times) {
+    return '今日进食 $times 次';
+  }
+
+  @override
+  String get feederModeFaceAi => '猫脸识别';
+
+  @override
+  String get feederModeInfrared => '红外模式';
+
+  @override
+  String get feederModeTimerOpen => '定时+敞开';
+
+  @override
+  String get feederModeOpen => '敞开模式';
 
   @override
   String get pushRod => '推拉杆';
@@ -1271,10 +1078,21 @@ class SZh extends S {
   String get feedingTimerRange => '定时出粮时间段';
 
   @override
-  String get notSet => '未设置';
+  String timerRangeDisplay(Object start, Object end) {
+    return '$start 至 $end';
+  }
 
   @override
   String get callRecording => '呼唤录音';
+
+  @override
+  String get renameRecording => '修改录音名称';
+
+  @override
+  String get enterNewRecordingName => '请输入新名称';
+
+  @override
+  String get recordingRenamed => '名称已更新';
 
   @override
   String get deleteRecording => '删除录音';
@@ -1309,6 +1127,12 @@ class SZh extends S {
   String get syncFailed => '同步失败';
 
   @override
+  String get audioUploadFailed => '音频上传失败，未返回有效的素材编号';
+
+  @override
+  String get audioPlayFailed => '音频播放失败，请稍后重试';
+
+  @override
   String get switchModeFailed => '切换模式失败，请检查设备在线状态';
 
   @override
@@ -1336,22 +1160,7 @@ class SZh extends S {
   String get clearTimerFailed => '清空定时失败';
 
   @override
-  String get resetWifiFailed => '重置网络指令发送失败';
-
-  @override
   String get liveParamFailed => '获取直播参数失败';
-
-  @override
-  String get noFirmwareToUpgrade => '没有要升级的固件';
-
-  @override
-  String get firmwareDispatchFailed => '下发固件升级失败';
-
-  @override
-  String get renameFailed => '重命名失败';
-
-  @override
-  String get audioPlayFailed => '音频播放失败，请稍后重试';
 
   @override
   String get workModeHelpTitle => '工作模式说明';
@@ -1392,30 +1201,6 @@ class SZh extends S {
   String get selectFeedEndTime => '选择出粮闭合时间';
 
   @override
-  String get networkParamsReset => '网络参数与重置';
-
-  @override
-  String get wifiName => 'Wi-Fi 名称';
-
-  @override
-  String get signalStrength => '信号强度';
-
-  @override
-  String get networkChannel => '网络信道';
-
-  @override
-  String get hardwareAddress => '硬件地址';
-
-  @override
-  String get resetDeviceNetwork => '重置设备网络';
-
-  @override
-  String get resetNetworkConfirm => '重置后设备将断开当前 Wi-Fi 并进入重新配网状态，确认继续？';
-
-  @override
-  String get confirmReset => '确认重置';
-
-  @override
   String recordingNameAuto(Object index) {
     return '呼唤录音$index';
   }
@@ -1454,12 +1239,6 @@ class SZh extends S {
   String get recordingHint => '支持 1-30 秒语音，点击麦克风开始';
 
   @override
-  String get stop => '停止';
-
-  @override
-  String get preview => '试听';
-
-  @override
   String get stopRecording => '结束录音';
 
   @override
@@ -1476,9 +1255,6 @@ class SZh extends S {
 
   @override
   String get videoConnectFailed => '视频连接失败';
-
-  @override
-  String get deviceOffline => '设备离线';
 
   @override
   String get liveFetchFailed => '获取直播失败';
@@ -1521,6 +1297,9 @@ class SZh extends S {
   String get saveAlbumFailed => '保存相册失败，请检查权限';
 
   @override
+  String get petDeleted => '已删除宠物';
+
+  @override
   String get petSexFemale => '雌性';
 
   @override
@@ -1540,9 +1319,6 @@ class SZh extends S {
 
   @override
   String get activenessHigh => '非常活跃';
-
-  @override
-  String get unknown => '未知';
 
   @override
   String get ageUnderMonth => '不到1个月';
@@ -1758,9 +1534,6 @@ class SZh extends S {
   String get searchBreed => '搜索品种名称或首字母';
 
   @override
-  String get retry => '重试';
-
-  @override
   String get noBreedFound => '未找到匹配品种';
 
   @override
@@ -1770,13 +1543,7 @@ class SZh extends S {
   String get deletePhoto => '删除照片';
 
   @override
-  String get close => '关闭';
-
-  @override
   String get replaceAvatar => '更换头像';
-
-  @override
-  String get imageLoadFailed => '图片加载失败';
 
   @override
   String uploadFrontAvatar(Object pet) {
@@ -1875,6 +1642,221 @@ class SZh extends S {
   }
 
   @override
+  String get dataStatistics => '数据统计';
+
+  @override
+  String get toiletTimes => '如厕次数';
+
+  @override
+  String get toiletDuration => '如厕时长';
+
+  @override
+  String get timesTrend => '如厕次数趋势';
+
+  @override
+  String get durationTrend => '如厕时长趋势';
+
+  @override
+  String get mon => '周一';
+
+  @override
+  String get tue => '周二';
+
+  @override
+  String get wed => '周三';
+
+  @override
+  String get thu => '周四';
+
+  @override
+  String get fri => '周五';
+
+  @override
+  String get sat => '周六';
+
+  @override
+  String get sun => '周日';
+
+  @override
+  String get healthStats => '健康统计';
+
+  @override
+  String get noStatsDevice => '暂无可统计的智能设备';
+
+  @override
+  String get noStatsDeviceSubtitle => '绑定猫砂盆或喂食器后，即可查看日/周/月/年使用趋势';
+
+  @override
+  String get goAddDevice => '去添加设备';
+
+  @override
+  String get latestWeight => '最新体重';
+
+  @override
+  String get totalFeedAmount => '进食总量';
+
+  @override
+  String get feedCount => '进食次数';
+
+  @override
+  String attributedFeed(Object grams) {
+    return '已归属宠物 ${grams}g';
+  }
+
+  @override
+  String unattributedFeed(Object grams) {
+    return '未归属 ${grams}g';
+  }
+
+  @override
+  String get todayHourlyDistribution => '今日分时段分布';
+
+  @override
+  String periodTrend(Object period) {
+    return '$period趋势统计';
+  }
+
+  @override
+  String get feedAmount => '进食量';
+
+  @override
+  String get countLabel => '次数';
+
+  @override
+  String get hourlyOnlyToday => '仅支持查看今日 24 小时分布，历史日期展示当日汇总';
+
+  @override
+  String get flat => '持平';
+
+  @override
+  String get noTrendData => '当前周期暂无趋势数据';
+
+  @override
+  String get periodDay => '日';
+
+  @override
+  String get periodWeek => '周';
+
+  @override
+  String get periodMonth => '月';
+
+  @override
+  String get periodYear => '年';
+
+  @override
+  String get baselinePrevDay => '较昨日';
+
+  @override
+  String get baselinePrevWeekAvg => '较上周日均';
+
+  @override
+  String get baselinePrevWeek => '较上周';
+
+  @override
+  String get baselinePrevMonthAvg => '较上月日均';
+
+  @override
+  String get baselinePrevMonth => '较上月';
+
+  @override
+  String get baselinePrevYear => '较去年';
+
+  @override
+  String get baselinePrevPeriod => '较上期';
+
+  @override
+  String yearFormat(Object year) {
+    return '$year 年';
+  }
+
+  @override
+  String yearMonthFormat(Object month, Object year) {
+    return '$year年$month月';
+  }
+
+  @override
+  String monthFormat(Object month) {
+    return '$month月';
+  }
+
+  @override
+  String get selectDate => '选择日期';
+
+  @override
+  String get selectWeek => '选择自然周';
+
+  @override
+  String get selectMonth => '选择月份';
+
+  @override
+  String get selectYear => '选择年份';
+
+  @override
+  String get thisYear => '今年';
+
+  @override
+  String get thisMonth => '本月';
+
+  @override
+  String get today => '今天';
+
+  @override
+  String get weekdaySun => '日';
+
+  @override
+  String get weekdayMon => '一';
+
+  @override
+  String get weekdayTue => '二';
+
+  @override
+  String get weekdayWed => '三';
+
+  @override
+  String get weekdayThu => '四';
+
+  @override
+  String get weekdayFri => '五';
+
+  @override
+  String get weekdaySat => '六';
+
+  @override
+  String get switchDevice => '切换设备';
+
+  @override
+  String totalDevices(Object count) {
+    return '共 $count 台';
+  }
+
+  @override
+  String allDevicesCount(Object count) {
+    return '全部 ($count)';
+  }
+
+  @override
+  String litterBoxFilter(Object count) {
+    return '猫砂盆 ($count)';
+  }
+
+  @override
+  String feederFilter(Object count) {
+    return '喂食器 ($count)';
+  }
+
+  @override
+  String get smartDevice => '智能设备';
+
+  @override
+  String get smartFeeder => '智能喂食器';
+
+  @override
+  String get smartLitterBox => '智能猫砂盆';
+
+  @override
+  String get current => '当前';
+
+  @override
   String get feedbackKindGeneral => '使用反馈';
 
   @override
@@ -1893,24 +1875,7 @@ class SZh extends S {
   String get feedbackStatusClosed => '已关闭';
 
   @override
-  String petCountLabel(Object count) {
-    return '$count 只宠物';
-  }
-
-  @override
-  String get notAdded => '未添加';
-
-  @override
-  String get simplifiedChinese => '简体中文';
-
-  @override
-  String get english => 'English';
-
-  @override
-  String get accountNotAvailable => '未获取到当前账号';
-
-  @override
-  String get logoutConfirm => '确定要退出当前账号吗？';
+  String get feedbackDetailFailed => '未获取到反馈详情';
 
   @override
   String get selectProblemDevice => '选择问题设备';
@@ -1958,9 +1923,6 @@ class SZh extends S {
   String get addImage => '添加图片';
 
   @override
-  String get optional => '选填';
-
-  @override
   String get submitFeedback => '提交反馈';
 
   @override
@@ -1973,15 +1935,9 @@ class SZh extends S {
   String get goSubmitFeedback => '去提交反馈';
 
   @override
-  String get all => '全部';
-
-  @override
   String noFeedbackStatus(Object status) {
     return '当前暂无“$status”状态的反馈';
   }
-
-  @override
-  String get loading => '加载中...';
 
   @override
   String get continueLoadMore => '继续加载更多';
@@ -2020,6 +1976,80 @@ class SZh extends S {
   String get emptyReplyPending => '我们已收到您的反馈，将尽快为您核实处理。';
 
   @override
+  String get user => '用户';
+
+  @override
+  String get personalInfo => '个人信息';
+
+  @override
+  String get avatar => '头像';
+
+  @override
+  String get nickname => '昵称';
+
+  @override
+  String get editNickname => '修改昵称';
+
+  @override
+  String get enterNewNickname => '请输入新昵称';
+
+  @override
+  String get nicknameUpdated => '昵称已修改';
+
+  @override
+  String get accountLabel => '账号';
+
+  @override
+  String get emailLabel => '邮箱';
+
+  @override
+  String get phoneLabel => '手机号';
+
+  @override
+  String get notBound => '未绑定';
+
+  @override
+  String get deleteAccount => '注销账号';
+
+  @override
+  String get logout => '退出登录';
+
+  @override
+  String get language => '语言';
+
+  @override
+  String get followSystem => '跟随系统';
+
+  @override
+  String get appVersion => '软件版本';
+
+  @override
+  String get feedback => '意见反馈';
+
+  @override
+  String get aboutUs => '关于我们';
+
+  @override
+  String petCountLabel(Object count) {
+    return '$count 只宠物';
+  }
+
+  @override
+  String get notAdded => '未添加';
+
+  @override
+  String get simplifiedChinese => '简体中文';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get accountNotAvailable => '未获取到当前账号';
+
+  @override
+  String get logoutConfirm => '确定要退出当前账号吗？';
+
+  @override
   String get avatarUploadError => '头像上传返回数据异常';
 
   @override
@@ -2032,4 +2062,58 @@ class SZh extends S {
 
   @override
   String get confirmDeleteAccount => '确认注销';
+
+  @override
+  String get aboutUsIntro =>
+      '我们是一家专注于智能宠物产品设计与创新的公司，致力于通过前沿科技提升宠物及其主人的生活质量。我们的产品线涵盖宠物健康监测设备、智能喂食器、自动猫砂盆、宠物可穿戴设备等，旨在为全球宠物家庭提供便捷、舒适与安心的体验。';
+
+  @override
+  String get aboutUsMissionTitle => '我们的使命';
+
+  @override
+  String get aboutUsMissionDesc =>
+      '我们相信，利用先进的 AI 技术可以为宠物和主人创造更加和谐的共居环境。我们的产品能够实时分析宠物的行为和健康状况，帮助主人尽早发现异常并及时采取措施。从根据区域气候定制的空调宠舍，到个性化的宠物护理方案，我们努力让科技成为连接宠物与家庭的桥梁。';
+
+  @override
+  String get aboutUsWhyTitle => '为什么选择我们？';
+
+  @override
+  String get aboutUsFeature1Title => '全品类产品线';
+
+  @override
+  String get aboutUsFeature1Desc =>
+      '我们的产品覆盖宠物生活的方方面面，包括饮食、健康、清洁与娱乐。例如，我们的智能喂食器可以在定时定量喂食的同时监测饮食习惯；自动猫砂盆可分析排泄数据并提供早期健康预警。';
+
+  @override
+  String get aboutUsFeature2Title => '立足全球，贴近本地';
+
+  @override
+  String get aboutUsFeature2Desc =>
+      '服务超过 40 个国家和地区，我们根据不同市场的需求定制产品。无论是针对泰国的极高美学设计，还是全球首款宠物智能手机（PetPhone）等创新功能，我们都确保方案能引起全球用户的共鸣。';
+
+  @override
+  String get aboutUsFeature3Title => '持续创新';
+
+  @override
+  String get aboutUsFeature3Desc =>
+      '我们融合人工智能、机器学习和云技术，重新定义宠物护理标准。我们的目标是让养宠变得更智能、更轻松、更有趣。';
+
+  @override
+  String get aboutUsFutureTitle => '与我们携手共创未来';
+
+  @override
+  String get aboutUsFutureDesc =>
+      '随着对智能宠物产品需求的不断增长，预计到 2028 年全球市场规模将达到 107.3 亿美元，我们已准备好引领这一变革性行业。让我们携手共进，为宠物和它们的家庭创造更美好的未来！';
+
+  @override
+  String get aboutUsContact1 => '如果您对我们的产品或服务有任何疑问，请随时与我们联系。期待与您的合作！';
+
+  @override
+  String get aboutUsContact2 => '如果您有任何问题或建议，欢迎随时联系我们：';
+
+  @override
+  String get aboutUsEmailLabel => '电子邮箱: ';
+
+  @override
+  String get aboutUsWebsiteLabel => '官方网站: ';
 }

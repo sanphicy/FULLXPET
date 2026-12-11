@@ -3,46 +3,68 @@ import 'dart:io';
 
 void main() {
   final supportedLocales = ['en', 'zh'];
-  // ⚠️ 这里的路径已经修改为你实际的目录结构
   final srcDir = Directory('lib/common/l10n/src');
   final targetDir = Directory('lib/common/l10n');
 
   if (!srcDir.existsSync()) {
-    print('❌ 源文件夹不存在: ${srcDir.path}');
+    stderr.writeln('❌ 源文件夹不存在: ${srcDir.path}');
+    exitCode = 1;
     return;
   }
 
-  for (var locale in supportedLocales) {
-    final mergedMap = <String, dynamic>{};
-    mergedMap['@@locale'] = locale;
+  final pendingWrites = <File, String>{};
+  final summaryLogs = <String>[];
+  bool hasError = false;
 
-    // 开启 recursive: true 递归遍历所有子文件夹 (比如 auth, device)
-    final files = srcDir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('_$locale.arb'));
+  for (final locale in supportedLocales) {
+    final mergedMap = <String, dynamic>{'@@locale': locale};
 
-    for (var file in files) {
+    final files =
+        srcDir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('_$locale.arb')).toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
+
+    for (final file in files) {
       try {
         final content = file.readAsStringSync();
-        final Map<String, dynamic> map = jsonDecode(content);
+        final decoded = jsonDecode(content);
+        if (decoded is! Map<String, dynamic>) {
+          stderr.writeln('❌ 文件根节点不是 JSON 对象: ${file.path}');
+          hasError = true;
+          continue;
+        }
 
-        map.remove('@@locale');
+        decoded.remove('@@locale');
 
-        // 检查是否有重复的 Key
-        for (var key in map.keys) {
+        for (final key in decoded.keys) {
           if (mergedMap.containsKey(key)) {
             print('⚠️ 警告: 发现重复的 Key [$key] 在文件 ${file.path} 中，将会被覆盖！');
           }
         }
 
-        mergedMap.addAll(map);
+        mergedMap.addAll(decoded);
       } catch (e) {
-        print('❌ 解析文件失败 ${file.path}: $e');
+        stderr.writeln('❌ 解析文件失败 ${file.path}: $e');
+        hasError = true;
       }
     }
 
     final targetFile = File('${targetDir.path}/app_$locale.arb');
     const encoder = JsonEncoder.withIndent('  ');
-    targetFile.writeAsStringSync(encoder.convert(mergedMap));
+    pendingWrites[targetFile] = encoder.convert(mergedMap);
+    summaryLogs.add('✅ 成功合并 $locale 语言包，共 ${mergedMap.length - 1} 个条目 -> ${targetFile.path}');
+  }
 
-    print('✅ 成功合并 $locale 语言包，共 ${mergedMap.length - 1} 个词条 -> ${targetFile.path}');
+  // 只要任一源文件解析失败，直接中止并保留原 app_*.arb 不被破坏
+  if (hasError) {
+    stderr.writeln('❌ 存在解析失败的源文件，已中止写入，未覆盖原有 app_*.arb');
+    exitCode = 1;
+    return;
+  }
+
+  pendingWrites.forEach((file, content) {
+    file.writeAsStringSync(content);
+  });
+  for (final log in summaryLogs) {
+    print(log);
   }
 }

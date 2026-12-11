@@ -1,4 +1,5 @@
 {
+  "@@locale": "zh",
   "login": "登录",
   "register": "去注册",
   "createAccount": "创建账号",
@@ -17,5 +18,19 @@
   "resetPasswordSuccess": "密码重置成功，请重新登录",
   "hasAccountGoLogin": "已有账号？去登录",
   "rememberPasswordGoLogin": "想起密码？去登录",
-  "tokenParseError": "登录凭证解析失败，请重试"
+  "tokenParseError": "登录凭证解析失败，请重试",
+  "selectCountry": "选择国家/地区",
+  "accountPasswordNotEmpty": "账号或密码不能为空",
+  "accountNotEmpty": "账号不能为空",
+  "agreePrefix": "我已阅读并同意",
+  "userAgreement": "《用户协议》",
+  "andText": "和",
+  "privacyPolicy": "《隐私政策》",
+  "privacySheetTitle": "服务协议与隐私政策",
+  "privacyWelcome": "欢迎来到 FULLX PET！\n\n在使用我们的服务前，请仔细阅读并同意",
+  "privacySuffix": "。我们将严格保护您的个人信息安全。",
+  "userAgreementTitle": "用户协议",
+  "privacyPolicyTitle": "隐私政策",
+  "disagree": "不同意",
+  "agreeAndContinue": "同意并继续"
 }

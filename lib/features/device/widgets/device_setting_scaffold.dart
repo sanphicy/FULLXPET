@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/routes/app_router.dart';
-import 'device_setting_tiles.dart';
 
-export 'device_setting_tiles.dart';
-
-typedef AsyncStringCallback = Future<bool> Function(String newName);
-typedef AsyncBoolCallback = Future<bool> Function();
-
-class DeviceSettingScaffold extends StatelessWidget {
+class DeviceSettingScaffold extends StatefulWidget {
   final String deviceId;
   final String deviceName;
   final String productName;
@@ -21,10 +14,6 @@ class DeviceSettingScaffold extends StatelessWidget {
   final bool isOnline;
   final String firmwareVersion;
 
-  // --- 中间插槽：各产品专属的配置卡片组 ---
-  final SettingWidgetList customSections;
-
-  // --- 通用硬件维护组配置与扩展插槽 ---
   final bool showTimezone;
   final String timezoneText;
   final VoidCallback? onTimezoneTap;
@@ -33,73 +22,207 @@ class DeviceSettingScaffold extends StatelessWidget {
   final String wifiSsid;
   final VoidCallback? onWifiTap;
 
+  final List<Widget> customSections;
+
   final bool hasNewFirmware;
   final String newFirmwareVersion;
   final String firmwareType;
   final String releaseNote;
   final bool isOtaUpdating;
-  final AsyncBoolCallback? onStartOtaUpgrade;
+  final Future<bool> Function() onStartOtaUpgrade;
 
-  /// 硬件维护组内的额外工具项（如 V3 插入「称重传感器校准」，V4/喂食器不插）
-  final SettingWidgetList extraToolTiles;
+  final List<Widget> extraToolTiles;
 
-  // --- 通用动作回调：改名 & 解绑删除 ---
-  final AsyncStringCallback onRename;
-  final AsyncBoolCallback onDelete;
+  final Future<bool> Function(String newName) onRename;
+  final Future<bool> Function() onDelete;
 
   const DeviceSettingScaffold({
     super.key,
     required this.deviceId,
     required this.deviceName,
-    this.productName = '',
+    required this.productName,
     required this.displayId,
     required this.imageUrl,
     required this.isOnline,
     required this.firmwareVersion,
-    this.customSections = const [],
     this.showTimezone = false,
     this.timezoneText = '',
     this.onTimezoneTap,
-    this.showWifi = true,
+    this.showWifi = false,
     this.wifiSsid = '',
     this.onWifiTap,
-    this.hasNewFirmware = false,
-    this.newFirmwareVersion = '',
+    this.customSections = const [],
+    required this.hasNewFirmware,
+    required this.newFirmwareVersion,
     this.firmwareType = '',
     this.releaseNote = '',
-    this.isOtaUpdating = false,
-    this.onStartOtaUpgrade,
+    required this.isOtaUpdating,
+    required this.onStartOtaUpgrade,
     this.extraToolTiles = const [],
     required this.onRename,
     required this.onDelete,
   });
 
-  static const int kStandardBatchIdLength = 13;
-  static const int kMaxNicknameLength = 16;
+  @override
+  State<DeviceSettingScaffold> createState() => _DeviceSettingScaffoldState();
+}
 
-  static const Color primaryPurple = Color(0xFF917CEE);
-  static const Color bgColor = Color(0xFFF9F9FC);
-  static const Color textColor = Color(0xFF333333);
-  static const Color subTextColor = Color(0xFF888888);
-  static const Color offlineColor = Color(0xFFF39191);
-  static const Color onlineColor = Color(0xFF8CC152);
-  static const Color dangerColor = Color(0xFFF37474);
+class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
+  static const Color _primaryPurple = Color(0xFF917CEE);
+  static const Color _bgColor = Color(0xFFF6F7F9);
+  static const Color _textColor = Color(0xFF333333);
+  static const Color _subTextColor = Color(0xFF999999);
 
-  String get _formattedId {
-    final clean = displayId.trim();
-    if (clean.length <= kStandardBatchIdLength) return clean;
-    return '${clean.substring(0, kStandardBatchIdLength)}…';
+  void _showRenameDialog(S s) {
+    showDialog<String>(
+      context: context,
+      builder: (ctx) => _RenameDeviceDialog(initialName: widget.deviceName, s: s),
+    ).then((trimmed) async {
+      if (trimmed == null || trimmed.isEmpty || trimmed == widget.deviceName || !mounted) return;
+      final ok = await widget.onRename(trimmed);
+      if (mounted) {
+        context.showAppToast(
+          message: ok ? s.nameUpdated : s.renameFailed,
+          type: ok ? AppToastType.success : AppToastType.error,
+        );
+      }
+    });
   }
 
-  String _formatFirmwareTypeLabel(S s, String rawType) {
-    switch (rawType.trim().toLowerCase()) {
-      case 'mcu':
-        return s.mcuFirmware;
-      case 'module':
-        return s.moduleFirmware;
-      default:
-        return rawType.trim().isNotEmpty ? rawType.trim().toUpperCase() : s.deviceFirmware;
+  void _confirmDeleteDevice(S s) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          s.deleteDevice,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
+        ),
+        content: Text(
+          s.deleteDeviceConfirm(widget.deviceName),
+          style: const TextStyle(fontSize: 14, color: Color(0xFF666666), height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(s.cancel, style: const TextStyle(color: _subTextColor, fontSize: 14)),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final ok = await widget.onDelete();
+              if (mounted) {
+                if (ok) {
+                  context.showAppToast(message: s.deleteSuccess, type: AppToastType.success);
+                  context.go(AppRoutes.tabDevice);
+                } else {
+                  context.showAppToast(message: s.deleteFailed, type: AppToastType.error);
+                }
+              }
+            },
+            child: Text(
+              s.delete,
+              style: const TextStyle(color: Color(0xFFF37474), fontWeight: FontWeight.bold, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _firmwareTypeLabel(S s) {
+    final t = widget.firmwareType.toLowerCase();
+    if (t == 'mcu') return s.mcuFirmware;
+    if (t == 'module' || t == 'wifi') return s.moduleFirmware;
+    return s.deviceFirmware;
+  }
+
+  void _showOtaUpgradeDialog(S s) {
+    if (!widget.isOnline) {
+      context.showAppToast(message: s.deviceOfflineError, type: AppToastType.error);
+      return;
     }
+    final detailNote = widget.releaseNote.trim().isNotEmpty ? widget.releaseNote.trim() : s.otaReleaseNoteFallback;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                s.firmwareUpgrade,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: _primaryPurple.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _firmwareTypeLabel(s),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _primaryPurple),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.newFirmwareFound(widget.newFirmwareVersion),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              s.updateContentLabel,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _subTextColor),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(10)),
+              child: Text(detailNote, style: const TextStyle(fontSize: 12.5, color: Color(0xFF555555), height: 1.45)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(s.cancel, style: const TextStyle(color: _subTextColor)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryPurple,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              elevation: 0,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
+              final ok = await widget.onStartOtaUpgrade();
+              if (mounted) {
+                if (ok) {
+                  context.showAppToast(message: s.upgradeSuccess, type: AppToastType.success);
+                } else {
+                  context.showAppToast(message: s.upgradeTimeout, type: AppToastType.error);
+                }
+              }
+            },
+            child: Text(
+              s.confirmUpgrade,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -107,151 +230,136 @@ class DeviceSettingScaffold extends StatelessWidget {
     final s = S.of(context)!;
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: _bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
         title: Text(
           s.deviceSetting,
-          style: const TextStyle(color: textColor, fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(color: _textColor, fontSize: 18, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textColor, size: 20),
           onPressed: () => context.pop(),
         ),
       ),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 600,
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            children: [
-              // 1. 【固定公共层】顶部设备身份信息主卡 (还原 HTML 原型第 1 卡)
-              _buildIdentityCard(context, s),
-              const SizedBox(height: 16),
-
-              // 2. 【基础网络与时区组】（按需展示时区与 Wi-Fi）
-              if (showTimezone || showWifi) ...[
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildDeviceInfoCard(s),
+                const SizedBox(height: 16),
                 DeviceSettingSectionTitle(title: s.basicNetworkConfig),
                 DeviceSettingCardGroup(
                   children: [
-                    if (showTimezone)
+                    DeviceSettingTile(
+                      icon: Icons.edit_outlined,
+                      iconColor: _primaryPurple,
+                      title: s.renameDevice,
+                      trailingText: widget.deviceName,
+                      showDivider: widget.showTimezone || widget.showWifi,
+                      onTap: () => _showRenameDialog(s),
+                    ),
+                    if (widget.showTimezone)
                       DeviceSettingTile(
                         icon: Icons.public_rounded,
-                        iconColor: const Color(0xFF7C8CEE),
+                        iconColor: const Color(0xFF4CAF50),
                         title: s.timezoneSetting,
-                        trailingText: timezoneText,
-                        showDivider: showWifi,
-                        onTap: onTimezoneTap,
+                        trailingText: widget.timezoneText,
+                        showDivider: widget.showWifi,
+                        onTap: widget.onTimezoneTap,
                       ),
-                    if (showWifi)
+                    if (widget.showWifi)
                       DeviceSettingTile(
                         icon: Icons.wifi_rounded,
                         iconColor: const Color(0xFF5C7CEE),
                         title: s.wifiInfo,
-                        trailingText: wifiSsid.isNotEmpty ? wifiSsid : null,
-                        onTap: onWifiTap,
+                        trailingText: widget.wifiSsid,
+                        showDivider: false,
+                        onTap: widget.onWifiTap,
                       ),
                   ],
                 ),
-              ],
-
-              // 3. 🔌【中间业务插槽】具体产品专属的参数配置组 (如猫砂盆模式参数 / 喂食器定时参数)
-              ...customSections,
-
-              // 4. 【固定公共层】硬件维护与支持组 (OTA + 扩展工具插槽 + 帮助中心)
-              DeviceSettingSectionTitle(title: s.moreTools),
-              DeviceSettingCardGroup(
-                children: [
-                  DeviceSettingTile(
-                    icon: Icons.system_update_alt_rounded,
-                    iconColor: const Color(0xFFEE7C8C),
-                    title: isOtaUpdating ? s.firmwareUpgrading : s.firmwareUpgrade,
-                    trailingText: isOtaUpdating
-                        ? s.upgrading
-                        : (hasNewFirmware ? s.newVersionFound(newFirmwareVersion) : firmwareVersion),
-                    showRedDot: hasNewFirmware && !isOtaUpdating,
-                    isLoading: isOtaUpdating,
-                    showDivider: true,
-                    onTap: (hasNewFirmware && !isOtaUpdating && onStartOtaUpgrade != null)
-                        ? () => _showOtaDialog(context, s)
-                        : null,
-                  ),
-                  // 注入产品专属维护项（例如 V3 的「称重传感器校准」）
-                  ...extraToolTiles,
-                  DeviceSettingTile(
-                    icon: Icons.help_outline_rounded,
-                    iconColor: const Color(0xFF3B9EBA),
-                    title: s.helpAndSupport,
-                    showDivider: false,
-                    onTap: () async {
-                      final Uri url = Uri.parse('https://petlux.nl/help');
-                      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-                        debugPrint('Error launching URL');
-                      }
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-
-              // 5. 【固定公共层】底部红色「解除绑定并移除设备」按钮
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFFEF2F2),
-                    foregroundColor: dangerColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  ),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: dangerColor),
-                  label: Text(
-                    s.deleteDevice,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: dangerColor),
-                  ),
-                  onPressed: () => _showDeleteConfirmDialog(context, s),
+                ...widget.customSections.expand((section) => [const SizedBox(height: 16), section]),
+                const SizedBox(height: 16),
+                DeviceSettingSectionTitle(title: s.moreTools),
+                DeviceSettingCardGroup(
+                  children: [
+                    ...widget.extraToolTiles,
+                    DeviceSettingTile(
+                      icon: Icons.system_update_outlined,
+                      iconColor: const Color(0xFF52C41A),
+                      title: s.firmwareUpgrade,
+                      trailingWidget: _buildOtaTrailingBadge(s),
+                      showDivider: false,
+                      onTap: widget.isOtaUpdating
+                          ? null
+                          : () {
+                              if (widget.hasNewFirmware) {
+                                _showOtaUpgradeDialog(s);
+                              } else {
+                                context.showAppToast(message: s.latestVersion, type: AppToastType.info);
+                              }
+                            },
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 30),
-            ],
+                const SizedBox(height: 36),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFF37474), width: 1),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    ),
+                    onPressed: () => _confirmDeleteDevice(s),
+                    child: Text(
+                      s.deleteDevice,
+                      style: const TextStyle(color: Color(0xFFF37474), fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// 顶部设备身份信息主卡（统一纯网络图 + 16字限制改名 + 在线状态 + 产品名 + 固件与13位序列号）
-  Widget _buildIdentityCard(BuildContext context, S s) {
-    final displayTitle = deviceName.trim().isNotEmpty ? deviceName.trim() : 'FULLXPET';
+  Widget _buildDeviceInfoCard(S s) {
+    final String imgUrl = widget.imageUrl;
+    final String modelName = widget.productName;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 68,
-            height: 68,
+            width: 56,
+            height: 56,
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(18)),
-            child: imageUrl.isNotEmpty
+            decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
+            child: imgUrl.isNotEmpty
                 ? Image.network(
-                    imageUrl,
+                    imgUrl,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.devices_other_rounded, size: 34, color: primaryPurple),
+                    errorBuilder: (_, __, ___) => const Icon(Icons.devices_other, color: Colors.grey),
                   )
-                : const Icon(Icons.devices_other_rounded, size: 34, color: primaryPurple),
+                : const Icon(Icons.devices_other, color: Colors.grey, size: 28),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -259,54 +367,21 @@ class DeviceSettingScaffold extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
+                    Flexible(
                       child: Text(
-                        displayTitle,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: textColor),
+                        widget.deviceName,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => _showEditNameDialog(context, s, displayTitle),
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(8)),
-                        child: const Icon(Icons.edit_outlined, color: subTextColor, size: 15),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(color: isOnline ? onlineColor : offlineColor, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      isOnline ? s.online : s.offline,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isOnline ? onlineColor : offlineColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    if (productName.isNotEmpty) ...[
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Text('|', style: TextStyle(fontSize: 11, color: Color(0xFFDDDDDD))),
-                      ),
+                    if (modelName.isNotEmpty) ...[
+                      const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          productName,
-                          style: const TextStyle(fontSize: 12, color: subTextColor, fontWeight: FontWeight.w500),
+                          '($modelName)',
+                          style: const TextStyle(fontSize: 12, color: _subTextColor, fontWeight: FontWeight.w500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -315,19 +390,14 @@ class DeviceSettingScaffold extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 2,
-                  children: [
-                    Text(
-                      '${s.firmwareVersion}:${firmwareVersion.isNotEmpty ? firmwareVersion : "-"}',
-                      style: const TextStyle(fontSize: 11, color: subTextColor, fontFamily: 'monospace'),
-                    ),
-                    Text(
-                      '${s.serialNumber}:$_formattedId',
-                      style: const TextStyle(fontSize: 11, color: subTextColor, fontFamily: 'monospace'),
-                    ),
-                  ],
+                Text(
+                  '${s.serialNumber}: ${widget.displayId}',
+                  style: const TextStyle(fontSize: 11, color: _subTextColor),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${s.firmwareVersion}: ${widget.firmwareVersion.isNotEmpty ? widget.firmwareVersion : "-"}',
+                  style: const TextStyle(fontSize: 11, color: _subTextColor),
                 ),
               ],
             ),
@@ -337,164 +407,194 @@ class DeviceSettingScaffold extends StatelessWidget {
     );
   }
 
-  /// 统一重命名弹窗（内置 16 字符上限限制）
-  Future<void> _showEditNameDialog(BuildContext context, S s, String currentName) async {
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (_) => _RenameDeviceDialog(
-        currentName: currentName,
-        maxLength: kMaxNicknameLength,
-        title: s.renameDevice,
-        hintText: s.enterNewDeviceName,
-        cancelText: s.cancel,
-        confirmText: s.confirm,
+  Widget _buildOtaTrailingBadge(S s) {
+    if (widget.isOtaUpdating) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(color: _primaryPurple, strokeWidth: 2),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            s.upgrading,
+            style: const TextStyle(fontSize: 12, color: _primaryPurple, fontWeight: FontWeight.bold),
+          ),
+        ],
+      );
+    }
+
+    if (widget.hasNewFirmware) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(color: Color(0xFFF37474), shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            s.newVersionFound(widget.newFirmwareVersion),
+            style: const TextStyle(fontSize: 12, color: Color(0xFFF37474), fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(s.latestVersion, style: const TextStyle(fontSize: 12, color: _subTextColor)),
+        const SizedBox(width: 4),
+        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+      ],
+    );
+  }
+}
+
+class DeviceSettingSectionTitle extends StatelessWidget {
+  final String title;
+  const DeviceSettingSectionTitle({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF999999)),
       ),
     );
-    if (newName == null || newName.isEmpty || newName == currentName) return;
-
-    final ok = await onRename(newName);
-    if (ok && context.mounted) {
-      context.showAppToast(message: s.nameUpdated, type: AppToastType.success);
-    }
   }
+}
 
-  /// 统一 OTA 升级确认弹窗（展示类型、版本号与更新说明）
-  void _showOtaDialog(BuildContext context, S s) {
-    final typeLabel = _formatFirmwareTypeLabel(s, firmwareType);
-    final noteText = releaseNote.trim().isNotEmpty ? releaseNote.trim() : s.otaReleaseNoteFallback;
+class DeviceSettingCardGroup extends StatelessWidget {
+  final List<Widget> children;
+  const DeviceSettingCardGroup({super.key, required this.children});
 
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(s.firmwareUpgrade, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${s.newFirmwareFound(newFirmwareVersion)}（$typeLabel）',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                s.updateContentLabel,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: subTextColor),
-              ),
-              const SizedBox(height: 4),
-              Text(noteText, style: const TextStyle(fontSize: 13, color: Color(0xFF555555), height: 1.45)),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                if (onStartOtaUpgrade != null) {
-                  final success = await onStartOtaUpgrade!();
-                  if (success && context.mounted) {
-                    context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
-                  }
-                }
-              },
-              child: Text(
-                s.confirmUpgrade,
-                style: const TextStyle(color: primaryPurple, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
+      ),
+      child: Column(children: children),
     );
   }
+}
 
-  /// 统一解绑并移除设备弹窗（完成后直接返回首页列表）
-  void _showDeleteConfirmDialog(BuildContext context, S s) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(
-            s.deleteDevice,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor),
+class DeviceSettingTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String? subtitle;
+  final String? trailingText;
+  final Widget? trailingWidget;
+  final bool showDivider;
+  final VoidCallback? onTap;
+
+  const DeviceSettingTile({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    this.subtitle,
+    this.trailingText,
+    this.trailingWidget,
+    this.showDivider = true,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(color: iconColor.withValues(alpha: 0.12), shape: BoxShape.circle),
+                  child: Icon(icon, size: 18, color: iconColor),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF333333)),
+                      ),
+                      if (subtitle != null && subtitle!.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(subtitle!, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (trailingWidget != null)
+                  trailingWidget!
+                else ...[
+                  if (trailingText != null && trailingText!.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: Text(
+                        trailingText!,
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+                  ],
+                ],
+              ],
+            ),
           ),
-          content: Text(s.deleteDeviceConfirm(deviceName), style: const TextStyle(fontSize: 14, color: subTextColor)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-            ),
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final NavigatorState rootNavigator = Navigator.of(context, rootNavigator: true);
-                showDialog<void>(
-                  context: context,
-                  barrierDismissible: false,
-                  useRootNavigator: true,
-                  builder: (_) => const Center(child: CircularProgressIndicator(color: primaryPurple)),
-                );
-
-                final success = await onDelete();
-
-                // 用根导航器关闭全局 Loading，避免外层 context 销毁后引用失效
-                if (rootNavigator.mounted && rootNavigator.canPop()) {
-                  rootNavigator.pop();
-                }
-                if (!context.mounted) return;
-
-                if (success) {
-                  context.showAppToast(message: s.deleteSuccess, type: AppToastType.success);
-                  context.go(AppRoutes.home);
-                } else {
-                  context.showAppToast(message: s.deleteFailed, type: AppToastType.error);
-                }
-              },
-              child: Text(
-                s.delete,
-                style: const TextStyle(color: dangerColor, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
+        ),
+        if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 50, color: Color(0xFFF0EFF5)),
+      ],
     );
   }
 }
 
 class _RenameDeviceDialog extends StatefulWidget {
-  final String currentName;
-  final int maxLength;
-  final String title;
-  final String hintText;
-  final String cancelText;
-  final String confirmText;
+  final String initialName;
+  final S s;
 
-  const _RenameDeviceDialog({
-    required this.currentName,
-    required this.maxLength,
-    required this.title,
-    required this.hintText,
-    required this.cancelText,
-    required this.confirmText,
-  });
+  const _RenameDeviceDialog({required this.initialName, required this.s});
 
   @override
   State<_RenameDeviceDialog> createState() => _RenameDeviceDialogState();
 }
 
 class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
+  static const Color _primaryPurple = Color(0xFF917CEE);
+  static const Color _textColor = Color(0xFF333333);
+  static const Color _subTextColor = Color(0xFF999999);
+
   late final TextEditingController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.currentName);
+    _controller = TextEditingController(text: widget.initialName);
   }
 
   @override
@@ -505,32 +605,36 @@ class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = widget.s;
     return AlertDialog(
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      title: Text(
+        s.renameDevice,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
+      ),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        maxLength: widget.maxLength,
+        maxLength: 24,
         decoration: InputDecoration(
-          hintText: widget.hintText,
-          counterText: '',
-          focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: DeviceSettingScaffold.primaryPurple)),
+          hintText: s.enterNewDeviceName,
+          hintStyle: const TextStyle(color: _subTextColor, fontSize: 14),
+          filled: true,
+          fillColor: const Color(0xFFF6F7F9),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(widget.cancelText, style: const TextStyle(color: Colors.grey)),
+          child: Text(s.cancel, style: const TextStyle(color: _subTextColor, fontSize: 14)),
         ),
         TextButton(
-          onPressed: () {
-            FocusManager.instance.primaryFocus?.unfocus();
-            Navigator.pop(context, _controller.text.trim());
-          },
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: Text(
-            widget.confirmText,
-            style: const TextStyle(color: DeviceSettingScaffold.primaryPurple, fontWeight: FontWeight.bold),
+            s.confirm,
+            style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold, fontSize: 14),
           ),
         ),
       ],

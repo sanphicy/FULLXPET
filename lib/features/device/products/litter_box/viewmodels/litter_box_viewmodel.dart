@@ -25,6 +25,9 @@ typedef IntMap = Map<String, int>;
 typedef StringMap = Map<String, String>;
 
 class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
+  /// Wi-Fi 信号良好阈值（与项目内 WifiPickerSheet 的 -75dBm 分档保持一致）
+  static const int _goodWifiRssiThresholdDbm = -75;
+
   final DeviceRepository _deviceRepo = locator.get();
 
   String _deviceId = '';
@@ -81,7 +84,25 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     return _currentTimeZoneOffset;
   }
 
-  bool get isNetworkGood => true;
+  /// 解析当前有效的 Wi-Fi 信号强度（dBm）；未上报或为 0 时返回 null
+  int? get wifiRssiDbm {
+    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
+    final hwVal = hardwareInfo.rssi.trim();
+    final raw = (dpVal.isNotEmpty && dpVal != '0') ? dpVal : hwVal;
+    if (raw.isEmpty || raw == '0') return null;
+    final cleaned = raw.replaceFirst(RegExp(r'dBm$', caseSensitive: false), '').trim();
+    final parsed = int.tryParse(cleaned);
+    if (parsed == null || parsed == 0) return null;
+    return parsed;
+  }
+
+  /// 设备网络状态：离线返回 false；在线且有有效信号值时按 >= -75dBm 判定；在线但尚未上报信号值时返回 true
+  bool get isNetworkGood {
+    if (!isOnline) return false;
+    final rssi = wifiRssiDbm;
+    if (rssi == null) return true;
+    return rssi >= _goodWifiRssiThresholdDbm;
+  }
 
   final StringList autoModeOptions = const ['1', '2', '3', '4', '5'];
 
@@ -187,15 +208,17 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   String get wifiRssi {
-    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString() ?? '';
+    final rssi = wifiRssiDbm;
+    if (rssi != null) return '${rssi}dBm';
+    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
     if (dpVal.isNotEmpty && dpVal != '0') {
       return dpVal.endsWith('dBm') ? dpVal : '${dpVal}dBm';
     }
-    if (hardwareInfo.rssi.isNotEmpty) {
-      final r = hardwareInfo.rssi;
-      return r.endsWith('dBm') ? r : '${r}dBm';
+    final hwRssi = hardwareInfo.rssi.trim();
+    if (hwRssi.isNotEmpty && hwRssi != '0') {
+      return hwRssi.endsWith('dBm') ? hwRssi : '${hwRssi}dBm';
     }
-    return '0dBm';
+    return '';
   }
 
   String get wifiIp => _getDpid(DeviceThingModel.deviceIp)?.toString() ?? '-';
@@ -375,10 +398,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     }
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (isDisposed || _deviceId != id) return;
       _savedCalibrationWeight = prefs.getInt('calibration_weight_$id') ?? 5000;
       _currentTimeZoneId = await FlutterTimezone.getLocalTimezone();
+      if (isDisposed || _deviceId != id) return;
       _currentTimeZoneOffset = TimeUtils.calculateOffsetStr(_currentTimeZoneId);
     } catch (_) {}
+
+    if (isDisposed || _deviceId != id) return;
 
     if (_deviceRepo.getDeviceDpidMap(id).isNotEmpty) {
       notifyListeners();
@@ -394,12 +421,17 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     if (showLoading) setLoading(true);
     try {
       await _deviceRepo.ensureDeviceBasicLoaded(id);
+      if (isDisposed || _deviceId != id) return;
       await Future.wait([_deviceRepo.fetchDeviceProperties(id), fetchTodayLogs(), checkFirmwareUpdate()]);
     } catch (e) {
-      setError(e.toString());
+      if (!isDisposed && _deviceId == id) {
+        setError(e.toString());
+      }
     } finally {
-      if (showLoading) setLoading(false);
-      notifyListeners();
+      if (!isDisposed && _deviceId == id) {
+        if (showLoading) setLoading(false);
+        notifyListeners();
+      }
     }
   }
 
@@ -425,11 +457,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     String? errorMsg,
   }) async {
     clearError();
+    final String targetDeviceId = _deviceId;
     final Map previousOverrides = Map.from(_optimisticOverrides);
     optimisticChanges.forEach((k, v) => _optimisticOverrides[k] = v);
     notifyListeners();
 
-    final bool success = await _executeWithTimeout(() => _deviceRepo.sendDeviceCommand(_deviceId, commandPayload));
+    final bool success = await _executeWithTimeout(() => _deviceRepo.sendDeviceCommand(targetDeviceId, commandPayload));
+    if (isDisposed || _deviceId != targetDeviceId) return false;
+
     if (!success) {
       _optimisticOverrides
         ..clear()
@@ -579,6 +614,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
       ],
       errorMsg: _s.operationFailed,
     );
+    if (isDisposed) return false;
 
     if (ok) {
       _currentTimeZoneId = tzId;
@@ -604,12 +640,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> startCalibrationStep1() async {
     if (!_checkOnline()) return false;
+    final String targetDeviceId = _deviceId;
     setLoading(true);
     final success = await _executeWithTimeout(
-      () => _deviceRepo.sendDeviceCommand(_deviceId, [
+      () => _deviceRepo.sendDeviceCommand(targetDeviceId, [
         {'dpid': DeviceThingModel.prepareCalibration.dpid, 'value': true},
       ]),
     );
+    if (isDisposed || _deviceId != targetDeviceId) return false;
     setLoading(false);
     if (!success) setError(_s.operationFailed);
     return success;
@@ -617,19 +655,22 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> submitCalibrationStep3(int weightGrams) async {
     if (!_checkOnline()) return false;
+    final String targetDeviceId = _deviceId;
     setLoading(true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('calibration_weight_$_deviceId', weightGrams);
+      await prefs.setInt('calibration_weight_$targetDeviceId', weightGrams);
+      if (isDisposed || _deviceId != targetDeviceId) return false;
       _savedCalibrationWeight = weightGrams;
     } catch (_) {}
 
     final success = await _executeWithTimeout(
-      () => _deviceRepo.sendDeviceCommand(_deviceId, [
+      () => _deviceRepo.sendDeviceCommand(targetDeviceId, [
         {'dpid': DeviceThingModel.calibrationWeight.dpid, 'value': weightGrams},
         {'dpid': DeviceThingModel.calibration.dpid, 'value': true},
       ]),
     );
+    if (isDisposed || _deviceId != targetDeviceId) return false;
     setLoading(false);
     if (!success) setError(_s.operationFailed);
     return success;
@@ -637,12 +678,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> resetWifi() async {
     if (!_checkOnline()) return false;
+    final String targetDeviceId = _deviceId;
     setLoading(true);
     final success = await _executeWithTimeout(
-      () => _deviceRepo.sendDeviceCommand(_deviceId, [
+      () => _deviceRepo.sendDeviceCommand(targetDeviceId, [
         {'dpid': DeviceThingModel.resetWlan.dpid, 'value': true},
       ]),
     );
+    if (isDisposed || _deviceId != targetDeviceId) return false;
     setLoading(false);
     if (!success) setError(_s.operationFailed);
     return success;
@@ -683,8 +726,10 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> updateDeviceName(String newName) async {
     if (_deviceId.isEmpty) return false;
+    final String targetDeviceId = _deviceId;
     setLoading(true);
-    final ok = await _deviceRepo.renameDevice(_deviceId, newName);
+    final ok = await _deviceRepo.renameDevice(targetDeviceId, newName);
+    if (isDisposed || _deviceId != targetDeviceId) return false;
     setLoading(false);
     if (!ok) setError(_s.operationFailed);
     return ok;
@@ -692,8 +737,10 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   Future<bool> deleteCurrentDevice() async {
     if (_deviceId.isEmpty) return false;
+    final String targetDeviceId = _deviceId;
     setLoading(true);
-    final ok = await _deviceRepo.deleteDevice(_deviceId);
+    final ok = await _deviceRepo.deleteDevice(targetDeviceId);
+    if (isDisposed || _deviceId != targetDeviceId) return false;
     setLoading(false);
     return ok;
   }

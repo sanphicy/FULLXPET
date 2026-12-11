@@ -403,7 +403,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       _tryAutoFillPassword(val);
                     });
                   },
-                  decoration: const InputDecoration(hintText: "Wi-Fi 名称", border: InputBorder.none),
+                  decoration: InputDecoration(hintText: s.wifiName, border: InputBorder.none),
                 ),
               ),
               if (provider.deviceWifiList.isNotEmpty)

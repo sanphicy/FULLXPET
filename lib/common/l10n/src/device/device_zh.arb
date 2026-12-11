@@ -1,4 +1,5 @@
 {
+  "@@locale": "zh",
   "myDevices": "我的设备",
   "addDevice": "添加设备",
   "online": "在线",
@@ -8,90 +9,333 @@
   "renameDevice": "修改设备名称",
   "deleteDevice": "删除设备",
   "deleteDeviceConfirm": "确定要删除设备 \"{name}\" 吗？解绑后设备将无法在 App 中操控。",
+  "@deleteDeviceConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "deleteSuccess": "设备已成功解绑与删除",
   "deleteFailed": "删除失败，请稍后重试",
   "deleting": "正在删除...",
   "enterNewDeviceName": "请输入新的设备名称",
   "nameUpdated": "设备名称修改成功",
+  "renameFailed": "重命名失败",
+  "categoryAll": "全部",
+  "subProductAll": "全部型号",
+  "quickFilterTitle": "快速筛选设备分类",
+  "quickFilterSubtitle": "选择下方类目直达对应设备",
+  "deviceUnit": "{count}台",
+  "@deviceUnit": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "noDeviceBoundEmpty": "暂未绑定智能设备，点击右上角 \"+\" 添加",
+  "useGuide": "使用指南",
+  "guideStep1": "1. 确保设备已开启并连接网络",
+  "guideStep2": "2. 点击右上角 + 按钮添加新设备",
+  "guideStep3": "3. 向左滑动设备卡片可重命名或删除",
+  "guideStep4": "4. 下拉列表可手动刷新设备状态",
+  "deviceUnsupportedTitle": "暂不支持该设备",
+  "deviceUnsupportedDesc": "当前版本暂不支持该型号设备，请升级 App 后重试",
+  "deviceSetting": "设备设置",
+  "firmwareVersion": "固件版本",
+  "serialNumber": "设备序列号",
+  "timezoneSetting": "时区设置",
+  "timeZoneTitle": "设备时区",
+  "searchTimezoneHint": "搜索时区 (例如: Asia/Shanghai)...",
+  "useSystemTimezone": "使用手机当前系统时区 ({timezone})",
+  "@useSystemTimezone": {
+    "placeholders": {
+      "timezone": {}
+    }
+  },
+  "timezoneSetSuccess": "时区设置成功",
+  "modeAndParams": "模式与参数配置",
+  "moreTools": "更多工具与辅助",
+  "helpAndSupport": "使用帮助与支持",
+  "firmwareUpgrade": "固件升级",
+  "firmwareUpgrading": "固件升级中...",
+  "upgrading": "升级中",
+  "latestVersion": "最新",
+  "mcuFirmware": "MCU 固件",
+  "moduleFirmware": "模组固件",
+  "deviceFirmware": "设备固件",
+  "newVersionFound": "发现新版本 {version}",
+  "@newVersionFound": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "newFirmwareFound": "检测到新版本 ({version})，是否立即升级？升级过程约需要 1~2 分钟。",
+  "@newFirmwareFound": {
+    "placeholders": {
+      "version": {}
+    }
+  },
+  "otaReleaseNoteFallback": "修复已知问题并优化设备运行稳定性。",
+  "updateContentLabel": "更新内容：",
+  "confirmUpgrade": "确认升级",
+  "upgradeDispatched": "升级指令已下发，正在检测升级状态...",
+  "upgradeSuccess": "固件升级完成！",
+  "upgradeTimeout": "OTA 升级超时，请检查设备状态",
+  "noFirmwareToUpgrade": "没有要升级的固件",
+  "firmwareDispatchFailed": "下发固件升级失败",
+  "deviceOfflineError": "设备离线无法操作",
+  "deviceOffline": "设备离线",
+  "deviceOperatingError": "设备正在运行中，请稍后操作",
+  "actionIdle": "空闲中",
+  "actionAddLitter": "加砂",
+  "actionEmptyLitter": "清砂",
+  "actionResetting": "复位中",
+  "actionClean": "清理",
+  "actionSmooth": "抚平",
+  "actionDeodorize": "除臭",
+  "actionChildLock": "童锁",
   "todayToilet": "今日如厕",
   "averageDuration": "上次时长",
   "autoMode": "自动\n模式",
   "dndMode": "勿扰\n模式",
   "timerMode": "定时\n模式",
   "manualMode": "手动\n模式",
-  "actionClean": "清理",
-  "actionSmooth": "抚平",
-  "actionDeodorize": "除臭",
-  "actionChildLock": "童锁",
-  "todayLogs": "今日运行动态",
-  "noLogs": "暂无相关动态",
-  "deviceSetting": "设备设置",
-  "firmwareVersion": "固件版本",
-  "serialNumber": "设备序列号",
-  "timezoneSetting": "时区设置",
-  "modeAndParams": "模式与参数配置",
+  "modeTimerLabel": "定时模式",
+  "modeManualLabel": "手动模式",
+  "modeAutoLabel": "自动模式",
   "autoModeDelay": "自动模式延时",
   "dndTimeRange": "勿扰时间段",
   "timerSchedule": "定时模式计划",
-  "moreTools": "更多工具与辅助",
-  "firmwareUpgrade": "固件升级",
-  "firmwareUpgrading": "固件升级中...",
-  "upgrading": "升级中",
-  "wifiInfo": "Wi-Fi 信息",
-  "weighingCalibration": "称重校准",
-  "helpAndSupport": "使用帮助与支持",
-  "newFirmwareFound": "检测到新版本 ({version})，是否立即升级？升级过程约需要 1~2 分钟。",
-  "confirmUpgrade": "确认升级",
-  "upgradeDispatched": "升级指令已下发，正在检测升级状态...",
-  "upgradeSuccess": "固件升级完成！",
-  "upgradeTimeout": "OTA 升级超时，请检查设备状态",
-  "deviceOfflineError": "设备离线无法操作",
-  "deviceOperatingError": "设备正在运行中，请稍后操作",
-  "operationSuccess": "操作成功",
-  "operationFailed": "操作失败",
-  "useGuide": "使用指南",
-  "guideStep1": "1. 确保设备已开启并连接网络",
-  "guideStep2": "2. 点击右上角 + 按钮添加新设备",
-  "guideStep3": "3. 向左滑动设备卡片可重命名或删除",
-  "guideStep4": "4. 下拉列表可手动刷新设备状态",
-  "iUnderstand": "我知道了",
-  "catToiletLog": "猫咪本次如厕: {seconds}秒",
-  "scaleCalibrationTitle": "称重校准",
-  "scaleStep1Title": "称重校准准备",
-  "scaleStep1Desc": "· 确保猫砂盆四周无任何遮挡与碰撞物\n· 确保猫砂盆平稳放置在坚硬平整的地面上",
-  "scaleStep2Title": "选择校准参考物",
-  "scaleStep2Desc": "· 请确保参考物体重量在 1000g - 5000g 之间",
-  "enterWeightInGrams": "请输入参考物重量 (单位: 克)",
-  "selectObjectFromList": "请将参考物平稳放入盆内中央",
-  "scaleStep3Title": "放入参考物",
-  "scaleStep3Desc": "请将已知重量的参考物放入设备桶仓中央",
-  "scaleStep4Title": "校准完成",
-  "scaleStep4Desc": "设备已成功完成称重传感器标定",
-  "nextStep": "下一步",
-  "done": "完成",
-  "invalidWeightError": "请输入合法的重量数值 (大于 0g)",
-  "timeZoneTitle": "设备时区",
-  "searchTimezoneHint": "搜索时区 (例如: Asia/Shanghai)...",
-  "useSystemTimezone": "使用手机当前系统时区 ({timezone})",
   "noTimerRecord": "暂无定时任务记录",
   "addTimer": "添加定时",
   "selectExecutionTime": "选择执行时间",
+  "timerAlreadyExists": "该定时时间已存在",
   "saveTimersSuccess": "定时任务已成功保存并同步至设备",
   "saveTimersFailed": "定时任务保存失败，请检查设备状态",
-  "wifiInfoTitle": "Wi-Fi 信息",
-  "networkGood": "设备当前 Wi-Fi 网络连接良好",
-  "networkUnstable": "设备当前 Wi-Fi 信号较弱或网络不稳定",
-  "wlanName": "Wi-Fi 名称 (SSID)",
-  "wlanStrength": "信号强度 (RSSI)",
-  "ipAddress": "IP 地址",
-  "macAddress": "MAC 地址",
-  "resetWifi": "重置 Wi-Fi",
-  "resetWifiSuccess": "重置 Wi-Fi 指令已发送，设备即将重启配网模式",
-  "latestVersion":"最新",
-  "timezoneSetSuccess": "时区设置成功",
+  "todayLogs": "今日运行动态",
+  "noLogs": "暂无相关动态",
+  "allLogsShown": "已显示今日全部动态",
+  "catToiletLog": "猫咪本次如厕: {seconds}秒",
+  "@catToiletLog": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
+  "catEntryLog": "猫咪进入",
+  "todayTimesCount": "今日 {times} 次",
+  "@todayTimesCount": {
+    "placeholders": {
+      "times": {}
+    }
+  },
+  "remainingLitter": "余砂 {weight}",
+  "@remainingLitter": {
+    "placeholders": {
+      "weight": {}
+    }
+  },
+  "wasteBinGrams": "便仓 {grams}g",
+  "@wasteBinGrams": {
+    "placeholders": {
+      "grams": {}
+    }
+  },
+  "paused": "已暂停",
+  "running": "运行中",
+  "dndPeriod": "勿扰时段: {range}",
+  "@dndPeriod": {
+    "placeholders": {
+      "range": {}
+    }
+  },
+  "autoDelayMinutesText": "自动延迟: {minutes}分钟",
+  "@autoDelayMinutesText": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "timerCleanGroups": "定时清理: 已设{count}组",
+  "@timerCleanGroups": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "manualOnlyClean": "仅手动触发清理",
+  "buckleFastened": "卡扣已扣紧",
+  "buckleLoose": "卡扣未扣紧",
+  "buckleStatus": "卡扣状态",
+  "deodorizing": "净味中",
+  "workMode": "工作模式",
+  "deodorizeOn": "净味开",
+  "locked": "已锁定",
+  "plasmaDeodorizeMode": "等离子除臭模式",
+  "alwaysOnMode": "常开模式",
+  "cycleMode": "循环模式",
+  "timerGroupsSet": "已设 {count} 组",
+  "@timerGroupsSet": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "litterLow": "偏少",
+  "litterHigh": "偏多",
+  "litterNormal": "适宜",
+  "deviceWeight": "设备重量",
+  "litterRemaining": "盆内余砂",
+  "wasteBin": "集便仓",
+  "plasmaWorkMode": "等离子工作模式",
+  "alwaysOnSubtitle": "开启后持续工作，直到手动关闭",
+  "cycleSubtitle": "运行指定时间后自动休眠，循环往复",
+  "fineTuneSeconds": "精细调节 (精确到秒)",
+  "runTime": "运行工作",
+  "restTime": "停歇休眠",
+  "shortCycleWarning": "单次启闭低于30秒可能会加速除臭模块损耗",
+  "weighingCalibration": "称重校准",
+  "scaleCalibrationTitle": "称重校准",
+  "scaleStep1Title": "称重校准准备",
+  "scaleStep1Desc": "· 确保猫砂盆四周无任何遮挡与碰撞物\n· 确保猫砂盆平稳放置在坚硬平整的地面上\n· 点击下一步后，设备将进入校准准备状态",
+  "scaleStep2Title": "选择校准参考物",
+  "scaleStep2Desc": "· 建议参考物重量在 1000g - 5000g 之间（仅作建议）\n· 请确保稍后放入的物品与输入重量基本一致，否则可能影响称重准确度",
+  "enterWeightInGrams": "请输入参考物重量 (单位: 克)",
+  "scaleStep3Title": "放入参考物",
+  "scaleStep3Desc": "· 请将参考物平稳放入设备桶仓中央，避免触碰周边\n· 请再次确认放入物品与输入重量基本一致，放置稳固后再点击下一步",
+  "scaleStep4Title": "校准完成",
+  "scaleStep4Desc": "标定数据已下发，待设备提示音结束后，请将参考物从桶仓内拿开。",
+  "invalidWeightError": "请输入合法的重量数值 (大于 0g)",
+  "scalePrepareBeepTip": "设备进入准备状态后会发出间隔约 1 秒的「滴—滴—」提示音，如未听到可点击重新下发。",
+  "scaleFinishBeepTip": "设备收到标定数据后会发出间隔约 1 秒的「滴—滴—」提示音，提示音结束后即可拿开参考物。如未听到可点击重新下发。",
+  "scaleResendCommand": "没听到？重新下发",
+  "scaleResendSuccess": "指令已重新下发，请留意设备提示音",
+  "scaleCurrentWeightLabel": "当前输入参考物重量：{weight}g",
+  "@scaleCurrentWeightLabel": {
+    "placeholders": {
+      "weight": {}
+    }
+  },
+  "scaleRemoveObjectTip": "请务必在提示音结束后拿开参考物",
+  "todayFeedTimes": "今日进食 {times} 次",
+  "@todayFeedTimes": {
+    "placeholders": {
+      "times": {}
+    }
+  },
+  "feederModeFaceAi": "猫脸识别",
+  "feederModeInfrared": "红外模式",
+  "feederModeTimerOpen": "定时+敞开",
+  "feederModeOpen": "敞开模式",
+  "pushRod": "推拉杆",
+  "pushedOut": "已推出",
+  "retracted": "已收回",
+  "manualPushOnlyInOpenMode": "仅敞开模式下支持手动推拉",
+  "childLockProtection": "童锁保护",
+  "childLockSubtitle": "开启后物理按键锁定，防止误触",
+  "timerModeNoticeTitle": "定时模式提示",
+  "timerModeNoticeContent": "定时仅在敞开模式下生效，开启定时将同时为您开启敞开模式，是否继续？",
+  "agreeAndEnable": "同意并开启",
+  "timerOpenModeEnabled": "已开启定时与敞开模式",
+  "videoSettings": "画面设置",
+  "videoFlip": "画面翻转",
+  "timeWatermark": "时间水印",
+  "timerModeLabel": "定时模式",
+  "timerEnabledHint": "已开启 · 点击配置时间段",
+  "timerOnlyOpenMode": "仅在敞开模式下生效",
+  "feedingTimerRange": "定时出粮时间段",
+  "timerRangeDisplay": "{start} 至 {end}",
+  "@timerRangeDisplay": {
+    "placeholders": {
+      "start": {},
+      "end": {}
+    }
+  },
+  "callRecording": "呼唤录音",
   "renameRecording": "修改录音名称",
   "enterNewRecordingName": "请输入新名称",
   "recordingRenamed": "名称已更新",
-  "deviceUnsupportedTitle": "暂不支持该设备",
-  "deviceUnsupportedDesc": "当前版本暂不支持该型号设备，请升级 App 后重试"
+  "deleteRecording": "删除录音",
+  "deleteRecordingConfirm": "确定要删除「{name}」吗？删除指令将同步下发至喂食器。",
+  "@deleteRecordingConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "deleteSubmittedSyncing": "已提交删除，正在同步设备",
+  "recordNewAudio": "录制新录音",
+  "noRecording": "暂无呼唤录音",
+  "noRecordingSubtitle": "录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠",
+  "unnamedRecording": "未命名录音",
+  "syncing": "同步中",
+  "synced": "已同步",
+  "syncFailed": "同步失败",
+  "audioUploadFailed": "音频上传失败，未返回有效的素材编号",
+  "audioPlayFailed": "音频播放失败，请稍后重试",
+  "switchModeFailed": "切换模式失败，请检查设备在线状态",
+  "enableTimerFailed": "开启定时模式失败，请检查设备在线状态",
+  "disableTimerFailed": "关闭定时模式失败",
+  "controlRodFailed": "控制推杆失败",
+  "setChildLockFailed": "设置童锁失败",
+  "setWatermarkFailed": "设置时间水印失败",
+  "setFlipFailed": "设置画面翻转失败",
+  "setTimerRangeFailed": "设置定时时间段失败",
+  "clearTimerFailed": "清空定时失败",
+  "liveParamFailed": "获取直播参数失败",
+  "workModeHelpTitle": "工作模式说明",
+  "openModeHelp": "仅该模式下支持在控制页手动切换推拉杆的推出与收回。",
+  "infraredModeHelp": "红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "faceAiModeHelp": "摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "timerModeHelp": "定时模式（设置页配置）",
+  "timerModeHelpDesc": "需在敞开模式下执行；到达设定时间段自动推出，结束时自动收回。",
+  "timerBadge": "定时 {range}",
+  "@timerBadge": {
+    "placeholders": {
+      "range": {}
+    }
+  },
+  "timerEnabled": "定时已开",
+  "noTimerPlan": "暂无定时计划，点击右上角图标添加",
+  "timerDesc": "到达时间推出推杆，结束时自动收回",
+  "selectFeedStartTime": "选择出粮开始时间",
+  "selectFeedEndTime": "选择出粮闭合时间",
+  "recordingNameAuto": "呼唤录音{index}",
+  "@recordingNameAuto": {
+    "placeholders": {
+      "index": {}
+    }
+  },
+  "grantMicPermission": "请先授予麦克风权限",
+  "recordingTooShort": "录音时长不能少于 1 秒",
+  "recordingReachedLimit": "已达到最长 30 秒，自动停止录音",
+  "previewFailed": "本地试听失败",
+  "recordFirst": "请先录制 1-30 秒的语音",
+  "enterRecordingName": "请输入录音名称",
+  "uploadedSyncing": "已上传，正在同步至设备",
+  "recordCallVoice": "录制呼唤语音",
+  "recordingInProgress": "正在录音，点击下方按钮结束",
+  "recordingDone": "录制完成，可试听或重新录制",
+  "recordingHint": "支持 1-30 秒语音，点击麦克风开始",
+  "stopRecording": "结束录音",
+  "rerecord": "重新录制",
+  "startRecording": "开始录音",
+  "recordingName": "录音名称",
+  "uploadAndSync": "上传并同步到设备",
+  "videoConnectFailed": "视频连接失败",
+  "liveFetchFailed": "获取直播失败",
+  "tapRetry": "{tip}，点击重试",
+  "@tapRetry": {
+    "placeholders": {
+      "tip": {}
+    }
+  },
+  "waitingForStream": "等待设备端推流...",
+  "muted": "已静音",
+  "sound": "声音",
+  "screenshot": "截图",
+  "grantAlbumPermission": "请先授予相册权限以保存截图",
+  "screenshotTimeout": "截图超时，请重试",
+  "screenshotFailed": "截图失败，请稍后重试",
+  "screenshotFailedCode": "截图失败 ({code})",
+  "@screenshotFailedCode": {
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "screenshotSaved": "截图已保存到系统相册",
+  "saveAlbumFailed": "保存相册失败，请检查权限"
 }

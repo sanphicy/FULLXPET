@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/widgets/app_wheel_picker_sheet.dart';
+import 'package:fullxpet/core/utils/time_utils.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 import 'package:fullxpet/features/device/widgets/device_setting_scaffold.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -23,24 +24,22 @@ class LitterBoxSettingView extends StatelessWidget {
   static const Color _primaryPurple = Color(0xFF917CEE);
 
   Future<void> _pickDndTime(BuildContext context, LitterBoxViewModel vm) async {
+    final currentRange = vm.dndTimeRange;
     final start = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 22, minute: 0),
+      initialTime: TimeUtils.parseTimeOfDay(currentRange['start'], const TimeOfDay(hour: 22, minute: 0)),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (start == null || !context.mounted) return;
 
     final end = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 6, minute: 0),
+      initialTime: TimeUtils.parseTimeOfDay(currentRange['end'], const TimeOfDay(hour: 6, minute: 0)),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (end == null) return;
 
-    await vm.setDndTime(
-      "${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}",
-      "${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}",
-    );
+    await vm.setDndTime(TimeUtils.formatTimeOfDay(start), TimeUtils.formatTimeOfDay(end));
   }
 
   @override

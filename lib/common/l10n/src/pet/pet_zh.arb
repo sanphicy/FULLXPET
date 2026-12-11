@@ -1,0 +1,190 @@
+{
+  "@@locale": "zh",
+  "petDeleted": "已删除宠物",
+  "petSexFemale": "雌性",
+  "petSexMale": "雄性",
+  "petSexNeuteredFemale": "已绝育雌性",
+  "petSexNeuteredMale": "已绝育雄性",
+  "activenessLow": "不活跃",
+  "activenessNormal": "正常",
+  "activenessHigh": "非常活跃",
+  "ageUnderMonth": "不到1个月",
+  "ageMonths": "{months} 个月",
+  "@ageMonths": {
+    "placeholders": {
+      "months": {}
+    }
+  },
+  "ageYearsMonths": "{years} 岁 {months} 个月",
+  "@ageYearsMonths": {
+    "placeholders": {
+      "months": {},
+      "years": {}
+    }
+  },
+  "ageYears": "{years} 岁",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "deletePet": "删除宠物",
+  "deletePetConfirm": "确定要删除“{name}”的资料吗？此操作无法撤销。",
+  "@deletePetConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "petArchive": "爱宠档案",
+  "noPetEmpty": "暂无宠物资料，点击右上角添加",
+  "addPet": "添加宠物",
+  "petBreedWeight": "品种: {breed} · 体重: {weight}kg",
+  "@petBreedWeight": {
+    "placeholders": {
+      "breed": {},
+      "weight": {}
+    }
+  },
+  "petAgeActiveness": "年龄: {age} · 活跃度: {activeness}",
+  "@petAgeActiveness": {
+    "placeholders": {
+      "activeness": {},
+      "age": {}
+    }
+  },
+  "aiPhotosTooManyHint": "已关联喂食器，建议保留 {count} 张清晰侧身照以保证识别速度",
+  "@aiPhotosTooManyHint": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "maxPhotosHint": "最多只能上传 {count} 张宠物照片",
+  "@maxPhotosHint": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "editPet": "编辑宠物",
+  "aiAvatarHint": "建议上传清晰正面照（含头和前肢），便于识别",
+  "avatarHint": "建议上传爱宠清晰正面照（含头和前肢）",
+  "cat": "猫咪",
+  "dog": "狗狗",
+  "nameLabel": "名字",
+  "enterPetName": "请输入宠物名字",
+  "breed": "品种",
+  "selectBreed": "请选择品种",
+  "weightKgLabel": "体重 (kg)",
+  "weightExample": "例如：4.5",
+  "birthday": "生日",
+  "selectBirthday": "请选择生日",
+  "selectBirthDate": "选择宠物出生日期",
+  "gender": "性别",
+  "activenessLabel": "活跃程度",
+  "remarkInfo": "备注信息",
+  "remarkHint": "选填，如饮食习惯、过敏史等",
+  "boundDevices": "绑定设备",
+  "selectDevice": "选择设备",
+  "modifyBinding": "修改绑定",
+  "noBoundDevice": "暂未绑定智能设备，点击选择",
+  "pendingSave": "待保存",
+  "primaryDevice": "主设备",
+  "defaultPet": "默认宠物",
+  "boundOn": "绑定于 {date}",
+  "@boundOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "deviceIdCopied": "已复制设备 ID",
+  "selectBoundDevices": "选择绑定设备（可多选）",
+  "multiDeviceSubtitle": "可同时关联多台智能设备",
+  "noBindableDevice": "暂无可绑定的智能设备",
+  "confirmNoBind": "确定（暂不绑定）",
+  "confirmSelectedDevices": "确定（已选 {count} 台）",
+  "@confirmSelectedDevices": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "aiTrimPhotosHint": "已关联喂食器，建议将下方照片精简至 2 张以提升识别速度",
+  "aiCompletePhotosHint": "已关联喂食器，建议补齐正面头像与 2 张侧身全身照",
+  "photoCountNotice": "照片数量提示",
+  "photoOverLimitContent": "当前已绑定喂食器，宠物照片超过 2 张可能增加设备识别耗时。建议精简为 2 张清晰的左、右侧身全身照，是否先去调整？",
+  "saveAnyway": "仍要保存",
+  "goTrim": "去精简",
+  "photoSupplementNotice": "照片补充提示",
+  "missingBothHint": "当前已绑定喂食器，未上传正面头像和侧身照片将影响设备识别效果，是否先去补充？",
+  "missingAvatarHint": "当前已绑定喂食器，未上传清晰正面头像将影响设备识别效果，是否先去补充？",
+  "missingPhotoHint": "当前已绑定喂食器，未上传侧身全身照将影响设备识别效果，是否先去补充？",
+  "uploadLater": "稍后再传",
+  "goUpload": "去上传",
+  "uploadingImage": "图片正在上传，请稍候",
+  "enterPetNickname": "请输入宠物昵称",
+  "selectPetBreed": "请选择宠物品种",
+  "saveFailed": "保存失败",
+  "selectDogBreed": "选择狗狗品种",
+  "selectCatBreed": "选择猫咪品种",
+  "searchBreed": "搜索品种名称或首字母",
+  "noBreedFound": "未找到匹配品种",
+  "petAvatar": "宠物头像",
+  "deletePhoto": "删除照片",
+  "replaceAvatar": "更换头像",
+  "uploadFrontAvatar": "上传{pet}正面头像",
+  "@uploadFrontAvatar": {
+    "placeholders": {
+      "pet": {}
+    }
+  },
+  "uploadSidePhoto": "上传{pet}侧身 / 全身照",
+  "@uploadSidePhoto": {
+    "placeholders": {
+      "pet": {}
+    }
+  },
+  "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠",
+  "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案",
+  "aiPhotoSubtitle": "建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快",
+  "photoSubtitle": "建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型",
+  "guideTipFront": "正面平视，完整拍出头部与前肢",
+  "guideTipLight": "光线充足自然，单只宠物入镜",
+  "guideTipDistance": "适当拉开距离，完整拍出侧身与全身",
+  "guideTipSidePose": "推荐左、右侧身清晰站姿，主体居中",
+  "guideTipBadBacklight": "逆光过暗、画面模糊或背影遮挡",
+  "guideTipBadMulti": "多只宠物同框，主体不够突出",
+  "guideTipBadCloseup": "仅拍局部特写或身体被遮挡",
+  "guideTipBadMultiBlur": "多只宠物同框、画面模糊或反光",
+  "suggestComposition": "建议构图",
+  "avoidTips": "尽量避免",
+  "leftSidePhoto": "左侧身照",
+  "rightSidePhoto": "右侧身照",
+  "addMorePhoto": "补充照片",
+  "petPhotos": "宠物照片",
+  "shootingGuide": "拍摄建议",
+  "leftSideFull": "左侧身全身",
+  "rightSideFull": "右侧身全身",
+  "frontFull": "正面全身",
+  "aiOverLimitHint": "已关联喂食器，当前照片超过 {count} 张可能影响识别速度，建议点击右上角 × 精简至 {count} 张清晰侧身全身照",
+  "@aiOverLimitHint": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "aiPhotoHint": "已关联喂食器，建议上传 {count} 张左右侧身清晰全身照（单宠入镜，避免模糊与遮挡）：",
+  "@aiPhotoHint": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录爱宠毛色与体型（最多 {count} 张）：",
+  "@defaultPhotoHint": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "photoFull": "已传满 {count} 张，点击照片可放大预览或删除",
+  "@photoFull": {
+    "placeholders": {
+      "count": {}
+    }
+  }
+}

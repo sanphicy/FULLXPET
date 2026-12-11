@@ -56,12 +56,13 @@ class _UserPageState extends State<UserPage> {
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 600,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.topCenter,
+          child: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 10),
                 // 1. 用户信息头部
                 Selector<UserProvider, (String, String, String)>(
                   selector: (_, vm) => (vm.user.avatarUrl, vm.user.nickname, vm.user.userId),
@@ -246,7 +247,6 @@ class _UserPageState extends State<UserPage> {
                     ],
                   ),
                 ),
-                const Spacer(),
               ],
             ),
           ),

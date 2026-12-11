@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/core/utils/time_utils.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
 class FeederTimerSheet {
@@ -53,8 +53,8 @@ class FeederTimerSheet {
                       const SizedBox(height: 10),
                       if (range == null)
                         Padding(
-                          padding: EdgeInsets.symmetric(vertical: 36),
-                          child: Text(s.noTimerPlan, style: TextStyle(fontSize: 13, color: _subTextColor)),
+                          padding: const EdgeInsets.symmetric(vertical: 36),
+                          child: Text(s.noTimerPlan, style: const TextStyle(fontSize: 13, color: _subTextColor)),
                         )
                       else
                         ListTile(
@@ -68,12 +68,12 @@ class FeederTimerSheet {
                             child: const Icon(Icons.schedule_rounded, color: _primaryPurple, size: 20),
                           ),
                           title: Text(
-                            '${range.start}  至  ${range.end}',
+                            s.timerRangeDisplay(range.start, range.end),
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textColor),
                           ),
                           subtitle: Padding(
-                            padding: EdgeInsets.only(top: 4),
-                            child: Text(s.timerDesc, style: TextStyle(fontSize: 12, color: _subTextColor)),
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(s.timerDesc, style: const TextStyle(fontSize: 12, color: _subTextColor)),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -103,15 +103,6 @@ class FeederTimerSheet {
     );
   }
 
-  static TimeOfDay _parseTimeOrDefault(String? hhmm, TimeOfDay fallback) {
-    if (hhmm == null || !hhmm.contains(':')) return fallback;
-    final parts = hhmm.split(':');
-    final h = int.tryParse(parts[0]);
-    final m = int.tryParse(parts[1]);
-    if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) return fallback;
-    return TimeOfDay(hour: h, minute: m);
-  }
-
   static Future<void> _pickAndSaveTime(
     BuildContext sheetContext,
     FeederViewModel vm, {
@@ -120,22 +111,19 @@ class FeederTimerSheet {
     final s = S.of(sheetContext)!;
     final startPicked = await showTimePicker(
       context: sheetContext,
-      initialTime: _parseTimeOrDefault(currentRange?.start, const TimeOfDay(hour: 8, minute: 0)),
+      initialTime: TimeUtils.parseTimeOfDay(currentRange?.start, const TimeOfDay(hour: 8, minute: 0)),
       helpText: s.selectFeedStartTime,
     );
     if (startPicked == null || !sheetContext.mounted) return;
 
     final endPicked = await showTimePicker(
       context: sheetContext,
-      initialTime: _parseTimeOrDefault(currentRange?.end, const TimeOfDay(hour: 22, minute: 0)),
+      initialTime: TimeUtils.parseTimeOfDay(currentRange?.end, const TimeOfDay(hour: 22, minute: 0)),
       helpText: s.selectFeedEndTime,
     );
     if (endPicked == null || !sheetContext.mounted) return;
 
-    final startStr = "${startPicked.hour.toString().padLeft(2, '0')}:${startPicked.minute.toString().padLeft(2, '0')}";
-    final endStr = "${endPicked.hour.toString().padLeft(2, '0')}:${endPicked.minute.toString().padLeft(2, '0')}";
-
-    await vm.setSingleTimerRange(startStr, endStr);
+    await vm.setSingleTimerRange(TimeUtils.formatTimeOfDay(startPicked), TimeUtils.formatTimeOfDay(endPicked));
     if (!sheetContext.mounted) return;
   }
 }

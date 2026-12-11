@@ -1,4 +1,5 @@
 {
+  "@@locale": "en",
   "login": "Log In",
   "register": "Sign Up",
   "createAccount": "Create Account",
@@ -17,5 +18,19 @@
   "resetPasswordSuccess": "Password reset successfully, please log in",
   "hasAccountGoLogin": "Already have an account? Log In",
   "rememberPasswordGoLogin": "Remember password? Log In",
-  "tokenParseError": "Failed to parse login token, please try again"
+  "tokenParseError": "Failed to parse login token, please try again",
+  "selectCountry": "Select Country/Region",
+  "accountPasswordNotEmpty": "Account and password cannot be empty",
+  "accountNotEmpty": "Account cannot be empty",
+  "agreePrefix": "I have read and agree to ",
+  "userAgreement": "User Agreement",
+  "andText": " and ",
+  "privacyPolicy": "Privacy Policy",
+  "privacySheetTitle": "Service Agreement & Privacy Policy",
+  "privacyWelcome": "Welcome to FULLX PET!\n\nPlease read and agree before using our services",
+  "privacySuffix": ". We strictly protect your personal information.",
+  "userAgreementTitle": "User Agreement",
+  "privacyPolicyTitle": "Privacy Policy",
+  "disagree": "Disagree",
+  "agreeAndContinue": "Agree & Continue"
 }

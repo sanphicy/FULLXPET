@@ -27,6 +27,7 @@ class _PetListPageState extends State<PetListPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<PetProvider>().fetchPets();
     });
   }
