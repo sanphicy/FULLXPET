@@ -24,7 +24,7 @@
   "useGuide": "User Guide",
   "guideStep1": "1. Ensure device is powered on and connected",
   "guideStep2": "2. Tap top-right + button to pair a new device",
-  "guideStep3": "3. Swipe left on card to rename or delete",
+  "guideStep3": "3. Tap a device card and go to settings to rename or delete",
   "guideStep4": "4. Pull down to refresh device status",
   "deviceUnsupportedTitle": "Device Not Supported",
   "deviceUnsupportedDesc": "This device model is not supported yet. Please upgrade the app and try again.",

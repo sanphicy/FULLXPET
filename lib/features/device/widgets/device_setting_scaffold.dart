@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -73,62 +74,42 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
   static const Color _textColor = Color(0xFF333333);
   static const Color _subTextColor = Color(0xFF999999);
 
-  void _showRenameDialog(S s) {
-    showDialog<String>(
-      context: context,
-      builder: (ctx) => _RenameDeviceDialog(initialName: widget.deviceName, s: s),
-    ).then((trimmed) async {
-      if (trimmed == null || trimmed.isEmpty || trimmed == widget.deviceName || !mounted) return;
-      final ok = await widget.onRename(trimmed);
-      if (mounted) {
-        context.showAppToast(
-          message: ok ? s.nameUpdated : s.renameFailed,
-          type: ok ? AppToastType.success : AppToastType.error,
-        );
-      }
-    });
+  Future<void> _showRenameDialog(S s) async {
+    final trimmed = await context.showAppInputDialog(
+      title: s.renameDevice,
+      initialValue: widget.deviceName,
+      hintText: s.enterNewDeviceName,
+      maxLength: 24,
+      showCounter: true,
+    );
+    if (trimmed == null || trimmed.isEmpty || trimmed == widget.deviceName || !mounted) return;
+    final ok = await widget.onRename(trimmed);
+    if (mounted) {
+      context.showAppToast(
+        message: ok ? s.nameUpdated : s.renameFailed,
+        type: ok ? AppToastType.success : AppToastType.error,
+      );
+    }
   }
 
-  void _confirmDeleteDevice(S s) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          s.deleteDevice,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
-        ),
-        content: Text(
-          s.deleteDeviceConfirm(widget.deviceName),
-          style: const TextStyle(fontSize: 14, color: Color(0xFF666666), height: 1.5),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancel, style: const TextStyle(color: _subTextColor, fontSize: 14)),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final ok = await widget.onDelete();
-              if (mounted) {
-                if (ok) {
-                  context.showAppToast(message: s.deleteSuccess, type: AppToastType.success);
-                  context.go(AppRoutes.tabDevice);
-                } else {
-                  context.showAppToast(message: s.deleteFailed, type: AppToastType.error);
-                }
-              }
-            },
-            child: Text(
-              s.delete,
-              style: const TextStyle(color: Color(0xFFF37474), fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _confirmDeleteDevice(S s) async {
+    final confirmed = await context.showAppDialog(
+      title: s.deleteDevice,
+      content: s.deleteDeviceConfirm(widget.deviceName),
+      confirmText: s.delete,
+      isDangerous: true,
     );
+    if (confirmed != true || !mounted) return;
+
+    final ok = await widget.onDelete();
+    if (mounted) {
+      if (ok) {
+        context.showAppToast(message: s.deleteSuccess, type: AppToastType.success);
+        context.go(AppRoutes.tabDevice);
+      } else {
+        context.showAppToast(message: s.deleteFailed, type: AppToastType.error);
+      }
+    }
   }
 
   String _firmwareTypeLabel(S s) {
@@ -138,91 +119,69 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
     return s.deviceFirmware;
   }
 
-  void _showOtaUpgradeDialog(S s) {
+  Future<void> _showOtaUpgradeDialog(S s) async {
     if (!widget.isOnline) {
       context.showAppToast(message: s.deviceOfflineError, type: AppToastType.error);
       return;
     }
     final detailNote = widget.releaseNote.trim().isNotEmpty ? widget.releaseNote.trim() : s.otaReleaseNoteFallback;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                s.firmwareUpgrade,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: _primaryPurple.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _firmwareTypeLabel(s),
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _primaryPurple),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              s.newFirmwareFound(widget.newFirmwareVersion),
-              style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.5),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              s.updateContentLabel,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _subTextColor),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(10)),
-              child: Text(detailNote, style: const TextStyle(fontSize: 12.5, color: Color(0xFF555555), height: 1.45)),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancel, style: const TextStyle(color: _subTextColor)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primaryPurple,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              elevation: 0,
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
-              final ok = await widget.onStartOtaUpgrade();
-              if (mounted) {
-                if (ok) {
-                  context.showAppToast(message: s.upgradeSuccess, type: AppToastType.success);
-                } else {
-                  context.showAppToast(message: s.upgradeTimeout, type: AppToastType.error);
-                }
-              }
-            },
+    final confirmed = await context.showAppDialog(
+      titleWidget: Row(
+        children: [
+          Expanded(
             child: Text(
-              s.confirmUpgrade,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              s.firmwareUpgrade,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: _primaryPurple.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              _firmwareTypeLabel(s),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _primaryPurple),
             ),
           ),
         ],
       ),
+      contentWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            s.newFirmwareFound(widget.newFirmwareVersion),
+            style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.5),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            s.updateContentLabel,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _subTextColor),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(10)),
+            child: Text(detailNote, style: const TextStyle(fontSize: 12.5, color: Color(0xFF555555), height: 1.45)),
+          ),
+        ],
+      ),
+      confirmText: s.confirmUpgrade,
     );
+    if (confirmed != true || !mounted) return;
+
+    context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
+    final ok = await widget.onStartOtaUpgrade();
+    if (mounted) {
+      if (ok) {
+        context.showAppToast(message: s.upgradeSuccess, type: AppToastType.success);
+      } else {
+        context.showAppToast(message: s.upgradeTimeout, type: AppToastType.error);
+      }
+    }
   }
 
   @override
@@ -231,18 +190,11 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
 
     return Scaffold(
       backgroundColor: _bgColor,
-      appBar: AppBar(
+      appBar: AppCommonAppBar(
+        title: s.deviceSetting,
         backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          s.deviceSetting,
-          style: const TextStyle(color: _textColor, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textColor, size: 20),
-          onPressed: () => context.pop(),
-        ),
+        foregroundColor: _textColor,
+        fallbackRoute: AppRoutes.tabDevice,
       ),
       body: SafeArea(
         child: ResponsiveFormContainer(
@@ -569,74 +521,6 @@ class DeviceSettingTile extends StatelessWidget {
           ),
         ),
         if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 50, color: Color(0xFFF0EFF5)),
-      ],
-    );
-  }
-}
-
-class _RenameDeviceDialog extends StatefulWidget {
-  final String initialName;
-  final S s;
-
-  const _RenameDeviceDialog({required this.initialName, required this.s});
-
-  @override
-  State<_RenameDeviceDialog> createState() => _RenameDeviceDialogState();
-}
-
-class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _textColor = Color(0xFF333333);
-  static const Color _subTextColor = Color(0xFF999999);
-
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initialName);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = widget.s;
-    return AlertDialog(
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
-        s.renameDevice,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
-      ),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 24,
-        decoration: InputDecoration(
-          hintText: s.enterNewDeviceName,
-          hintStyle: const TextStyle(color: _subTextColor, fontSize: 14),
-          filled: true,
-          fillColor: const Color(0xFFF6F7F9),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(s.cancel, style: const TextStyle(color: _subTextColor, fontSize: 14)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: Text(
-            s.confirm,
-            style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-        ),
       ],
     );
   }

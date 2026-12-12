@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import '../models/pet_dto.dart';
-import 'pet_image_preview.dart';
 
 /// 宠物照片墙卡片（默认 5 张 / 关联喂食器时动态切换 2 张 + 超量提醒 + 全屏大图预览）
 class PetPhotoSection extends StatelessWidget {
@@ -42,7 +42,9 @@ class PetPhotoSection extends StatelessWidget {
     final s = S.of(context)!;
     final int maxCount = _maxPhotos;
     final bool canAddMore = photos.length < maxCount;
-    final List<String> angleHints = isAiDevice ? [s.leftSideFull, s.rightSideFull] : [s.leftSideFull, s.rightSideFull, s.frontFull];
+    final List<String> angleHints = isAiDevice
+        ? [s.leftSideFull, s.rightSideFull]
+        : [s.leftSideFull, s.rightSideFull, s.frontFull];
 
     return Container(
       decoration: BoxDecoration(
@@ -83,15 +85,15 @@ class PetPhotoSection extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: onShowGuide,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.help_outline_rounded, size: 14.5, color: _primary),
-                        SizedBox(width: 3),
+                        const Icon(Icons.help_outline_rounded, size: 14.5, color: _primary),
+                        const SizedBox(width: 3),
                         Text(
                           s.shootingGuide,
-                          style: TextStyle(fontSize: 12, color: _primary, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 12, color: _primary, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -184,9 +186,9 @@ class PetPhotoSection extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       GestureDetector(
-                        onTap: () => PetImagePreview.showPhotos(
+                        onTap: () => AppImagePreview.showGallery(
                           context,
-                          photos: photos,
+                          urls: photos.map((e) => e.url).toList(),
                           initialIndex: index,
                           onDelete: onRemovePhoto,
                         ),
@@ -273,10 +275,7 @@ class PetPhotoSection extends StatelessWidget {
           if (!canAddMore && !_isOverAiLimit)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Text(
-                s.photoFull(maxCount),
-                style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
-              ),
+              child: Text(s.photoFull(maxCount), style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96))),
             ),
         ],
       ),

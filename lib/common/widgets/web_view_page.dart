@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class WebViewPage extends StatefulWidget {
@@ -13,7 +13,6 @@ class WebViewPage extends StatefulWidget {
   State<WebViewPage> createState() => _WebViewPageState();
 }
 
-// lib/common/widgets/web_view_page.dart
 class _WebViewPageState extends State<WebViewPage> {
   late final WebViewController _controller;
   bool _isLoading = true;
@@ -31,21 +30,23 @@ class _WebViewPageState extends State<WebViewPage> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
-            if (mounted)
+            if (mounted) {
               setState(() {
                 _isLoading = true;
                 _hasError = false;
               });
+            }
           },
           onPageFinished: (_) {
             if (mounted) setState(() => _isLoading = false);
           },
           onWebResourceError: (error) {
-            if (mounted)
+            if (mounted) {
               setState(() {
                 _isLoading = false;
                 _hasError = true;
               });
+            }
           },
         ),
       )
@@ -59,19 +60,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          widget.title,
-          style: const TextStyle(color: Color(0xFF333333), fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF333333), size: 20),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppCommonAppBar(title: widget.title, backgroundColor: Colors.white),
       body: Stack(
         children: [
           if (!_hasError) WebViewWidget(controller: _controller),

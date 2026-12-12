@@ -3,16 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../device_add_provider.dart';
 
 class ProvisionDiagnosticLogSheet {
-  static void show(BuildContext context, {required DeviceAddProvider provider}) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
+  static Future<void> show(BuildContext context, {required DeviceAddProvider provider}) {
+    return AppBottomSheet.show<void>(
+      context,
+      showDragHandle: false,
       builder: (_) =>
           ChangeNotifierProvider<DeviceAddProvider>.value(value: provider, child: const _ProvisionDiagnosticLogBody()),
     );
@@ -38,14 +37,9 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
 
         return Column(
           children: [
-            SizedBox(height: 10.h),
-            Container(
-              width: 38.w,
-              height: 4.h,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2.r)),
-            ),
+            AppBottomSheet.buildDragHandle(),
             Padding(
-              padding: EdgeInsets.fromLTRB(18.w, 10.h, 10.w, 8.h),
+              padding: EdgeInsets.fromLTRB(18.w, 6.h, 10.w, 8.h),
               child: Row(
                 children: [
                   Expanded(
@@ -91,7 +85,7 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
             Expanded(
               child: logs.isEmpty
                   ? Center(
-                      child: Text(s.emptyLogs, style: TextStyle(color: Colors.grey)),
+                      child: Text(s.emptyLogs, style: const TextStyle(color: Colors.grey)),
                     )
                   : SelectionArea(
                       child: ListView.builder(

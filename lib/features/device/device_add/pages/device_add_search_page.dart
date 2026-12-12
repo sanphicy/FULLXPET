@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/constants/dimens.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/device_add/device_add_provider.dart';
 import 'package:fullxpet/features/device/device_add/widgets/device_add_filter_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -71,68 +72,49 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     }
   }
 
-  void _showHelpDialog(DeviceAddProvider provider) {
+  Future<void> _showHelpDialog(DeviceAddProvider provider) async {
     final s = S.of(context)!;
     final steps = [s.deviceHelpStep1, s.deviceHelpStep2, s.deviceHelpStep3];
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: Text(
-          s.cantFindDevice,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: List.generate(steps.length, (index) {
-            return Padding(
-              padding: EdgeInsets.only(bottom: index == steps.length - 1 ? 0 : 12.h),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 20.w,
-                    height: 20.w,
-                    margin: EdgeInsets.only(top: 1.h),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: _primaryPurple.withValues(alpha: 0.12), shape: BoxShape.circle),
-                    child: Text(
-                      "${index + 1}",
-                      style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: _primaryPurple),
-                    ),
+    final shouldRescan = await context.showAppDialog(
+      title: s.cantFindDevice,
+      contentWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: List.generate(steps.length, (index) {
+          return Padding(
+            padding: EdgeInsets.only(bottom: index == steps.length - 1 ? 0 : 12.h),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 20.w,
+                  height: 20.w,
+                  margin: EdgeInsets.only(top: 1.h),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: _primaryPurple.withValues(alpha: 0.12), shape: BoxShape.circle),
+                  child: Text(
+                    "${index + 1}",
+                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: _primaryPurple),
                   ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Text(
-                      steps[index],
-                      style: TextStyle(fontSize: 13.5.sp, color: const Color(0xFF555555), height: 1.45),
-                    ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    steps[index],
+                    style: TextStyle(fontSize: 13.5.sp, color: const Color(0xFF555555), height: 1.45),
                   ),
-                ],
-              ),
-            );
-          }),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.iUnderstand, style: TextStyle(color: Colors.grey.shade600)),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              provider.startSearchDevices();
-            },
-            child: Text(
-              s.rescan,
-              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        }),
       ),
+      cancelText: s.iUnderstand,
+      confirmText: s.rescan,
     );
+    if (shouldRescan == true && mounted) {
+      provider.startSearchDevices();
+    }
   }
 
   @override
@@ -148,27 +130,17 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
 
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        elevation: 0,
+      appBar: AppCommonAppBar(
         backgroundColor: _bg,
-        centerTitle: true,
-        title: GestureDetector(
+        foregroundColor: _textMain,
+        fallbackRoute: AppRoutes.tabDevice,
+        titleWidget: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _handleTitleTap(provider),
           child: Text(
             s.addDevice,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textMain),
           ),
-        ),
-        leading: BackButton(
-          color: _textMain,
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(AppRoutes.tabDevice);
-            }
-          },
         ),
       ),
       body: SafeArea(

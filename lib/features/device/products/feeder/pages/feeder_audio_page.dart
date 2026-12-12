@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../models/feeder_audio_dto.dart';
 import '../viewmodels/feeder_audio_viewmodel.dart';
@@ -15,44 +16,30 @@ class FeederAudioPage extends StatelessWidget {
   static const Color _textSub = Color(0xFF777777);
 
   Future<void> _showRenameDialog(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
-    final newName = await showDialog<String>(
-      context: context,
-      builder: (_) => _RenameAudioDialog(currentName: item.name),
+    final s = S.of(context)!;
+    final newName = await context.showAppInputDialog(
+      title: s.renameRecording,
+      initialValue: item.name,
+      hintText: s.enterNewRecordingName,
+      confirmText: s.save,
+      maxLength: 20,
     );
 
     if (newName == null || newName.isEmpty || newName == item.name || !context.mounted) return;
     final ok = await vm.renameAudio(item.audioId, newName);
     if (!context.mounted) return;
     if (ok) {
-      context.showAppToast(message: S.of(context)!.recordingRenamed, type: AppToastType.success);
+      context.showAppToast(message: s.recordingRenamed, type: AppToastType.success);
     }
   }
 
   Future<void> _confirmDelete(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
     final s = S.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(s.deleteRecording, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        content: Text(
-          s.deleteRecordingConfirm(item.name),
-          style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              s.delete,
-              style: const TextStyle(color: Color(0xFFFF5A5F), fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await context.showAppDialog(
+      title: s.deleteRecording,
+      content: s.deleteRecordingConfirm(item.name),
+      confirmText: s.delete,
+      isDangerous: true,
     );
 
     if (confirmed != true || !context.mounted) return;
@@ -70,16 +57,7 @@ class FeederAudioPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: _bg,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          s.callRecording,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
-        ),
-        iconTheme: const IconThemeData(color: _textMain),
-      ),
+      appBar: AppCommonAppBar(title: s.callRecording, backgroundColor: _bg, foregroundColor: _textMain),
       body: SafeArea(
         child: Column(
           children: [
@@ -130,7 +108,7 @@ class FeederAudioPage extends StatelessWidget {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        SizedBox(height: 120),
+        const SizedBox(height: 120),
         Icon(Icons.record_voice_over_outlined, size: 52, color: Colors.grey.shade400),
         const SizedBox(height: 14),
         Text(
@@ -257,64 +235,6 @@ class FeederAudioPage extends StatelessWidget {
         s.syncFailed,
         style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F)),
       ),
-    );
-  }
-}
-
-class _RenameAudioDialog extends StatefulWidget {
-  final String currentName;
-  const _RenameAudioDialog({required this.currentName});
-
-  @override
-  State<_RenameAudioDialog> createState() => _RenameAudioDialogState();
-}
-
-class _RenameAudioDialogState extends State<_RenameAudioDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.currentName);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context)!;
-    return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(s.renameRecording, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLength: 20,
-        decoration: InputDecoration(
-          hintText: s.enterNewRecordingName,
-          counterText: '',
-          filled: true,
-          fillColor: const Color(0xFFF7F7FA),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: Text(
-            s.save,
-            style: const TextStyle(color: FeederAudioPage._primary, fontWeight: FontWeight.bold),
-          ),
-        ),
-      ],
     );
   }
 }

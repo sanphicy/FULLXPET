@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
@@ -26,13 +27,10 @@ class HealthDevicePickerSheet extends StatefulWidget {
     required DeviceProvider deviceProvider,
     required ValueChanged<DeviceItemDto> onSelected,
   }) {
-    return showModalBottomSheet(
-      context: context,
+    return AppBottomSheet.show<void>(
+      context,
       useRootNavigator: true,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.68),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      maxHeightFactor: 0.68,
       builder: (_) => HealthDevicePickerSheet(
         devices: devices,
         selectedDeviceId: selectedDeviceId,
@@ -78,68 +76,58 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
       return bSel.compareTo(aSel);
     });
 
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 4),
-            child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 12, 8),
+          child: Row(
+            children: [
+              Text(
+                s.switchDevice,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
+                child: Text(
+                  s.totalDevices(widget.devices.length),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
           ),
+        ),
+        if (showFilter)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 12, 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
             child: Row(
               children: [
-                Text(
-                  s.switchDevice,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
-                ),
+                _buildFilterChip('ALL', s.allDevicesCount(widget.devices.length)),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
-                  child: Text(
-                    s.totalDevices(widget.devices.length),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
-                  onPressed: () => Navigator.pop(context),
-                ),
+                _buildFilterChip('LITTER', s.litterBoxFilter(litterCount)),
+                const SizedBox(width: 8),
+                _buildFilterChip('FEEDER', s.feederFilter(feederCount)),
               ],
             ),
           ),
-          if (showFilter)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Row(
-                children: [
-                  _buildFilterChip('ALL', s.allDevicesCount(widget.devices.length)),
-                  const SizedBox(width: 8),
-                  _buildFilterChip('LITTER', s.litterBoxFilter(litterCount)),
-                  const SizedBox(width: 8),
-                  _buildFilterChip('FEEDER', s.feederFilter(feederCount)),
-                ],
-              ),
-            ),
-          const Divider(height: 1, color: _pillGray),
-          Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => _buildDeviceTile(s, filtered[index]),
-            ),
+        const Divider(height: 1, color: _pillGray),
+        Flexible(
+          child: ListView.separated(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            itemCount: filtered.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, index) => _buildDeviceTile(s, filtered[index]),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

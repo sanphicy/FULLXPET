@@ -33,31 +33,11 @@ class _FeederSettingView extends StatelessWidget {
   }) async {
     final s = S.of(context)!;
     if (!vm.isTimerEnabled) {
-      final bool? confirmed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(s.timerModeNoticeTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            content: Text(
-              s.timerModeNoticeContent,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(
-                  s.agreeAndEnable,
-                  style: const TextStyle(color: primaryPurple, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          );
-        },
+      final bool? confirmed = await context.showAppDialog(
+        title: s.timerModeNoticeTitle,
+        content: s.timerModeNoticeContent,
+        confirmText: s.agreeAndEnable,
+        cancelText: s.cancel,
       );
 
       if (confirmed != true || !context.mounted) return;

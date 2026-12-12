@@ -1153,6 +1153,18 @@ abstract class S {
   /// **'配网原始日志（{count}）'**
   String provisionLogTitle(Object count);
 
+  /// No description provided for @bleCharacteristicNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到设备蓝牙通信通道，请重新配对'**
+  String get bleCharacteristicNotFound;
+
+  /// No description provided for @blePayloadTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'配网数据过长，超出蓝牙协议限制'**
+  String get blePayloadTooLarge;
+
   /// No description provided for @logCopied.
   ///
   /// In zh, this message translates to:
@@ -1318,7 +1330,7 @@ abstract class S {
   /// No description provided for @guideStep3.
   ///
   /// In zh, this message translates to:
-  /// **'3. 向左滑动设备卡片可重命名或删除'**
+  /// **'3. 点击设备卡片进入详情，可在设置中重命名或删除'**
   String get guideStep3;
 
   /// No description provided for @guideStep4.

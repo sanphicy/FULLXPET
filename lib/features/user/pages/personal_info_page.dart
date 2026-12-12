@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -8,11 +7,12 @@ import 'package:fullxpet/common/models/user_dto.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_image_picker_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/user/viewmodels/user_view_model.dart';
 import 'package:fullxpet/features/user/widgets/delete_account_dialog.dart';
-import 'package:fullxpet/features/user/widgets/edit_nickname_dialog.dart';
 
 class PersonalInfoPage extends StatelessWidget {
   const PersonalInfoPage({super.key});
@@ -27,7 +27,12 @@ class _PersonalInfoView extends StatelessWidget {
   const _PersonalInfoView();
 
   Future<void> _handleEditNickname(BuildContext context, UserViewModel vm, String currentNickname, S s) async {
-    final newName = await EditNicknameDialog.show(context, initialNickname: currentNickname);
+    final newName = await context.showAppInputDialog(
+      title: s.editNickname,
+      initialValue: currentNickname,
+      hintText: s.enterNewNickname,
+      confirmText: s.confirm,
+    );
     if (!context.mounted || newName == null || newName.isEmpty || newName == currentNickname) return;
 
     final success = await vm.updateNickname(newName);
@@ -43,37 +48,10 @@ class _PersonalInfoView extends StatelessWidget {
     }
   }
 
-  void _showImagePicker(BuildContext context, UserViewModel vm, S s) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: Text(s.chooseFromGallery),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _handleUploadAvatar(context, vm, ImageSource.gallery, s);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: Text(s.takePhoto),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _handleUploadAvatar(context, vm, ImageSource.camera, s);
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  Future<void> _showImagePicker(BuildContext context, UserViewModel vm, S s) async {
+    final source = await AppImagePickerSheet.show(context);
+    if (source == null || !context.mounted) return;
+    await _handleUploadAvatar(context, vm, source, s);
   }
 
   void _handleDeleteAccount(BuildContext context, UserViewModel vm, String account) {
@@ -105,19 +83,7 @@ class _PersonalInfoView extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          s.personalInfo,
-          style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppCommonAppBar(title: s.personalInfo, backgroundColor: Colors.white),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 500,

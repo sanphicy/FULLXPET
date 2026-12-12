@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
 import 'package:fullxpet/locator.dart';
+import 'package:fullxpet/routes/app_router.dart';
 import '../models/pet_dto.dart';
 import '../pet_provider.dart';
 import '../widgets/breed_picker_sheet.dart';
-import '../widgets/pet_image_preview.dart';
 import '../widgets/pet_photo_guide_sheet.dart';
 import '../widgets/pet_photo_section.dart';
 
@@ -267,146 +269,128 @@ class _PetEditPageState extends State<PetEditPage> {
     final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
     final bool wasAiDevice = _hasAiRecognitionDevice(devices);
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    AppBottomSheet.show<void>(
+      context,
+      maxHeightFactor: 0.7,
       builder: (ctx) {
         return StatefulBuilder(
           builder: (sheetCtx, setSheetState) {
-            return Container(
-              constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.7),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(height: 10),
-                    Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(color: const Color(0xFFE2E2EA), borderRadius: BorderRadius.circular(2)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  s.selectBoundDevices,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF222222),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  s.multiDeviceSubtitle,
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => Navigator.pop(ctx),
-                            icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1, color: Color(0xFFF0F0F5)),
-                    Flexible(
-                      child: devices.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 36),
-                              child: Center(
-                                child: Text(
-                                  s.noBindableDevice,
-                                  style: const TextStyle(color: Color(0xFF8C8C96), fontSize: 13),
-                                ),
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.selectBoundDevices,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF222222),
                               ),
-                            )
-                          : ListView.separated(
-                              shrinkWrap: true,
-                              physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                              itemCount: devices.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 10),
-                              itemBuilder: (_, index) {
-                                final d = devices[index];
-                                final isSelected = tempSelected.contains(d.deviceId);
-                                final displayId = deviceProvider.resolveDisplayId(d);
-
-                                return _buildDevicePickerOption(
-                                  title: d.nickname.isNotEmpty ? d.nickname : displayId,
-                                  subtitle: 'ID: $displayId',
-                                  icon: Icons.devices_rounded,
-                                  productId: d.productId,
-                                  isSelected: isSelected,
-                                  onTap: () {
-                                    setSheetState(() {
-                                      if (isSelected) {
-                                        tempSelected.remove(d.deviceId);
-                                      } else {
-                                        tempSelected.add(d.deviceId);
-                                      }
-                                    });
-                                  },
-                                );
-                              },
                             ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _primaryPurple,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _selectedDeviceIds
-                                ..clear()
-                                ..addAll(tempSelected);
-                            });
-                            Navigator.pop(ctx);
-
-                            // 若本次新勾选了 AI 识别设备，根据当前照片状态给予轻量提示
-                            final isNowAiDevice = _hasAiRecognitionDevice(devices);
-                            if (!wasAiDevice && isNowAiDevice && mounted) {
-                              if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
-                                context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
-                              } else if (_avatarPath.isEmpty ||
-                                  _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
-                                context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
-                              }
-                            }
-                          },
-                          child: Text(
-                            tempSelected.isEmpty ? s.confirmNoBind : s.confirmSelectedDevices(tempSelected.length),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                          ),
+                            const SizedBox(height: 2),
+                            Text(
+                              s.multiDeviceSubtitle,
+                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const Divider(height: 1, color: Color(0xFFF0F0F5)),
+                Flexible(
+                  child: devices.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 36),
+                          child: Center(
+                            child: Text(
+                              s.noBindableDevice,
+                              style: const TextStyle(color: Color(0xFF8C8C96), fontSize: 13),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          itemCount: devices.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, index) {
+                            final d = devices[index];
+                            final isSelected = tempSelected.contains(d.deviceId);
+                            final displayId = deviceProvider.resolveDisplayId(d);
+
+                            return _buildDevicePickerOption(
+                              title: d.nickname.isNotEmpty ? d.nickname : displayId,
+                              subtitle: 'ID: $displayId',
+                              icon: Icons.devices_rounded,
+                              productId: d.productId,
+                              isSelected: isSelected,
+                              onTap: () {
+                                setSheetState(() {
+                                  if (isSelected) {
+                                    tempSelected.remove(d.deviceId);
+                                  } else {
+                                    tempSelected.add(d.deviceId);
+                                  }
+                                });
+                              },
+                            );
+                          },
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primaryPurple,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _selectedDeviceIds
+                            ..clear()
+                            ..addAll(tempSelected);
+                        });
+                        Navigator.pop(ctx);
+
+                        // 若本次新勾选了 AI 识别设备，根据当前照片状态给予轻量提示
+                        final isNowAiDevice = _hasAiRecognitionDevice(devices);
+                        if (!wasAiDevice && isNowAiDevice && mounted) {
+                          if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
+                            context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
+                          } else if (_avatarPath.isEmpty || _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
+                            context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
+                          }
+                        }
+                      },
+                      child: Text(
+                        tempSelected.isEmpty ? s.confirmNoBind : s.confirmSelectedDevices(tempSelected.length),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -503,35 +487,14 @@ class _PetEditPageState extends State<PetEditPage> {
   /// 绑定喂食器且照片超过 2 张时的保存前软提醒
   Future<bool> _confirmSaveWhenPhotosOverAiLimit() async {
     final s = S.of(context)!;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          s.photoCountNotice,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
-        ),
-        content: Text(
-          s.photoOverLimitContent,
-          style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.saveAnyway, style: const TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              s.goTrim,
-              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final goTrim = await context.showAppDialog(
+      title: s.photoCountNotice,
+      content: s.photoOverLimitContent,
+      cancelText: s.saveAnyway,
+      confirmText: s.goTrim,
     );
 
-    if (result == false) {
+    if (goTrim == true) {
       final photoCtx = _photoSectionKey.currentContext;
       if (photoCtx != null && mounted) {
         Scrollable.ensureVisible(
@@ -543,7 +506,7 @@ class _PetEditPageState extends State<PetEditPage> {
       }
       return false;
     }
-    return result == true;
+    return goTrim == false;
   }
 
   /// 绑定喂食器但未上传头像或侧身照时的保存前软提醒
@@ -561,32 +524,14 @@ class _PetEditPageState extends State<PetEditPage> {
       tipText = s.missingPhotoHint;
     }
 
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          s.photoSupplementNotice,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
-        ),
-        content: Text(tipText, style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.45)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.uploadLater, style: const TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              s.goUpload,
-              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final goUpload = await context.showAppDialog(
+      title: s.photoSupplementNotice,
+      content: tipText,
+      cancelText: s.uploadLater,
+      confirmText: s.goUpload,
     );
 
-    if (result == false) {
+    if (goUpload == true) {
       final targetCtx = (missingAvatar ? _avatarSectionKey : _photoSectionKey).currentContext;
       if (targetCtx != null && mounted) {
         Scrollable.ensureVisible(
@@ -598,7 +543,7 @@ class _PetEditPageState extends State<PetEditPage> {
       }
       return false;
     }
-    return result == true;
+    return goUpload == false;
   }
 
   Future<void> _submit() async {
@@ -669,9 +614,10 @@ class _PetEditPageState extends State<PetEditPage> {
       setState(() => _isSaving = false);
       if (ok) {
         context.showAppToast(message: S.of(context)!.operationSuccess, type: AppToastType.success);
-        context.pop();
-      } else if (!provider.hasError) {
-        context.showAppToast(message: S.of(context)!.saveFailed, type: AppToastType.error);
+        AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.petList);
+      } else {
+        final msg = provider.errorMsg.isNotEmpty ? provider.errorMsg : S.of(context)!.saveFailed;
+        context.showAppToast(message: msg, type: AppToastType.error);
       }
     }
   }
@@ -692,24 +638,16 @@ class _PetEditPageState extends State<PetEditPage> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF9F9FC),
-        appBar: AppBar(
-          title: Text(
-            _isEditMode ? s.editPet : s.addPet,
-            style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          centerTitle: true,
+        appBar: AppCommonAppBar(
+          title: _isEditMode ? s.editPet : s.addPet,
           backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-            onPressed: () {
-              if (_isSaving || _isUploadingAvatar || _isUploadingPhoto) {
-                context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
-                return;
-              }
-              context.pop();
-            },
-          ),
+          onBack: () {
+            if (isBusy) {
+              context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
+              return;
+            }
+            AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.petList);
+          },
         ),
         body: SafeArea(
           child: ResponsiveFormContainer(
@@ -731,10 +669,13 @@ class _PetEditPageState extends State<PetEditPage> {
                             GestureDetector(
                               onTap: () {
                                 if (_avatarDisplay.isNotEmpty) {
-                                  PetImagePreview.showAvatar(
+                                  AppImagePreview.showSingle(
                                     context,
                                     imageUrl: _avatarDisplay,
-                                    onReplace: () => _showImagePicker(isAvatar: true),
+                                    title: s.petAvatar,
+                                    actionLabel: s.replaceAvatar,
+                                    actionIcon: Icons.photo_camera_outlined,
+                                    onAction: () => _showImagePicker(isAvatar: true),
                                   );
                                 } else {
                                   _showImagePicker(isAvatar: true);

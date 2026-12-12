@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/features/device/device_list/device_card.dart';
@@ -41,119 +43,104 @@ class _DeviceListPageState extends State<DeviceListPage> {
   /// 多 Tab (>4) 时的底部全部分类抽屉
   void _openCategoryDrawer(BuildContext context, DeviceProvider provider, FilterTabList tabs) {
     final s = S.of(context)!;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.quickFilterTitle,
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
-                        ),
-                        SizedBox(height: 2),
-                        Text(s.quickFilterSubtitle, style: TextStyle(fontSize: 11, color: _textMuted)),
-                      ],
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
-                      onPressed: () => Navigator.pop(ctx),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: tabs.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.55,
-                  ),
-                  itemBuilder: (context, index) {
-                    final tab = tabs[index];
-                    final isSelected = provider.selectedCategoryKey == tab.key;
-                    return GestureDetector(
-                      onTap: () {
-                        provider.selectCategory(tab.key);
-                        Navigator.pop(ctx);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isSelected ? _primaryLight : _bgPage,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: isSelected ? _primaryPurple : Colors.transparent, width: 1.2),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Icon(
-                                  tab.key == 'ALL' ? Icons.grid_view_rounded : Icons.pets_rounded,
-                                  size: 15,
-                                  color: isSelected ? _primaryPurple : _textSub,
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    s.deviceUnit(tab.count),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: isSelected ? _primaryPurple : _textSub,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              tab.label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: isSelected ? _primaryPurple : _textMain,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.quickFilterTitle,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
                       ),
-                    );
-                  },
+                      const SizedBox(height: 2),
+                      Text(s.quickFilterSubtitle, style: const TextStyle(fontSize: 11, color: _textMuted)),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: tabs.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.55,
                 ),
-              ],
-            ),
+                itemBuilder: (context, index) {
+                  final tab = tabs[index];
+                  final isSelected = provider.selectedCategoryKey == tab.key;
+                  return GestureDetector(
+                    onTap: () {
+                      provider.selectCategory(tab.key);
+                      Navigator.pop(ctx);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: isSelected ? _primaryLight : _bgPage,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isSelected ? _primaryPurple : Colors.transparent, width: 1.2),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Icon(
+                                tab.key == 'ALL' ? Icons.grid_view_rounded : Icons.pets_rounded,
+                                size: 15,
+                                color: isSelected ? _primaryPurple : _textSub,
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                                child: Text(
+                                  s.deviceUnit(tab.count),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected ? _primaryPurple : _textSub,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            tab.label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: isSelected ? _primaryPurple : _textMain,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         );
       },
@@ -161,52 +148,20 @@ class _DeviceListPageState extends State<DeviceListPage> {
   }
 
   void _showHelpDialog(BuildContext context, S s) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          backgroundColor: const Color(0xFFF4F5F0),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Text(
-                    s.useGuide,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _buildGuideItem(s.guideStep1),
-                _buildGuideItem(s.guideStep2),
-                _buildGuideItem(s.guideStep3),
-                _buildGuideItem(s.guideStep4),
-                const SizedBox(height: 24),
-                Center(
-                  child: SizedBox(
-                    width: 140,
-                    height: 40,
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF999999), width: 1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                      ),
-                      onPressed: () => Navigator.pop(ctx),
-                      child: Text(
-                        s.iUnderstand,
-                        style: const TextStyle(fontSize: 14, color: _textMain, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    context.showAppDialog(
+      title: s.useGuide,
+      contentWidget: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildGuideItem(s.guideStep1),
+          _buildGuideItem(s.guideStep2),
+          _buildGuideItem(s.guideStep3),
+          _buildGuideItem(s.guideStep4),
+        ],
+      ),
+      confirmText: s.iUnderstand,
+      showCancel: false,
     );
   }
 
@@ -635,7 +590,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
         Icon(Icons.pets_rounded, size: 72, color: Colors.grey.shade300),
         const SizedBox(height: 14),
         Center(
-          child: Text(s.noDeviceBoundEmpty, style: TextStyle(fontSize: 13, color: _textMuted)),
+          child: Text(s.noDeviceBoundEmpty, style: const TextStyle(fontSize: 13, color: _textMuted)),
         ),
       ],
     );

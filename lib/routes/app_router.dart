@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/web_view_page.dart';
 import 'package:fullxpet/core/services/nav_service.dart';
 
@@ -263,7 +264,7 @@ class AppRouter {
       builder: (context, state) {
         final s = S.of(context)!;
         return Scaffold(
-          appBar: AppBar(title: Text(s.deviceUnsupportedTitle)),
+          appBar: AppCommonAppBar(title: s.deviceUnsupportedTitle, fallbackRoute: AppRoutes.tabDevice),
           body: Center(child: Text(s.deviceUnsupportedDesc)),
         );
       },

@@ -1,52 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
-import '../models/pet_dto.dart';
 
-/// 宠物头像 / 照片墙全屏大图预览（支持双指缩放、双击放大、左右滑动、删除/更换）
-class PetImagePreview {
-  /// 预览单张头像（底部带「更换头像」入口）
-  static Future<void> showAvatar(BuildContext context, {required String imageUrl, VoidCallback? onReplace}) {
-    if (imageUrl.trim().isEmpty) return Future.value();
-    return _open(context, urls: [imageUrl], initialIndex: 0, isAvatarMode: true, onReplaceAvatar: onReplace);
-  }
-
-  /// 预览宠物照片墙（支持左右滑动切换与删除当前张）
-  static Future<void> showPhotos(
+/// 全站统一全屏大图预览（支持双指缩放、双击放大/还原、多图左右滑动、删除与自定义底部操作）
+class AppImagePreview {
+  /// 预览单张图片（可选顶部标题与底部操作按钮，如宠物头像「更换头像」）
+  static Future<void> showSingle(
     BuildContext context, {
-    required List<PetPhotoDto> photos,
-    required int initialIndex,
-    ValueChanged<int>? onDelete,
+    required String imageUrl,
+    String? title,
+    String? actionLabel,
+    IconData? actionIcon,
+    VoidCallback? onAction,
   }) {
-    if (photos.isEmpty) return Future.value();
+    if (imageUrl.trim().isEmpty) return Future.value();
     return _open(
       context,
-      urls: photos.map((e) => e.url).toList(),
-      initialIndex: initialIndex,
-      isAvatarMode: false,
-      onDeletePhoto: onDelete,
+      urls: [imageUrl],
+      initialIndex: 0,
+      isSingleMode: true,
+      singleTitle: title,
+      actionLabel: actionLabel,
+      actionIcon: actionIcon,
+      onAction: onAction,
     );
+  }
+
+  /// 预览多张图片画廊（支持左右滑动切换及可选的删除当前张回调）
+  static Future<void> showGallery(
+    BuildContext context, {
+    required List<String> urls,
+    int initialIndex = 0,
+    ValueChanged<int>? onDelete,
+  }) {
+    if (urls.isEmpty) return Future.value();
+    return _open(context, urls: urls, initialIndex: initialIndex, isSingleMode: false, onDeletePhoto: onDelete);
   }
 
   static Future<void> _open(
     BuildContext context, {
     required List<String> urls,
     required int initialIndex,
-    required bool isAvatarMode,
-    VoidCallback? onReplaceAvatar,
+    required bool isSingleMode,
+    String? singleTitle,
+    String? actionLabel,
+    IconData? actionIcon,
+    VoidCallback? onAction,
     ValueChanged<int>? onDeletePhoto,
   }) {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'pet_image_preview',
+      barrierLabel: 'app_image_preview',
       barrierColor: Colors.black.withValues(alpha: 0.94),
       transitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (_, __, ___) => _PetImagePreviewView(
+      pageBuilder: (_, __, ___) => _AppImagePreviewView(
         initialUrls: urls,
         initialIndex: initialIndex,
-        isAvatarMode: isAvatarMode,
-        onReplaceAvatar: onReplaceAvatar,
+        isSingleMode: isSingleMode,
+        singleTitle: singleTitle,
+        actionLabel: actionLabel,
+        actionIcon: actionIcon,
+        onAction: onAction,
         onDeletePhoto: onDeletePhoto,
       ),
       transitionBuilder: (_, anim, __, child) {
@@ -56,26 +71,32 @@ class PetImagePreview {
   }
 }
 
-class _PetImagePreviewView extends StatefulWidget {
+class _AppImagePreviewView extends StatefulWidget {
   final List<String> initialUrls;
   final int initialIndex;
-  final bool isAvatarMode;
-  final VoidCallback? onReplaceAvatar;
+  final bool isSingleMode;
+  final String? singleTitle;
+  final String? actionLabel;
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
   final ValueChanged<int>? onDeletePhoto;
 
-  const _PetImagePreviewView({
+  const _AppImagePreviewView({
     required this.initialUrls,
     required this.initialIndex,
-    required this.isAvatarMode,
-    this.onReplaceAvatar,
+    required this.isSingleMode,
+    this.singleTitle,
+    this.actionLabel,
+    this.actionIcon,
+    this.onAction,
     this.onDeletePhoto,
   });
 
   @override
-  State<_PetImagePreviewView> createState() => _PetImagePreviewViewState();
+  State<_AppImagePreviewView> createState() => _AppImagePreviewViewState();
 }
 
-class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
+class _AppImagePreviewViewState extends State<_AppImagePreviewView> {
   late final PageController _pageController;
   late List<String> _urls;
   late int _currentIndex;
@@ -122,6 +143,10 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
+    final String? topBadgeText = widget.isSingleMode
+        ? (widget.singleTitle != null && widget.singleTitle!.isNotEmpty ? widget.singleTitle : null)
+        : '${_currentIndex + 1} / ${_urls.length}';
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -156,19 +181,20 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
               right: 16,
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(14),
+                  if (topBadgeText != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        topBadgeText,
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                    child: Text(
-                      widget.isAvatarMode ? s.petAvatar : '${_currentIndex + 1} / ${_urls.length}',
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
                   const Spacer(),
-                  if (!widget.isAvatarMode && widget.onDeletePhoto != null) ...[
+                  if (!widget.isSingleMode && widget.onDeletePhoto != null) ...[
                     IconButton(
                       onPressed: _handleDeleteCurrent,
                       style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.14)),
@@ -186,7 +212,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                 ],
               ),
             ),
-            if (widget.isAvatarMode && widget.onReplaceAvatar != null)
+            if (widget.isSingleMode && widget.onAction != null && widget.actionLabel != null)
               Positioned(
                 left: 24,
                 right: 24,
@@ -204,10 +230,13 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
                       ),
                       onPressed: () {
                         Navigator.pop(context);
-                        widget.onReplaceAvatar?.call();
+                        widget.onAction?.call();
                       },
-                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                      label: Text(s.replaceAvatar, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      icon: Icon(widget.actionIcon ?? Icons.photo_camera_outlined, size: 18),
+                      label: Text(
+                        widget.actionLabel!,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ),
@@ -219,7 +248,7 @@ class _PetImagePreviewViewState extends State<_PetImagePreviewView> {
   }
 }
 
-/// 单张可双指缩放 + 双击放大/还原的图片视图
+/// 单张可双指缩放 + 双击放大/还原的网络图片视图
 class _ZoomableNetworkImage extends StatefulWidget {
   final String url;
   final VoidCallback onSingleTap;
@@ -314,9 +343,9 @@ class _ZoomableNetworkImageState extends State<_ZoomableNetworkImage> with Singl
             errorBuilder: (_, __, ___) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.broken_image_outlined, color: Colors.white54, size: 44),
-                SizedBox(height: 8),
-                Text(s.imageLoadFailed, style: TextStyle(color: Colors.white54, fontSize: 13)),
+                const Icon(Icons.broken_image_outlined, color: Colors.white54, size: 44),
+                const SizedBox(height: 8),
+                Text(s.imageLoadFailed, style: const TextStyle(color: Colors.white54, fontSize: 13)),
               ],
             ),
           ),

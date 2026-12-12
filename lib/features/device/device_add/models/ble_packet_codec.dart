@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:fullxpet/core/hardware/ble_exception.dart';
 import 'discovered_device.dart';
 
 typedef BlePacket = List<int>;
@@ -32,7 +33,7 @@ class BlePacketCodec {
 
     if (mode == ProvisionMode.hooget) {
       if (totalLength > 255) {
-        throw Exception("JSON 长度超过 255 字节限制");
+        throw BleException(BleErrorCode.payloadTooLarge, detail: 'hooget:$totalLength');
       }
       final List<BlePacket> packets = [];
       final int firstPacketDataLen = totalLength > 18 ? 18 : totalLength;
@@ -52,7 +53,7 @@ class BlePacketCodec {
       const int chunkSize = 18;
       final int totalPackets = (totalLength / chunkSize).ceil();
       if (totalPackets > 255) {
-        throw Exception("数据过长，超过协议支持的 255 个分包限制");
+        throw BleException(BleErrorCode.payloadTooLarge, detail: 'junvine:$totalPackets');
       }
 
       final List<BlePacket> packets = [];

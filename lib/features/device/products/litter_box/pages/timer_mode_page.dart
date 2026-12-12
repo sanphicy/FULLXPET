@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
@@ -76,7 +76,7 @@ class _TimerModePageState extends State<TimerModePage> {
       if (success) {
         setState(() => _hasChanges = false);
         context.showAppToast(message: s.saveTimersSuccess, type: AppToastType.success);
-        context.pop();
+        AppCommonAppBar.popOrFallback(context);
       } else {
         context.showAppToast(message: s.saveTimersFailed, type: AppToastType.error);
       }
@@ -90,18 +90,10 @@ class _TimerModePageState extends State<TimerModePage> {
 
     return Scaffold(
       backgroundColor: _bgColor,
-      appBar: AppBar(
+      appBar: AppCommonAppBar(
+        title: s.timerSchedule,
         backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          s.timerSchedule,
-          style: const TextStyle(color: _textColor, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textColor, size: 20),
-          onPressed: () => context.pop(),
-        ),
+        foregroundColor: _textColor,
         actions: [
           if (_hasChanges)
             TextButton(

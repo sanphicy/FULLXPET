@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import '../device_add_provider.dart';
 
 class DeviceAddFilterSheet {
-  static void show(BuildContext context, DeviceAddProvider provider) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
+  static Future<void> show(BuildContext context, DeviceAddProvider provider) {
+    return AppBottomSheet.show<void>(
+      context,
+      adjustForKeyboard: true,
       builder: (_) => _DeviceAddFilterSheetBody(provider: provider),
     );
   }
@@ -48,20 +47,13 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 20.w, right: 20.w, top: 20.h),
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2.r)),
-            ),
-          ),
-          SizedBox(height: 20.h),
           Text(
             s.searchProvisionSettings,
             style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
@@ -78,10 +70,7 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(s.autoFetchWifi, style: const TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: Text(
-              s.autoFetchWifiSubtitle,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
+            subtitle: Text(s.autoFetchWifiSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
             value: _autoFetchWifi,
             onChanged: (val) => setState(() => _autoFetchWifi = val),
             activeThumbColor: _primaryPurple,
@@ -120,10 +109,9 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
             },
             child: Text(
               s.saveAndRescan,
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ),
-          SizedBox(height: 20.h),
         ],
       ),
     );

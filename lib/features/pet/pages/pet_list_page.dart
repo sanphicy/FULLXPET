@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
@@ -32,40 +33,21 @@ class _PetListPageState extends State<PetListPage> {
     });
   }
 
-  void _showDeleteDialog(BuildContext context, PetDto pet) {
+  Future<void> _showDeleteDialog(BuildContext context, PetDto pet) async {
     final s = S.of(context)!;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(s.deletePet, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        content: Text(s.deletePetConfirm(pet.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF37474),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              final provider = context.read<PetProvider>();
-              final success = await provider.deletePet(pet.id);
-              if (mounted && success) {
-                context.showAppToast(message: s.petDeleted, type: AppToastType.success);
-              }
-            },
-            child: Text(
-              s.delete,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await context.showAppDialog(
+      title: s.deletePet,
+      content: s.deletePetConfirm(pet.name),
+      confirmText: s.delete,
+      isDangerous: true,
     );
+    if (confirmed != true || !mounted) return;
+
+    final provider = context.read<PetProvider>();
+    final success = await provider.deletePet(pet.id);
+    if (mounted && success) {
+      context.showAppToast(message: s.petDeleted, type: AppToastType.success);
+    }
   }
 
   @override
@@ -75,18 +57,9 @@ class _PetListPageState extends State<PetListPage> {
 
     return Scaffold(
       backgroundColor: _bgLight,
-      appBar: AppBar(
-        title: Text(
-          s.petArchive,
-          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+      appBar: AppCommonAppBar(
+        title: s.petArchive,
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
-        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.add_circle_outline_rounded, color: _primaryPurple, size: 24),

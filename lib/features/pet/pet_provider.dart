@@ -115,7 +115,7 @@ class PetProvider extends BaseProvider {
       notifyListeners();
       return true;
     } catch (e) {
-      setError(ApiException.from(e).message);
+      setError(ApiException.from(e).message, showToast: false);
       return false;
     } finally {
       setLoading(false);
@@ -173,7 +173,7 @@ class PetProvider extends BaseProvider {
       }
       return true;
     } catch (e) {
-      setError(ApiException.from(e).message);
+      setError(ApiException.from(e).message, showToast: false);
       return false;
     } finally {
       setLoading(false);

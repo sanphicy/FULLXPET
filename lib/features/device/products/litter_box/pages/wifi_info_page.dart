@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
@@ -18,17 +18,10 @@ class WifiInfoPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9F9FC),
-      appBar: AppBar(
-        title: Text(
-          s.wifiInfoTitle,
-          style: const TextStyle(color: textColor, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+      appBar: AppCommonAppBar(
+        title: s.wifiInfoTitle,
         backgroundColor: const Color(0xFFF9F9FC),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
-          onPressed: () => context.pop(),
-        ),
+        foregroundColor: textColor,
       ),
       body: SafeArea(
         child: ResponsiveFormContainer(

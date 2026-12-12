@@ -86,6 +86,8 @@
   "addSuccess": "Added successfully",
   "enterDevice": "Open Device",
   "provisionLogTitle": "Provisioning Logs ({count})",
+  "bleCharacteristicNotFound": "Bluetooth communication channel not found, please pair again",
+  "blePayloadTooLarge": "Configuration data is too long for Bluetooth protocol",
   "logCopied": "All logs copied",
   "emptyLogs": "No logs",
   "selectNearbyWifi": "Select Nearby Wi-Fi"

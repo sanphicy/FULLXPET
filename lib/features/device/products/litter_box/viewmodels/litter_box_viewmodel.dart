@@ -437,7 +437,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   bool _checkOnline() {
     if (!isOnline) {
-      setError(_s.offline);
+      setError(_s.deviceOfflineError);
       return false;
     }
     return true;

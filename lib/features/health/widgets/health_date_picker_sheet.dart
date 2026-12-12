@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/features/health/models/health_stats_dto.dart';
 
 class HealthDatePickerSheet extends StatefulWidget {
@@ -24,12 +25,9 @@ class HealthDatePickerSheet extends StatefulWidget {
     required DateTime minDate,
     required ValueChanged<DateTime> onSelected,
   }) {
-    return showModalBottomSheet(
-      context: context,
+    return AppBottomSheet.show<void>(
+      context,
       useRootNavigator: true,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) =>
           HealthDatePickerSheet(period: period, initialDate: initialDate, minDate: minDate, onSelected: onSelected),
     );
@@ -99,57 +97,49 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  _sheetTitle(s),
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(
+                _sheetTitle(s),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _pickAndClose(_today),
+                style: TextButton.styleFrom(
+                  foregroundColor: _primaryPurple,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => _pickAndClose(_today),
-                  style: TextButton.styleFrom(
-                    foregroundColor: _primaryPurple,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: Text(
-                    widget.period == HealthPeriod.year
-                        ? s.thisYear
-                        : (widget.period == HealthPeriod.month ? s.thisMonth : s.today),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
+                child: Text(
+                  widget.period == HealthPeriod.year
+                      ? s.thisYear
+                      : (widget.period == HealthPeriod.month ? s.thisMonth : s.today),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
-                  onPressed: () => Navigator.pop(context),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            switch (widget.period) {
-              HealthPeriod.day || HealthPeriod.week => _buildCalendarView(s),
-              HealthPeriod.month => _buildMonthGridView(s),
-              HealthPeriod.year => _buildYearGridView(s),
-            },
-          ],
-        ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                onPressed: () => Navigator.pop(context),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          switch (widget.period) {
+            HealthPeriod.day || HealthPeriod.week => _buildCalendarView(s),
+            HealthPeriod.month => _buildMonthGridView(s),
+            HealthPeriod.year => _buildYearGridView(s),
+          },
+        ],
       ),
     );
   }

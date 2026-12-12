@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -64,39 +65,15 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
     return s.relatedDevice;
   }
 
-  void _previewImage(String url) {
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            InteractiveViewer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 48),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: IconButton(
-                style: IconButton.styleFrom(backgroundColor: Colors.black45),
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
-                onPressed: () => Navigator.pop(ctx),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _previewAttachment(List<FeedbackAttachmentDto> attachments, int index) {
+    final target = attachments[index];
+    if (target.url.isEmpty) return;
+
+    final validUrls = attachments.map((e) => e.url).where((u) => u.isNotEmpty).toList();
+    final initialIndex = validUrls.indexOf(target.url);
+    if (initialIndex == -1) return;
+
+    AppImagePreview.showGallery(context, urls: validUrls, initialIndex: initialIndex);
   }
 
   Color _statusColor(FeedbackStatus status) {
@@ -130,20 +107,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
     final s = S.of(context)!;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FA),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        scrolledUnderElevation: 0,
-        title: Text(
-          s.feedbackDetail,
-          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppCommonAppBar(title: s.feedbackDetail, backgroundColor: Colors.transparent),
       body: SafeArea(
         child: ResponsiveFormContainer(maxWidth: 600, alignment: Alignment.topCenter, child: _buildBody(s)),
       ),
@@ -289,9 +253,11 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
-                    children: item.attachments.map((img) {
+                    children: item.attachments.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final img = entry.value;
                       return GestureDetector(
-                        onTap: img.url.isNotEmpty ? () => _previewImage(img.url) : null,
+                        onTap: img.url.isNotEmpty ? () => _previewAttachment(item.attachments, index) : null,
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(

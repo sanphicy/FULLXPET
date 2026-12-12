@@ -9,6 +9,7 @@ import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
+import 'package:fullxpet/core/hardware/ble_exception.dart';
 import 'package:fullxpet/core/hardware/bluetooth_manager.dart';
 import 'package:fullxpet/locator.dart';
 import 'models/discovered_device.dart';
@@ -244,7 +245,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       if (adapterState != BluetoothAdapterState.on) {
         _isBleConnected = false;
         _addLog("重连失败：手机蓝牙未开启", isError: true);
-        setError(_s.bleTurnedOff);
+        setError(_s.bleTurnedOff, showToast: false);
         return false;
       }
 
@@ -259,7 +260,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
         _isBleConnected = false;
         _addLog("蓝牙重连失败", isError: true);
         if (isManual) {
-          setError(_s.reconnectFailed);
+          setError(_s.reconnectFailed, showToast: false);
         }
         return false;
       }
@@ -276,7 +277,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _isBleConnected = false;
       _addLog("蓝牙重连异常: $e", isError: true);
       if (isManual) {
-        setError(_s.reconnectFailed);
+        setError(_s.reconnectFailed, showToast: false);
       }
       return false;
     } finally {
@@ -287,19 +288,37 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
+  /// 将结构化 BLE 错误码映射为当前界面语言文案
+  String _mapBleErrorCode(BleErrorCode code) {
+    return switch (code) {
+      BleErrorCode.permissionDenied => _s.bluetoothPermissionDenied,
+      BleErrorCode.deviceNotConnected => kBleDisconnectedPrompt,
+      BleErrorCode.characteristicNotFound => _s.bleCharacteristicNotFound,
+      BleErrorCode.payloadTooLarge => _s.blePayloadTooLarge,
+      BleErrorCode.wifiListFormatInvalid => _s.provisionErrorOrTimeout,
+      BleErrorCode.bindNoProductId => _s.bindNoProductId,
+      BleErrorCode.bindTimeout => _s.bindTimeout,
+      BleErrorCode.bindFailed => _s.bindFailed,
+      BleErrorCode.wifiPasswordError => _s.wifiPasswordError,
+      BleErrorCode.networkInterrupted => _s.networkInterrupted,
+    };
+  }
+
+  /// 统一将底层异常转换为用户可读的多语言提示
   String _formatBleError(Object error) {
-    final raw = error.toString();
-    final lower = raw.toLowerCase();
-    if (raw.contains("未连接") ||
-        raw.contains("断开") ||
-        lower.contains("not connected") ||
-        lower.contains("disconnected") ||
-        lower.contains("fbp-code: 6") ||
-        lower.contains("gatt")) {
-      return kBleDisconnectedPrompt;
+    if (error is BleException) {
+      return _mapBleErrorCode(error.code);
     }
-    if (raw.contains("Exception:")) {
-      return raw.split("Exception:").last.trim();
+    if (error is TimeoutException) {
+      return _s.provisionErrorOrTimeout;
+    }
+    // 兜底识别 flutter_blue_plus 插件底层抛出的断连 / GATT 异常
+    final lower = error.toString().toLowerCase();
+    if (lower.contains('not connected') ||
+        lower.contains('disconnected') ||
+        lower.contains('fbp-code: 6') ||
+        lower.contains('gatt')) {
+      return kBleDisconnectedPrompt;
     }
     return _s.provisionErrorOrTimeout;
   }
@@ -446,7 +465,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       final hasPermission = await _bleManager.checkAndRequestPermissions();
       if (isDisposed) return;
       if (!hasPermission) {
-        setError(_s.bluetoothPermissionDenied);
+        setError(_s.bluetoothPermissionDenied, showToast: false);
         return;
       }
 
@@ -462,7 +481,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
             .timeout(const Duration(seconds: 3));
         if (state != BluetoothAdapterState.on) throw Exception("Status is not on");
       } catch (e) {
-        if (!isDisposed) setError(_s.enableBluetooth);
+        if (!isDisposed) setError(_s.enableBluetooth, showToast: false);
         return;
       }
 
@@ -472,9 +491,16 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
       try {
         await _bleManager.startScan(targetChipType: '', timeout: const Duration(seconds: 15));
+      } on BleException catch (e) {
+        if (!isDisposed) {
+          setError(_mapBleErrorCode(e.code), showToast: false);
+          _isScanning = false;
+          notifyListeners();
+        }
+        return;
       } catch (e) {
         if (!isDisposed) {
-          setError(_s.scanFailed);
+          setError(_s.scanFailed, showToast: false);
           _isScanning = false;
           notifyListeners();
         }
@@ -605,7 +631,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
   Future<void> _sendBleJson(DiscoveredDevice targetDevice, WifiMap jsonMap, BlePacketCodec codec) async {
     if (targetDevice.device == null || !_isBleConnected) {
-      throw Exception(kBleDisconnectedPrompt);
+      throw const BleException(BleErrorCode.deviceNotConnected);
     }
 
     final packets = codec.encode(jsonMap);
@@ -651,7 +677,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _isReadyForWifi = true;
       _progress = 0.0;
       _addLog(kBleDisconnectedPrompt, isError: true);
-      setError(kBleDisconnectedPrompt);
+      setError(kBleDisconnectedPrompt, showToast: false);
       notifyListeners();
       return false;
     }
@@ -706,7 +732,9 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
 
               if (!wifiCompleter.isCompleted) wifiCompleter.complete();
             } else {
-              if (!wifiCompleter.isCompleted) wifiCompleter.completeError(Exception("获取 Wi-Fi 列表格式异常"));
+              if (!wifiCompleter.isCompleted) {
+                wifiCompleter.completeError(const BleException(BleErrorCode.wifiListFormatInvalid));
+              }
             }
           } else {
             _addLog("来自ff01 [${_decodeLogBytes(completeBytes)}]");
@@ -731,11 +759,15 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       isSuccess = true;
     } catch (e) {
       if (isDisposed || sessionEpoch != _provisionSessionEpoch) return false;
-      if (!_isBleConnected || (targetDevice.device != null && !targetDevice.device!.isConnected)) {
+      final bool isDisconnected =
+          (e is BleException && e.code == BleErrorCode.deviceNotConnected) ||
+          !_isBleConnected ||
+          (targetDevice.device != null && !targetDevice.device!.isConnected);
+      if (isDisconnected) {
         _addLog(kBleDisconnectedPrompt, isError: true);
-        setError(kBleDisconnectedPrompt);
+        setError(kBleDisconnectedPrompt, showToast: false);
       } else {
-        _addLog("特征值交互或 Wi-Fi 列表拉取超时", isError: true);
+        _addLog("特征值交互或 Wi-Fi 列表拉取超时: $e", isError: true);
         _isWifiTimeout = true;
       }
     } finally {
@@ -757,7 +789,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
     bool rememberPassword = true,
   }) async {
     if (ssid.isEmpty || password.isEmpty) {
-      setError(_s.wifiOrPasswordEmpty);
+      setError(_s.wifiOrPasswordEmpty, showToast: false);
       return false;
     }
 
@@ -768,7 +800,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
         _configStep = 0;
         _isReadyForWifi = true;
         _addLog(kBleDisconnectedPrompt, isError: true);
-        setError(kBleDisconnectedPrompt);
+        setError(kBleDisconnectedPrompt, showToast: false);
         notifyListeners();
         return false;
       }
@@ -778,7 +810,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _configStep = 0;
       _isReadyForWifi = true;
       _addLog(kBleDisconnectedPrompt, isError: true);
-      setError(kBleDisconnectedPrompt);
+      setError(kBleDisconnectedPrompt, showToast: false);
       notifyListeners();
       return false;
     }
@@ -806,7 +838,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _addLog("获取云端注册参数失败", isError: true);
       _configStep = 0;
       _isReadyForWifi = true;
-      setError(_s.cloudConfigFailed);
+      setError(_s.cloudConfigFailed, showToast: false);
       return false;
     }
 
@@ -835,7 +867,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       if (mac.isEmpty || pid.isEmpty) {
         _addLog("无法绑定：未获取到有效 MAC($mac) 或 产品ID($pid)", isError: true);
         if (!completer.isCompleted) {
-          completer.completeError(Exception(_s.bindNoProductId));
+          completer.completeError(const BleException(BleErrorCode.bindNoProductId));
         }
         return;
       }
@@ -875,7 +907,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
               if (!completer.isCompleted) completer.complete(true);
             } else {
               if (!completer.isCompleted) {
-                completer.completeError(Exception(_s.bindTimeout));
+                completer.completeError(const BleException(BleErrorCode.bindTimeout));
               }
             }
           });
@@ -927,7 +959,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                 if (mac.isEmpty || finalPid.isEmpty) {
                   _addLog("无法绑定：未获取到有效 MAC($mac) 或 产品ID($finalPid)", isError: true);
                   if (!completer.isCompleted) {
-                    completer.completeError(Exception(_s.bindNoProductId));
+                    completer.completeError(const BleException(BleErrorCode.bindNoProductId));
                   }
                   return;
                 }
@@ -968,15 +1000,17 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
                         _addLog("设备云端注册完成！(deviceId: $_boundDeviceId)", isHighlight: true);
                         if (!completer.isCompleted) completer.complete(true);
                       } else {
-                        if (!completer.isCompleted) completer.completeError(Exception(_s.bindFailed));
+                        if (!completer.isCompleted) {
+                          completer.completeError(const BleException(BleErrorCode.bindFailed));
+                        }
                       }
                     });
               } else if (stage == 2 && code != 0) {
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error'
-                      ? _s.wifiPasswordError
-                      : _s.networkInterrupted;
-                  completer.completeError(Exception(errMsg));
+                  final errCode = payload['msg'] == 'password_error'
+                      ? BleErrorCode.wifiPasswordError
+                      : BleErrorCode.networkInterrupted;
+                  completer.completeError(BleException(errCode));
                 }
               }
             }
@@ -1016,10 +1050,10 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
               } else if (code != 0) {
                 stage0DelayTimer?.cancel();
                 if (!completer.isCompleted) {
-                  final String errMsg = payload['msg'] == 'password_error'
-                      ? _s.wifiPasswordError
-                      : _s.networkInterrupted;
-                  completer.completeError(Exception(errMsg));
+                  final errCode = payload['msg'] == 'password_error'
+                      ? BleErrorCode.wifiPasswordError
+                      : BleErrorCode.networkInterrupted;
+                  completer.completeError(BleException(errCode));
                 }
               }
             }
@@ -1053,7 +1087,7 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       _isReadyForWifi = true;
       final String friendlyError = _formatBleError(e);
       _addLog("配网中断: $friendlyError", isError: true);
-      setError(friendlyError);
+      setError(friendlyError, showToast: false);
       return false;
     } finally {
       stage0DelayTimer?.cancel();

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/auth/viewmodels/login_view_model.dart';
@@ -62,7 +64,9 @@ class _LoginPageState extends State<LoginPage> {
     final account = _accountCtrl.text.trim();
     final password = _passwordCtrl.text.trim();
     if (account.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.emptyAccountOrPassword)));
+      if (mounted) {
+        context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
+      }
       return;
     }
     final bool isEmail = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(account);
@@ -83,9 +87,9 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: AppCommonAppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
+        hideBackIfCantPop: true,
         actions: [
           Selector<LoginViewModel, CountryDto?>(
             selector: (_, vm) => vm.currentCountry,

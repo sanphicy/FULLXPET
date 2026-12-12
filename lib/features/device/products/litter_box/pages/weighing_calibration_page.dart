@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
@@ -60,7 +60,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
       _goToStep(_currentStep - 1);
       return;
     }
-    context.pop();
+    AppCommonAppBar.popOrFallback(context);
   }
 
   Future<void> _resendPrepareCommand(LitterBoxViewModel provider, S s) async {
@@ -133,7 +133,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
       return;
     }
 
-    context.pop();
+    AppCommonAppBar.popOrFallback(context);
   }
 
   @override
@@ -155,19 +155,12 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
         behavior: HitTestBehavior.translucent,
         child: Scaffold(
           backgroundColor: Colors.white,
-          appBar: AppBar(
+          appBar: AppCommonAppBar(
+            title: s.scaleCalibrationTitle,
             backgroundColor: Colors.white,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: true,
-            title: Text(
-              s.scaleCalibrationTitle,
-              style: const TextStyle(color: _textColor, fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _textColor, size: 20),
-              onPressed: _isBusy ? null : _handleBack,
-            ),
+            foregroundColor: _textColor,
+            backEnabled: !_isBusy,
+            onBack: _handleBack,
           ),
           body: SafeArea(
             child: ResponsiveFormContainer(

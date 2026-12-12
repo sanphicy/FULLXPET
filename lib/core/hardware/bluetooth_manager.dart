@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:fullxpet/core/hardware/ble_exception.dart';
 
 class BluetoothManager with WidgetsBindingObserver {
   int _connectionSessionId = 0;
@@ -96,7 +97,9 @@ class BluetoothManager with WidgetsBindingObserver {
   /// [targetChipType] 目标芯片类型筛选（预留参数）
   /// [timeout] 扫描超时时间，默认 15 秒
   Future<void> startScan({required String targetChipType, Duration timeout = const Duration(seconds: 15)}) async {
-    if (!(await checkAndRequestPermissions())) throw Exception("未获得蓝牙权限");
+    if (!(await checkAndRequestPermissions())) {
+      throw const BleException(BleErrorCode.permissionDenied);
+    }
     if (FlutterBluePlus.isScanningNow) await FlutterBluePlus.stopScan();
     try {
       await FlutterBluePlus.startScan(timeout: timeout);
@@ -212,7 +215,7 @@ class BluetoothManager with WidgetsBindingObserver {
     String defaultNotifyUuid = "ff02",
   }) async {
     if (_activeDevice == null || _activeDevice!.remoteId.str != deviceId) {
-      throw Exception("设备未连接: $deviceId");
+      throw BleException(BleErrorCode.deviceNotConnected, detail: deviceId);
     }
 
     List<BluetoothService> services = _activeDevice!.servicesList;
@@ -231,7 +234,7 @@ class BluetoothManager with WidgetsBindingObserver {
         }
       }
     }
-    throw Exception("未找到匹配的特征值通道");
+    throw BleException(BleErrorCode.characteristicNotFound, detail: type);
   }
 
   /// 向设备发送（写入）字节数据

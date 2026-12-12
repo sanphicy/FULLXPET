@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/auth/viewmodels/register_view_model.dart';
@@ -94,7 +96,7 @@ class _RegisterPageState extends State<RegisterPage> {
     final confirmPwd = _confirmPasswordCtrl.text.trim();
 
     if (account.isEmpty || code.isEmpty || pwd.isEmpty || confirmPwd.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.emptyAccountOrPassword)));
+      context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
       return;
     }
 
@@ -102,19 +104,19 @@ class _RegisterPageState extends State<RegisterPage> {
     if (isPhoneMode) {
       final bool isPhone = RegExp(r'^\d{5,15}$').hasMatch(account);
       if (!isPhone) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.invalidAccountFormat)));
+        context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
         return;
       }
     } else {
       final bool isEmail = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(account);
       if (!isEmail) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.invalidAccountFormat)));
+        context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
         return;
       }
     }
 
     if (pwd != confirmPwd) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.passwordMismatch)));
+      context.showAppToast(message: s.passwordMismatch, type: AppToastType.warning);
       return;
     }
 
@@ -146,14 +148,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: _textColor, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
+      appBar: const AppCommonAppBar(backgroundColor: Colors.white, fallbackRoute: AppRoutes.login),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 420,
@@ -266,9 +261,10 @@ class _RegisterPageState extends State<RegisterPage> {
                               : () async {
                                   final target = _accountCtrl.text.trim();
                                   if (target.isEmpty) {
-                                    ScaffoldMessenger.of(
-                                      context,
-                                    ).showSnackBar(SnackBar(content: Text(isPhoneMode ? s.phoneLogin : s.emailLogin)));
+                                    context.showAppToast(
+                                      message: isPhoneMode ? s.phoneLogin : s.emailLogin,
+                                      type: AppToastType.warning,
+                                    );
                                     return;
                                   }
                                   FocusManager.instance.primaryFocus?.unfocus();

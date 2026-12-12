@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 
 class AboutUsPage extends StatefulWidget {
   const AboutUsPage({super.key});
@@ -46,20 +46,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
 
     return Scaffold(
       backgroundColor: pageBgColor,
-      appBar: AppBar(
-        backgroundColor: _isScrolled ? titleBgColor : pageBgColor,
-        elevation: 0,
-        centerTitle: true,
-        scrolledUnderElevation: 0,
-        title: Text(
-          s.aboutUs,
-          style: const TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppCommonAppBar(title: s.aboutUs, backgroundColor: _isScrolled ? titleBgColor : pageBgColor),
       body: SingleChildScrollView(
         controller: _scrollController,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),

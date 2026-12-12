@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
@@ -133,20 +134,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     final s = S.of(context)!;
     return Scaffold(
       backgroundColor: const Color(0xFFF7F7FA),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        scrolledUnderElevation: 0,
-        title: Text(
-          s.feedbackRecords,
-          style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppCommonAppBar(title: s.feedbackRecords, backgroundColor: Colors.transparent),
       floatingActionButton: _showBackToTop
           ? FloatingActionButton.small(
               heroTag: 'feedback_back_to_top',
@@ -229,7 +217,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 11),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
                 ),
-                onPressed: () => context.pop(),
+                onPressed: () => AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.feedback),
                 child: Text(
                   s.goSubmitFeedback,
                   style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
@@ -371,9 +359,9 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
       );
     }
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Text(s.allRecordsShown, style: TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
+        child: Text(s.allRecordsShown, style: const TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
       ),
     );
   }
@@ -477,7 +465,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
                       const SizedBox(width: 3),
                       Text(
                         s.replied,
-                        style: TextStyle(fontSize: 12, color: Color(0xFF2E9E6B), fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF2E9E6B), fontWeight: FontWeight.w500),
                       ),
                       const SizedBox(width: 6),
                     ],

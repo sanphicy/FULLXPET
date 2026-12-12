@@ -34,7 +34,7 @@
   "useGuide": "使用指南",
   "guideStep1": "1. 确保设备已开启并连接网络",
   "guideStep2": "2. 点击右上角 + 按钮添加新设备",
-  "guideStep3": "3. 向左滑动设备卡片可重命名或删除",
+  "guideStep3": "3. 点击设备卡片进入详情，可在设置中重命名或删除",
   "guideStep4": "4. 下拉列表可手动刷新设备状态",
   "deviceUnsupportedTitle": "暂不支持该设备",
   "deviceUnsupportedDesc": "当前版本暂不支持该型号设备，请升级 App 后重试",

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
@@ -17,62 +18,26 @@ class FeederControlBoard extends StatelessWidget {
 
   void _showModeHelpDialog(BuildContext context) {
     final s = S.of(context)!;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  s.workModeHelpTitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
-                ),
-                const SizedBox(height: 16),
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildHelpItem(s.feederModeOpen, s.openModeHelp),
-                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem(s.feederModeInfrared, s.infraredModeHelp),
-                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem(s.feederModeFaceAi, s.faceAiModeHelp),
-                        const Divider(height: 20, color: Color(0xFFF0EFF5)),
-                        _buildHelpItem(s.timerModeHelp, s.timerModeHelpDesc),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                SizedBox(
-                  height: 42,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: () => Navigator.pop(ctx),
-                    child: Text(s.iUnderstand, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    context.showAppDialog(
+      title: s.workModeHelpTitle,
+      contentWidget: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHelpItem(s.feederModeOpen, s.openModeHelp),
+            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            _buildHelpItem(s.feederModeInfrared, s.infraredModeHelp),
+            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            _buildHelpItem(s.feederModeFaceAi, s.faceAiModeHelp),
+            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            _buildHelpItem(s.timerModeHelp, s.timerModeHelpDesc),
+          ],
+        ),
+      ),
+      confirmText: s.iUnderstand,
+      showCancel: false,
     );
   }
 

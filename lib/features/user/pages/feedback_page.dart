@@ -5,7 +5,11 @@ import 'package:provider/provider.dart';
 
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_image_picker_sheet.dart';
+import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -64,167 +68,106 @@ class _FeedbackPageState extends State<FeedbackPage> {
   void _showDevicePicker(List<DeviceItemDto> devices) {
     final s = S.of(context)!;
     FocusManager.instance.primaryFocus?.unfocus();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    AppBottomSheet.show<void>(
+      context,
+      maxHeightFactor: 0.6,
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFE0E0E5), borderRadius: BorderRadius.circular(2)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Text(
-                  s.selectProblemDevice,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
-                ),
-              ),
-              const Divider(height: 1, color: Color(0xFFF0EFF5)),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  physics: const ClampingScrollPhysics(),
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.not_interested_rounded, color: Colors.grey, size: 20),
-                      title: Text(s.notSelect, style: const TextStyle(fontSize: 14, color: Color(0xFF555555))),
-                      trailing: _selectedDevice == null ? const Icon(Icons.check_rounded, color: _primaryPurple) : null,
-                      onTap: () {
-                        setState(() => _selectedDevice = null);
-                        Navigator.pop(ctx);
-                      },
-                    ),
-                    if (devices.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 28),
-                        child: Center(
-                          child: Text(s.noDeviceAvailable, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                        ),
-                      )
-                    else
-                      ...devices.map((d) {
-                        final selected = _selectedDevice?.deviceId == d.deviceId;
-                        final displayId = context.read<DeviceProvider>().resolveDisplayId(d);
-                        final title = d.nickname.isNotEmpty ? d.nickname : displayId;
-                        return ListTile(
-                          leading: Container(
-                            width: 34,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: _primaryPurple.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.devices_rounded, color: _primaryPurple, size: 18),
-                          ),
-                          title: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF333333)),
-                          ),
-                          trailing: selected ? const Icon(Icons.check_rounded, color: _primaryPurple) : null,
-                          onTap: () {
-                            setState(() => _selectedDevice = d);
-                            Navigator.pop(ctx);
-                          },
-                        );
-                      }),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showImagePicker(S s) {
-    if (_isUploading) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(color: const Color(0xFFE0E0E5), borderRadius: BorderRadius.circular(2)),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined, color: _primaryPurple),
-                title: Text(s.chooseFromGallery, style: const TextStyle(fontSize: 15)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndUploadImage(ImageSource.gallery);
-                },
-              ),
-              const Divider(height: 1, indent: 56, color: Color(0xFFF0EFF5)),
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined, color: _primaryPurple),
-                title: Text(s.takePhoto, style: const TextStyle(fontSize: 15)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndUploadImage(ImageSource.camera);
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _previewImage(String url) {
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.center,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            InteractiveViewer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  url,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 48),
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Text(
+                s.selectProblemDevice,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
               ),
             ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: IconButton(
-                style: IconButton.styleFrom(backgroundColor: Colors.black45),
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
-                onPressed: () => Navigator.pop(ctx),
+            const Divider(height: 1, color: Color(0xFFF0EFF5)),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                physics: const ClampingScrollPhysics(),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.not_interested_rounded, color: Colors.grey, size: 20),
+                    title: Text(s.notSelect, style: const TextStyle(fontSize: 14, color: Color(0xFF555555))),
+                    trailing: _selectedDevice == null ? const Icon(Icons.check_rounded, color: _primaryPurple) : null,
+                    onTap: () {
+                      setState(() => _selectedDevice = null);
+                      Navigator.pop(ctx);
+                    },
+                  ),
+                  if (devices.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(s.noDeviceAvailable, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                      ),
+                    )
+                  else
+                    ...devices.map((d) {
+                      final selected = _selectedDevice?.deviceId == d.deviceId;
+                      final displayId = context.read<DeviceProvider>().resolveDisplayId(d);
+                      final title = d.nickname.isNotEmpty ? d.nickname : displayId;
+                      return ListTile(
+                        leading: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: _primaryPurple.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.devices_rounded, color: _primaryPurple, size: 18),
+                        ),
+                        title: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF333333)),
+                        ),
+                        trailing: selected ? const Icon(Icons.check_rounded, color: _primaryPurple) : null,
+                        onTap: () {
+                          setState(() => _selectedDevice = d);
+                          Navigator.pop(ctx);
+                        },
+                      );
+                    }),
+                ],
               ),
             ),
+            const SizedBox(height: 8),
           ],
-        ),
-      ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showImagePicker() async {
+    if (_isUploading) return;
+    final source = await AppImagePickerSheet.show(context);
+    if (source == null || !mounted) return;
+    await _pickAndUploadImage(source);
+  }
+
+  void _previewAttachment(int index) {
+    final target = _attachments[index];
+    if (target.url.isEmpty) return;
+
+    final validItems = _attachments.where((e) => e.url.isNotEmpty).toList();
+    final initialIndex = validItems.indexOf(target);
+    if (initialIndex == -1) return;
+
+    AppImagePreview.showGallery(
+      context,
+      urls: validItems.map((e) => e.url).toList(),
+      initialIndex: initialIndex,
+      onDelete: (previewIdx) {
+        if (previewIdx < 0 || previewIdx >= validItems.length) return;
+        final removed = validItems.removeAt(previewIdx);
+        if (mounted) {
+          setState(() => _attachments.remove(removed));
+        }
+      },
     );
   }
 
@@ -304,19 +247,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
       behavior: HitTestBehavior.translucent,
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F7FA),
-        appBar: AppBar(
+        appBar: AppCommonAppBar(
+          title: s.feedback,
           backgroundColor: Colors.transparent,
-          elevation: 0,
-          centerTitle: true,
-          scrolledUnderElevation: 0,
-          title: Text(
-            s.feedback,
-            style: const TextStyle(color: Color(0xFF222222), fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black, size: 20),
-            onPressed: () => context.pop(),
-          ),
           actions: [
             TextButton(
               onPressed: () => context.push(AppRoutes.feedbackList),
@@ -451,10 +384,14 @@ class _FeedbackPageState extends State<FeedbackPage> {
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF222222)),
                           decoration: InputDecoration(
                             hintText: s.feedbackTitleHint,
-                            hintStyle: TextStyle(color: Color(0xFFA0A0A8), fontSize: 14, fontWeight: FontWeight.normal),
+                            hintStyle: const TextStyle(
+                              color: Color(0xFFA0A0A8),
+                              fontSize: 14,
+                              fontWeight: FontWeight.normal,
+                            ),
                             border: InputBorder.none,
                             isDense: true,
-                            contentPadding: EdgeInsets.symmetric(vertical: 6),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 6),
                             counterText: '',
                           ),
                         ),
@@ -507,7 +444,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                                 clipBehavior: Clip.none,
                                 children: [
                                   GestureDetector(
-                                    onTap: item.url.isNotEmpty ? () => _previewImage(item.url) : null,
+                                    onTap: item.url.isNotEmpty ? () => _previewAttachment(index) : null,
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(12),
                                       child: Image.network(
@@ -544,7 +481,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                             }),
                             if (_attachments.length < _maxAttachments)
                               GestureDetector(
-                                onTap: _isUploading ? null : () => _showImagePicker(s),
+                                onTap: _isUploading ? null : _showImagePicker,
                                 child: Container(
                                   width: 78,
                                   height: 78,
@@ -564,9 +501,16 @@ class _FeedbackPageState extends State<FeedbackPage> {
                                       : Column(
                                           mainAxisAlignment: MainAxisAlignment.center,
                                           children: [
-                                            Icon(Icons.add_photo_alternate_outlined, color: _primaryPurple, size: 24),
-                                            SizedBox(height: 4),
-                                            Text(s.addImage, style: TextStyle(fontSize: 11, color: Color(0xFF888888))),
+                                            const Icon(
+                                              Icons.add_photo_alternate_outlined,
+                                              color: _primaryPurple,
+                                              size: 24,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              s.addImage,
+                                              style: const TextStyle(fontSize: 11, color: Color(0xFF888888)),
+                                            ),
                                           ],
                                         ),
                                 ),

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
 class PlasmaScheduleSheet {
-  static void show(BuildContext context, LitterBoxViewModel vm, S s) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+  static Future<void> show(BuildContext context, LitterBoxViewModel vm, S s) {
+    return AppBottomSheet.show<void>(
+      context,
       builder: (_) => _PlasmaScheduleSheetBody(vm: vm, s: s),
     );
   }
@@ -117,159 +115,152 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
     final currentOutTotalSec = _isFineGrained ? (_outMinutes * 60 + _outSeconds) : (_outMinutes * 60);
     final bool isTooShort = !_isAlwaysOn && (currentRunTotalSec < 30 || currentOutTotalSec < 30);
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(widget.s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
+              ),
+              Text(
+                widget.s.plasmaWorkMode,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  if (_isAlwaysOn) {
+                    widget.vm.setPlasmaSchedule(runSeconds: 0, outSeconds: 0);
+                  } else {
+                    widget.vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
+                  }
+                },
+                child: Text(
+                  widget.s.confirm,
+                  style: const TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(color: const Color(0xFFF9F9FC), borderRadius: BorderRadius.circular(16)),
+            child: Column(
+              children: [
+                RadioListTile<bool>(
+                  value: true,
+                  groupValue: _isAlwaysOn,
+                  activeColor: const Color(0xFF917CEE),
+                  title: Text(widget.s.alwaysOnMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  subtitle: Text(widget.s.alwaysOnSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  onChanged: (_) => setState(() => _isAlwaysOn = true),
+                ),
+                const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
+                RadioListTile<bool>(
+                  value: false,
+                  groupValue: _isAlwaysOn,
+                  activeColor: const Color(0xFF917CEE),
+                  title: Text(widget.s.cycleMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  subtitle: Text(widget.s.cycleSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  onChanged: (_) {
+                    if (!_isAlwaysOn) return;
+                    setState(() {
+                      _isAlwaysOn = false;
+                      _rebuildControllers();
+                    });
+                  },
+                ),
+              ],
             ),
+          ),
+          if (!_isAlwaysOn) ...[
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(widget.s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
-                ),
                 Text(
-                  widget.s.plasmaWorkMode,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+                  widget.s.fineTuneSeconds,
+                  style: const TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
                 ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (_isAlwaysOn) {
-                      widget.vm.setPlasmaSchedule(runSeconds: 0, outSeconds: 0);
-                    } else {
-                      widget.vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
-                    }
+                Switch(
+                  value: _isFineGrained,
+                  activeThumbColor: const Color(0xFF917CEE),
+                  onChanged: (val) {
+                    setState(() {
+                      _isFineGrained = val;
+                      if (!_isFineGrained) {
+                        if (_runMinutes == 0) _runMinutes = 1;
+                        if (_outMinutes == 0) _outMinutes = 1;
+                      }
+                      _rebuildControllers();
+                    });
                   },
-                  child: Text(
-                    widget.s.confirm,
-                    style: const TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              key: ValueKey(_wheelVersion),
+              children: [
+                Expanded(
+                  child: _buildTimePickerColumn(
+                    title: widget.s.runTime,
+                    minuteCtrl: _runMinCtrl,
+                    secondCtrl: _runSecCtrl,
+                    minList: currentRunMinList,
+                    secList: _secList,
+                    showSeconds: _isFineGrained,
+                    onMinChanged: (idx) => setState(() => _runMinutes = currentRunMinList[idx]),
+                    onSecChanged: (idx) => setState(() => _runSeconds = _secList[idx]),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildTimePickerColumn(
+                    title: widget.s.restTime,
+                    minuteCtrl: _outMinCtrl,
+                    secondCtrl: _outSecCtrl,
+                    minList: currentOutMinList,
+                    secList: _secList,
+                    showSeconds: _isFineGrained,
+                    onMinChanged: (idx) => setState(() => _outMinutes = currentOutMinList[idx]),
+                    onSecChanged: (idx) => setState(() => _outSeconds = _secList[idx]),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Container(
-              decoration: BoxDecoration(color: const Color(0xFFF9F9FC), borderRadius: BorderRadius.circular(16)),
-              child: Column(
-                children: [
-                  RadioListTile<bool>(
-                    value: true,
-                    groupValue: _isAlwaysOn,
-                    activeColor: const Color(0xFF917CEE),
-                    title: Text(widget.s.alwaysOnMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                    subtitle: Text(widget.s.alwaysOnSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    onChanged: (_) => setState(() => _isAlwaysOn = true),
-                  ),
-                  const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
-                  RadioListTile<bool>(
-                    value: false,
-                    groupValue: _isAlwaysOn,
-                    activeColor: const Color(0xFF917CEE),
-                    title: Text(widget.s.cycleMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                    subtitle: Text(widget.s.cycleSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    onChanged: (_) {
-                      if (!_isAlwaysOn) return;
-                      setState(() {
-                        _isAlwaysOn = false;
-                        _rebuildControllers();
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
-            if (!_isAlwaysOn) ...[
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.s.fineTuneSeconds,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
-                  ),
-                  Switch(
-                    value: _isFineGrained,
-                    activeThumbColor: const Color(0xFF917CEE),
-                    onChanged: (val) {
-                      setState(() {
-                        _isFineGrained = val;
-                        if (!_isFineGrained) {
-                          if (_runMinutes == 0) _runMinutes = 1;
-                          if (_outMinutes == 0) _outMinutes = 1;
-                        }
-                        _rebuildControllers();
-                      });
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                key: ValueKey(_wheelVersion),
-                children: [
-                  Expanded(
-                    child: _buildTimePickerColumn(
-                      title: widget.s.runTime,
-                      minuteCtrl: _runMinCtrl,
-                      secondCtrl: _runSecCtrl,
-                      minList: currentRunMinList,
-                      secList: _secList,
-                      showSeconds: _isFineGrained,
-                      onMinChanged: (idx) => setState(() => _runMinutes = currentRunMinList[idx]),
-                      onSecChanged: (idx) => setState(() => _runSeconds = _secList[idx]),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildTimePickerColumn(
-                      title: widget.s.restTime,
-                      minuteCtrl: _outMinCtrl,
-                      secondCtrl: _outSecCtrl,
-                      minList: currentOutMinList,
-                      secList: _secList,
-                      showSeconds: _isFineGrained,
-                      onMinChanged: (idx) => setState(() => _outMinutes = currentOutMinList[idx]),
-                      onSecChanged: (idx) => setState(() => _outSeconds = _secList[idx]),
-                    ),
-                  ),
-                ],
-              ),
-              if (isTooShort) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF9DB),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFFFE066)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          widget.s.shortCycleWarning,
-                          style: TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
-                        ),
+            if (isTooShort) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF9DB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFFE066)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        widget.s.shortCycleWarning,
+                        style: const TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ],
-            const SizedBox(height: 16),
           ],
-        ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }

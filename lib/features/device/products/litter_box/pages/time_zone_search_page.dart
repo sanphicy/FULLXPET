@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
@@ -123,7 +123,7 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
     setState(() => _isSubmitting = false);
     if (ok) {
       context.showAppToast(message: s.timezoneSetSuccess, type: AppToastType.success);
-      context.pop();
+      AppCommonAppBar.popOrFallback(context);
     }
   }
 
@@ -141,18 +141,15 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
 
     return Scaffold(
       backgroundColor: _bgColor,
-      appBar: AppBar(
-        title: Text(
-          s.timeZoneTitle,
-          style: TextStyle(color: _textColor, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
+      appBar: AppCommonAppBar(
+        title: s.timeZoneTitle,
         backgroundColor: _bgColor,
-        elevation: 0,
+        foregroundColor: _textColor,
+        leadingWidth: 70,
         leading: TextButton(
-          onPressed: _isSubmitting ? null : () => context.pop(),
+          onPressed: _isSubmitting ? null : () => AppCommonAppBar.popOrFallback(context),
           child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
         ),
-        leadingWidth: 70,
         actions: [
           TextButton(
             onPressed: _isSubmitting ? null : () => _handleConfirm(s),

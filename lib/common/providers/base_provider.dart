@@ -41,12 +41,14 @@ abstract class BaseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setError(String message) {
+  void setError(String message, {bool showToast = true}) {
     _errorMsg = message;
     _isLoading = false;
     notifyListeners();
 
-    showGlobalAppToast(message: message, type: AppToastType.error);
+    if (showToast && message.isNotEmpty) {
+      showGlobalAppToast(message: message, type: AppToastType.error);
+    }
   }
 
   void clearError() {

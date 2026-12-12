@@ -6,6 +6,7 @@ import 'package:network_info_plus/network_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/constants/dimens.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/password_text_field.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -22,12 +23,11 @@ class DeviceProvisionSheet {
     required DiscoveredDevice targetDevice,
   }) {
     provider.selectTargetDevice(targetDevice);
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
+    return AppBottomSheet.show<void>(
+      context,
       isDismissible: false,
       enableDrag: false,
-      backgroundColor: Colors.transparent,
+      adjustForKeyboard: true,
       builder: (_) => ChangeNotifierProvider<DeviceAddProvider>.value(
         value: provider,
         child: _DeviceProvisionSheetBody(targetDevice: targetDevice),
@@ -163,32 +163,13 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        title: Text(
-          s.abortProvisionTitle,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textMain),
-        ),
-        content: Text(s.abortProvisionContent, style: const TextStyle(fontSize: 14, color: _textSub, height: 1.5)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              s.continueProvision,
-              style: const TextStyle(color: _primaryPurple, fontWeight: FontWeight.w700),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.confirmExit, style: TextStyle(color: Colors.grey.shade600)),
-          ),
-        ],
-      ),
+    final shouldContinue = await context.showAppDialog(
+      title: s.abortProvisionTitle,
+      content: s.abortProvisionContent,
+      cancelText: s.confirmExit,
+      confirmText: s.continueProvision,
     );
-    if (confirmed == true && mounted) {
+    if (shouldContinue == false && mounted) {
       Navigator.pop(context);
     }
   }
@@ -247,55 +228,32 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
           _handleRequestClose();
         }
       },
-      child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(Dimens.pagePadding, 12.h, Dimens.pagePadding, 20.h),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 36.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE2E2EA),
-                        borderRadius: BorderRadius.circular(2.r),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 10.h),
-                  if (!isSuccess)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: IconButton(
-                        onPressed: _handleRequestClose,
-                        icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF9999A6)),
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
-                      ),
-                    ),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    child: isSuccess
-                        ? _buildSuccessContent(context, provider)
-                        : (isProvisioning
-                              ? _buildProvisioningContent(s, provider)
-                              : _buildWifiFormContent(context, s, provider)),
-                  ),
-                ],
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(Dimens.pagePadding, 4.h, Dimens.pagePadding, 20.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!isSuccess)
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: _handleRequestClose,
+                  icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF9999A6)),
+                  padding: EdgeInsets.zero,
+                  constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
+                ),
               ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              child: isSuccess
+                  ? _buildSuccessContent(context, provider)
+                  : (isProvisioning
+                        ? _buildProvisioningContent(s, provider)
+                        : _buildWifiFormContent(context, s, provider)),
             ),
-          ),
+          ],
         ),
       ),
     );

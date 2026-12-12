@@ -6,6 +6,7 @@ import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
@@ -330,48 +331,44 @@ class _UserPageState extends State<UserPage> {
       );
     }
 
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+    AppBottomSheet.show<void>(
+      context,
       builder: (ctx) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Text(
-                s.language,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
-              ),
-              const SizedBox(height: 8),
-              option(
-                label: s.followSystem,
-                selected: current == null,
-                onTap: () {
-                  localeProvider.setLocale(null);
-                  Navigator.pop(ctx);
-                },
-              ),
-              option(
-                label: s.simplifiedChinese,
-                selected: current?.languageCode == 'zh',
-                onTap: () {
-                  localeProvider.setLocale(const Locale('zh'));
-                  Navigator.pop(ctx);
-                },
-              ),
-              option(
-                label: s.english,
-                selected: current?.languageCode == 'en',
-                onTap: () {
-                  localeProvider.setLocale(const Locale('en'));
-                  Navigator.pop(ctx);
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Text(
+              s.language,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+            ),
+            const SizedBox(height: 8),
+            option(
+              label: s.followSystem,
+              selected: current == null,
+              onTap: () {
+                localeProvider.setLocale(null);
+                Navigator.pop(ctx);
+              },
+            ),
+            option(
+              label: s.simplifiedChinese,
+              selected: current?.languageCode == 'zh',
+              onTap: () {
+                localeProvider.setLocale(const Locale('zh'));
+                Navigator.pop(ctx);
+              },
+            ),
+            option(
+              label: s.english,
+              selected: current?.languageCode == 'en',
+              onTap: () {
+                localeProvider.setLocale(const Locale('en'));
+                Navigator.pop(ctx);
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
         );
       },
     );

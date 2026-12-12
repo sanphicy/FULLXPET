@@ -101,6 +101,8 @@
       "count": {}
     }
   },
+  "bleCharacteristicNotFound": "未找到设备蓝牙通信通道，请重新配对",
+  "blePayloadTooLarge": "配网数据过长，超出蓝牙协议限制",
   "logCopied": "已复制全部原始日志",
   "emptyLogs": "暂无日志",
   "selectNearbyWifi": "选择附近 Wi-Fi"

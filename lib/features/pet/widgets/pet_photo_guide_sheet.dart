@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 
 /// 宠物头像（正面含头与前肢）/ 照片墙（侧身全身）拍摄引导与选图弹窗
 class PetPhotoGuideSheet extends StatelessWidget {
@@ -27,10 +28,8 @@ class PetPhotoGuideSheet extends StatelessWidget {
     required String petType,
     bool isAiDevice = false,
   }) {
-    return showModalBottomSheet<ImageSource>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AppBottomSheet.show<ImageSource>(
+      context,
       builder: (_) =>
           PetPhotoGuideSheet(isAvatar: isAvatar, petType: petType, isAiDevice: isAiDevice, showActionButtons: true),
     );
@@ -43,10 +42,8 @@ class PetPhotoGuideSheet extends StatelessWidget {
     required String petType,
     bool isAiDevice = false,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return AppBottomSheet.show<void>(
+      context,
       builder: (_) =>
           PetPhotoGuideSheet(isAvatar: isAvatar, petType: petType, isAiDevice: isAiDevice, showActionButtons: false),
     );
@@ -78,165 +75,149 @@ class PetPhotoGuideSheet extends StatelessWidget {
         ? [s.guideTipBadBacklight, s.guideTipBadMulti]
         : [s.guideTipBadCloseup, s.guideTipBadMultiBlur];
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(color: const Color(0xFFE2E2EA), borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
-              // 构图示意卡片
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F6FC),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: _primary.withValues(alpha: 0.14)),
-                ),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 104,
-                      height: 104,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                      clipBehavior: Clip.antiAlias,
-                      padding: const EdgeInsets.all(4),
-                      child: Image.asset(
-                        _resolveGuideAsset(isAvatar: isAvatar, isDog: isDog),
-                        fit: BoxFit.contain,
-                        cacheWidth: 320,
-                        errorBuilder: (_, __, ___) =>
-                            const Center(child: Icon(Icons.pets_rounded, size: 36, color: _primary)),
-                      ),
+                    Text(
+                      title,
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTipGroup(
-                            badge: s.suggestComposition,
-                            badgeBg: const Color(0xFFEEF7E6),
-                            badgeColor: const Color(0xFF5A9A28),
-                            icon: Icons.check_circle_rounded,
-                            iconColor: const Color(0xFF6BA832),
-                            tips: goodTips,
-                          ),
-                          const SizedBox(height: 10),
-                          _buildTipGroup(
-                            badge: s.avoidTips,
-                            badgeBg: const Color(0xFFFFF0F0),
-                            badgeColor: const Color(0xFFE05A5A),
-                            icon: Icons.cancel_rounded,
-                            iconColor: const Color(0xFFE57373),
-                            tips: badTips,
-                          ),
-                        ],
-                      ),
-                    ),
+                    const SizedBox(height: 3),
+                    Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
 
-              if (showActionButtons) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 46,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF333333),
-                            backgroundColor: const Color(0xFFF7F7FA),
-                            side: const BorderSide(color: Color(0xFFE6E6EE)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          onPressed: () => Navigator.pop(context, ImageSource.gallery),
-                          icon: const Icon(Icons.photo_library_outlined, size: 18),
-                          label: Text(
-                            s.chooseFromGallery,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SizedBox(
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                          onPressed: () => Navigator.pop(context, ImageSource.camera),
-                          icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                          label: Text(s.takePhoto, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                        ),
-                      ),
-                    ),
-                  ],
+          // 构图示意卡片
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F6FC),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _primary.withValues(alpha: 0.14)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 104,
+                  height: 104,
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  clipBehavior: Clip.antiAlias,
+                  padding: const EdgeInsets.all(4),
+                  child: Image.asset(
+                    _resolveGuideAsset(isAvatar: isAvatar, isDog: isDog),
+                    fit: BoxFit.contain,
+                    cacheWidth: 320,
+                    errorBuilder: (_, __, ___) =>
+                        const Center(child: Icon(Icons.pets_rounded, size: 36, color: _primary)),
+                  ),
                 ),
-              ] else ...[
-                SizedBox(
-                  height: 44,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(s.iUnderstand, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildTipGroup(
+                        badge: s.suggestComposition,
+                        badgeBg: const Color(0xFFEEF7E6),
+                        badgeColor: const Color(0xFF5A9A28),
+                        icon: Icons.check_circle_rounded,
+                        iconColor: const Color(0xFF6BA832),
+                        tips: goodTips,
+                      ),
+                      const SizedBox(height: 10),
+                      _buildTipGroup(
+                        badge: s.avoidTips,
+                        badgeBg: const Color(0xFFFFF0F0),
+                        badgeColor: const Color(0xFFE05A5A),
+                        icon: Icons.cancel_rounded,
+                        iconColor: const Color(0xFFE57373),
+                        tips: badTips,
+                      ),
+                    ],
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 18),
+
+          if (showActionButtons) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF333333),
+                        backgroundColor: const Color(0xFFF7F7FA),
+                        side: const BorderSide(color: Color(0xFFE6E6EE)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: () => Navigator.pop(context, ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_outlined, size: 18),
+                      label: Text(
+                        s.chooseFromGallery,
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      onPressed: () => Navigator.pop(context, ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                      label: Text(s.takePhoto, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            SizedBox(
+              height: 44,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () => Navigator.pop(context),
+                child: Text(s.iUnderstand, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

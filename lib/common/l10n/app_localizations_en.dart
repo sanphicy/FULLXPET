@@ -565,6 +565,14 @@ class SEn extends S {
   }
 
   @override
+  String get bleCharacteristicNotFound =>
+      'Bluetooth communication channel not found, please pair again';
+
+  @override
+  String get blePayloadTooLarge =>
+      'Configuration data is too long for Bluetooth protocol';
+
+  @override
   String get logCopied => 'All logs copied';
 
   @override
@@ -651,7 +659,8 @@ class SEn extends S {
   String get guideStep2 => '2. Tap top-right + button to pair a new device';
 
   @override
-  String get guideStep3 => '3. Swipe left on card to rename or delete';
+  String get guideStep3 =>
+      '3. Tap a device card and go to settings to rename or delete';
 
   @override
   String get guideStep4 => '4. Pull down to refresh device status';

@@ -8,6 +8,11 @@ enum AppToastType { success, error, warning, info }
 enum AppToastPosition { top, center, bottom }
 
 const String _kToastLogoAsset = 'assets/images/logo.png';
+const Color _kDialogPrimaryColor = Color(0xFF917CEE);
+const Color _kDialogDangerColor = Color(0xFFF37474);
+const Color _kDialogTitleColor = Color(0xFF222222);
+const Color _kDialogContentColor = Color(0xFF555555);
+const Color _kDialogCancelColor = Color(0xFF888888);
 
 OverlayEntry? _toastEntry;
 ValueNotifier<bool>? _toastVisible;
@@ -35,7 +40,7 @@ void _showToastOnOverlay(
     AppToastType.success => const Color(0xFF8CC152),
     AppToastType.error => const Color(0xFFE56B6F),
     AppToastType.warning => const Color(0xFFE6A23C),
-    AppToastType.info => const Color(0xFF917CEE),
+    AppToastType.info => _kDialogPrimaryColor,
   };
 
   _clearToast();
@@ -170,35 +175,225 @@ void showGlobalAppToast({
   _showToastOnOverlay(overlay, message: message, type: type, position: position, duration: duration);
 }
 
-extension AppDialogExtension on BuildContext {
-  Future<bool?> showAppDialog({
+/// 全站统一单行文本输入弹窗（用于修改昵称、重命名设备、重命名录音等场景）
+class AppInputDialog extends StatefulWidget {
+  final String title;
+  final String initialValue;
+  final String? hintText;
+  final String? confirmText;
+  final String? cancelText;
+  final int? maxLength;
+  final bool showCounter;
+
+  const AppInputDialog({
+    super.key,
+    required this.title,
+    this.initialValue = '',
+    this.hintText,
+    this.confirmText,
+    this.cancelText,
+    this.maxLength,
+    this.showCounter = false,
+  });
+
+  static Future<String?> show(
+    BuildContext context, {
     required String title,
-    required String content,
+    String initialValue = '',
+    String? hintText,
     String? confirmText,
     String? cancelText,
+    int? maxLength,
+    bool showCounter = false,
   }) {
-    final confirmLabel = confirmText ?? S.of(this)!.confirm;
-    final cancelLabel = cancelText ?? S.of(this)!.cancel;
+    return showDialog<String>(
+      context: context,
+      builder: (_) => AppInputDialog(
+        title: title,
+        initialValue: initialValue,
+        hintText: hintText,
+        confirmText: confirmText,
+        cancelText: cancelText,
+        maxLength: maxLength,
+        showCounter: showCounter,
+      ),
+    );
+  }
+
+  @override
+  State<AppInputDialog> createState() => _AppInputDialogState();
+}
+
+class _AppInputDialogState extends State<AppInputDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context)!;
+    final confirmLabel = widget.confirmText ?? s.confirm;
+    final cancelLabel = widget.cancelText ?? s.cancel;
+
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        widget.title,
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _kDialogTitleColor),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLength: widget.maxLength,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        style: const TextStyle(fontSize: 14.5, color: Color(0xFF333333)),
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          hintStyle: const TextStyle(color: Color(0xFF999999), fontSize: 14),
+          counterText: widget.showCounter ? null : '',
+          filled: true,
+          fillColor: const Color(0xFFF6F7F9),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusManager.instance.primaryFocus?.unfocus();
+            Navigator.of(context).pop();
+          },
+          child: Text(cancelLabel, style: const TextStyle(color: _kDialogCancelColor, fontSize: 14)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _kDialogPrimaryColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          onPressed: _submit,
+          child: Text(confirmLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        ),
+      ],
+    );
+  }
+}
+
+extension AppDialogExtension on BuildContext {
+  /// 全站统一确认/告知弹窗（支持危险红操作样式、单按钮告知模式与自定义标题/正文）
+  Future<bool?> showAppDialog({
+    String? title,
+    Widget? titleWidget,
+    String? content,
+    Widget? contentWidget,
+    String? confirmText,
+    String? cancelText,
+    bool showCancel = true,
+    bool isDangerous = false,
+    bool barrierDismissible = true,
+  }) {
+    final s = S.of(this)!;
+    final confirmLabel = confirmText ?? s.confirm;
+    final cancelLabel = cancelText ?? s.cancel;
+    final confirmBg = isDangerous ? _kDialogDangerColor : _kDialogPrimaryColor;
+
     return showDialog<bool>(
       context: this,
+      barrierDismissible: barrierDismissible,
       builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-        content: Text(content, style: const TextStyle(fontSize: 14, color: Color(0xFF555555), height: 1.4)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(cancelLabel, style: const TextStyle(color: Colors.grey)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              confirmLabel,
-              style: const TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
+        title:
+            titleWidget ??
+            (title != null
+                ? Text(
+                    title,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _kDialogTitleColor),
+                  )
+                : null),
+        content:
+            contentWidget ??
+            (content != null
+                ? Text(content, style: const TextStyle(fontSize: 14, color: _kDialogContentColor, height: 1.5))
+                : null),
+        actions: showCancel
+            ? [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(cancelLabel, style: const TextStyle(color: _kDialogCancelColor, fontSize: 14)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: confirmBg,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(confirmLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                ),
+              ]
+            : [
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: confirmBg,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: Text(confirmLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
       ),
+    );
+  }
+
+  /// 全站统一单行文本输入弹窗快捷入口
+  Future<String?> showAppInputDialog({
+    required String title,
+    String initialValue = '',
+    String? hintText,
+    String? confirmText,
+    String? cancelText,
+    int? maxLength,
+    bool showCounter = false,
+  }) {
+    return AppInputDialog.show(
+      this,
+      title: title,
+      initialValue: initialValue,
+      hintText: hintText,
+      confirmText: confirmText,
+      cancelText: cancelText,
+      maxLength: maxLength,
+      showCounter: showCounter,
     );
   }
 
