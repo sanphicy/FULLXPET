@@ -4,12 +4,13 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
-import 'package:fullxpet/common/widgets/app_avatar.dart';
-import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
-import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
+import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/pet/pet_provider.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
@@ -47,13 +48,9 @@ class _UserPageState extends State<UserPage> {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     final localeProvider = context.watch<LocaleProvider>();
-    const Color primaryPurple = AppTheme.primaryPurple;
-    const Color textColor = Color(0xFF333333);
-    const Color subTextColor = Color(0xFF666666);
-    const Color bgColor = Color(0xFFF9F9FC);
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: AppColors.pageBg,
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 600,
@@ -83,7 +80,7 @@ class _UserPageState extends State<UserPage> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: primaryPurple,
+                                  color: AppColors.primary,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -105,14 +102,18 @@ class _UserPageState extends State<UserPage> {
                             children: [
                               Text(
                                 userName.isNotEmpty ? userName : s.user,
-                                style: const TextStyle(fontSize: 18, color: textColor, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: AppColors.textMain,
+                                  fontWeight: FontWeight.bold,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'ID: $userId',
-                                style: const TextStyle(fontSize: 12, color: subTextColor),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -120,7 +121,7 @@ class _UserPageState extends State<UserPage> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.settings_outlined, color: subTextColor, size: 24),
+                          icon: const Icon(Icons.settings_outlined, color: AppColors.textSecondary, size: 24),
                           onPressed: () {
                             context.push(AppRoutes.personalInfo);
                           },
@@ -132,24 +133,13 @@ class _UserPageState extends State<UserPage> {
                 const SizedBox(height: 24),
 
                 // 2. 宠物管理功能卡片
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                AppCard(
                   child: Selector<PetProvider, int>(
                     selector: (_, petVm) => petVm.pets.length,
                     builder: (context, petCount, _) {
                       return _buildListTile(
                         Icons.pets_rounded,
-                        const Color(0xFFF39191),
+                        AppColors.offline,
                         s.petArchive,
                         trailingText: petCount > 0 ? s.petCountLabel(petCount) : s.notAdded,
                         onTap: () => context.push(AppRoutes.petList),
@@ -160,23 +150,12 @@ class _UserPageState extends State<UserPage> {
                 const SizedBox(height: 16),
 
                 // 3. 协议与版本卡片
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                AppCard(
                   child: Column(
                     children: [
                       _buildListTile(
                         Icons.language,
-                        const Color(0xFF3B9EBA),
+                        AppColors.accentTeal,
                         s.language,
                         trailingText: _languageLabel(localeProvider.overrideLocale, s),
                         onTap: () => _showLanguagePicker(context, localeProvider),
@@ -184,7 +163,7 @@ class _UserPageState extends State<UserPage> {
                       _buildDivider(),
                       _buildListTile(
                         Icons.privacy_tip_outlined,
-                        primaryPurple,
+                        AppColors.primary,
                         s.privacyPolicy,
                         onTap: () {
                           context.push(
@@ -196,7 +175,7 @@ class _UserPageState extends State<UserPage> {
                       _buildDivider(),
                       _buildListTile(
                         Icons.description_outlined,
-                        const Color(0xFFEE7C8C),
+                        AppColors.accentPink,
                         s.userAgreement,
                         onTap: () {
                           context.push(
@@ -206,42 +185,26 @@ class _UserPageState extends State<UserPage> {
                         },
                       ),
                       _buildDivider(),
-                      _buildListTile(
-                        Icons.info_outline,
-                        const Color(0xFF5C7CEE),
-                        s.appVersion,
-                        trailingText: _appVersion,
-                      ),
+                      _buildListTile(Icons.info_outline, AppColors.accentBlue, s.appVersion, trailingText: _appVersion),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
 
                 // 4. 反馈与关于卡片
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
+                AppCard(
                   child: Column(
                     children: [
                       _buildListTile(
                         Icons.lightbulb_outline,
-                        const Color(0xFF3B9EBA),
+                        AppColors.accentTeal,
                         s.feedback,
                         onTap: () => context.push(AppRoutes.feedback),
                       ),
                       _buildDivider(),
                       _buildListTile(
                         Icons.info_outline,
-                        const Color(0xFF5C7CEE),
+                        AppColors.accentBlue,
                         s.aboutUs,
                         onTap: () => context.push(AppRoutes.aboutUs),
                       ),
@@ -275,7 +238,7 @@ class _UserPageState extends State<UserPage> {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF333333), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 14, color: AppColors.textMain, fontWeight: FontWeight.w500),
               ),
             ),
             if (trailingText != null && trailingText.isNotEmpty) ...[
@@ -287,13 +250,13 @@ class _UserPageState extends State<UserPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                  style: const TextStyle(fontSize: 13, color: AppColors.textHint),
                 ),
               ),
             ],
             if (onTap != null) ...[
               const SizedBox(width: 4),
-              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
+              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
             ],
           ],
         ),
@@ -302,7 +265,7 @@ class _UserPageState extends State<UserPage> {
   }
 
   Widget _buildDivider() {
-    return const Divider(height: 1, thickness: 0.5, indent: 52, color: Color(0xFFF0EFF5));
+    return const Divider(height: 1, thickness: 0.5, indent: 52, color: AppColors.divider);
   }
 
   String _languageLabel(Locale? locale, S s) {
@@ -322,9 +285,9 @@ class _UserPageState extends State<UserPage> {
           child: Row(
             children: [
               Expanded(
-                child: Text(label, style: const TextStyle(fontSize: 15, color: Color(0xFF333333))),
+                child: Text(label, style: const TextStyle(fontSize: 15, color: AppColors.textMain)),
               ),
-              if (selected) const Icon(Icons.check_rounded, color: AppTheme.primaryPurple, size: 20),
+              if (selected) const Icon(Icons.check_rounded, color: AppColors.primary, size: 20),
             ],
           ),
         ),
@@ -340,7 +303,7 @@ class _UserPageState extends State<UserPage> {
             const SizedBox(height: 8),
             Text(
               s.language,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
             ),
             const SizedBox(height: 8),
             option(

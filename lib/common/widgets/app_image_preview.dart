@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 
 /// 全站统一全屏大图预览（支持双指缩放、双击放大/还原、多图左右滑动、删除与自定义底部操作）
 class AppImagePreview {
@@ -222,7 +222,7 @@ class _AppImagePreviewViewState extends State<_AppImagePreviewView> {
                     height: 44,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryPurple,
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -337,7 +337,7 @@ class _ZoomableNetworkImageState extends State<_ZoomableNetworkImage> with Singl
               return const SizedBox(
                 width: 28,
                 height: 28,
-                child: CircularProgressIndicator(color: AppTheme.primaryPurple, strokeWidth: 2.2),
+                child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2.2),
               );
             },
             errorBuilder: (_, __, ___) => Column(

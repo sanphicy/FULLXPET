@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/locator.dart';
@@ -30,9 +31,6 @@ class FeederAudioRecordSheet extends StatefulWidget {
 }
 
 class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
   static const int _minDurationMs = 1000;
   static const int _maxDurationMs = 30000;
 
@@ -238,10 +236,10 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
             children: [
               Text(
                 s.recordCallVoice,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textMain),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
                 onPressed: _isSubmitting ? null : () => Navigator.pop(context),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -257,7 +255,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: _isRecording ? _primary : _textMain,
+              color: _isRecording ? AppColors.primary : AppColors.textMain,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
@@ -265,7 +263,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
           Text(
             _isRecording ? s.recordingInProgress : (hasRecorded ? s.recordingDone : s.recordingHint),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: _textSub),
+            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 20),
 
@@ -277,8 +275,8 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                 _buildCircleAction(
                   icon: _isPreviewPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
                   label: _isPreviewPlaying ? s.stop : s.preview,
-                  bgColor: const Color(0xFFF3F0FF),
-                  iconColor: _primary,
+                  bgColor: AppColors.primaryLight,
+                  iconColor: AppColors.primary,
                   onTap: _isSubmitting ? null : _togglePreview,
                 ),
                 const SizedBox(width: 28),
@@ -292,11 +290,11 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                       width: 68,
                       height: 68,
                       decoration: BoxDecoration(
-                        color: _isRecording ? const Color(0xFFFF5A5F) : _primary,
+                        color: _isRecording ? AppColors.dangerBright : AppColors.primary,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: (_isRecording ? const Color(0xFFFF5A5F) : _primary).withValues(alpha: 0.3),
+                            color: (_isRecording ? AppColors.dangerBright : AppColors.primary).withValues(alpha: 0.3),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),
@@ -307,7 +305,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                     const SizedBox(height: 8),
                     Text(
                       _isRecording ? s.stopRecording : (hasRecorded ? s.rerecord : s.startRecording),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -325,7 +323,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
                 labelText: s.recordingName,
                 counterText: '',
                 filled: true,
-                fillColor: const Color(0xFFF7F7FA),
+                fillColor: AppColors.surfaceGray,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
               ),
@@ -335,7 +333,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
               height: 46,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _primary,
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -376,7 +374,7 @@ class _FeederAudioRecordSheetState extends State<FeederAudioRecordSheet> {
           const SizedBox(height: 8),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textSub),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
           ),
         ],
       ),

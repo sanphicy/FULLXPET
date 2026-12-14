@@ -3,9 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/features/device/device_list/device_card.dart';
@@ -21,15 +24,6 @@ class DeviceListPage extends StatefulWidget {
 }
 
 class _DeviceListPageState extends State<DeviceListPage> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _onlineColor = Color(0xFF8CC152);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF999999);
-
   @override
   void initState() {
     super.initState();
@@ -60,14 +54,14 @@ class _DeviceListPageState extends State<DeviceListPage> {
                     children: [
                       Text(
                         s.quickFilterTitle,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textMain),
                       ),
                       const SizedBox(height: 2),
-                      Text(s.quickFilterSubtitle, style: const TextStyle(fontSize: 11, color: _textMuted)),
+                      Text(s.quickFilterSubtitle, style: const TextStyle(fontSize: 11, color: AppColors.textHint)),
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                    icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
@@ -94,9 +88,9 @@ class _DeviceListPageState extends State<DeviceListPage> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isSelected ? _primaryLight : _bgPage,
+                        color: isSelected ? AppColors.primaryLight : AppColors.pageBg,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: isSelected ? _primaryPurple : Colors.transparent, width: 1.2),
+                        border: Border.all(color: isSelected ? AppColors.primary : Colors.transparent, width: 1.2),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,17 +102,20 @@ class _DeviceListPageState extends State<DeviceListPage> {
                               Icon(
                                 tab.key == 'ALL' ? Icons.grid_view_rounded : Icons.pets_rounded,
                                 size: 15,
-                                color: isSelected ? _primaryPurple : _textSub,
+                                color: isSelected ? AppColors.primary : AppColors.textSecondary,
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardBg,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                                 child: Text(
                                   s.deviceUnit(tab.count),
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: isSelected ? _primaryPurple : _textSub,
+                                    color: isSelected ? AppColors.primary : AppColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -129,7 +126,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: isSelected ? _primaryPurple : _textMain,
+                              color: isSelected ? AppColors.primary : AppColors.textMain,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -168,7 +165,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
   Widget _buildGuideItem(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: const TextStyle(fontSize: 13, color: _textSub, height: 1.4)),
+      child: Text(text, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4)),
     );
   }
 
@@ -181,7 +178,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
     final filteredDevices = provider.filteredDevices;
 
     return Scaffold(
-      backgroundColor: _bgPage,
+      backgroundColor: AppColors.pageBg,
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 600,
@@ -198,7 +195,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 if (categoryTabs.isNotEmpty) ...[
                   Text(
                     s.myDevices,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textMain),
                   ),
                   const SizedBox(height: 10),
                   _buildAdaptiveCategoryBar(context, provider, categoryTabs),
@@ -212,13 +209,13 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 // 3. 设备列表 / 双列宫格 / 骨架屏
                 Expanded(
                   child: RefreshIndicator(
-                    color: _primaryPurple,
-                    backgroundColor: Colors.white,
+                    color: AppColors.primary,
+                    backgroundColor: AppColors.cardBg,
                     onRefresh: () => provider.fetchDevices(),
                     child: provider.isLoading && filteredDevices.isEmpty
                         ? _buildSkeletonView(isGrid: provider.isGridView)
                         : filteredDevices.isEmpty
-                        ? _buildEmptyState(context, s)
+                        ? _buildEmptyState(s)
                         : provider.isGridView
                         ? GridView.builder(
                             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -260,14 +257,11 @@ class _DeviceListPageState extends State<DeviceListPage> {
             mainAxisSpacing: 12,
             childAspectRatio: 1.05,
           ),
-          itemBuilder: (_, __) => Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _pillGray, width: 1),
-            ),
-            child: const Column(
+          itemBuilder: (_, __) => const AppCard(
+            padding: EdgeInsets.all(14),
+            borderColor: AppColors.pillGray,
+            showShadow: false,
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -299,15 +293,13 @@ class _DeviceListPageState extends State<DeviceListPage> {
       child: ListView.builder(
         physics: const NeverScrollableScrollPhysics(),
         itemCount: 3,
-        itemBuilder: (_, __) => Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _pillGray, width: 1),
-          ),
-          child: const Column(
+        itemBuilder: (_, __) => const AppCard(
+          margin: EdgeInsets.only(bottom: 12),
+          borderRadius: 22,
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          borderColor: AppColors.pillGray,
+          showShadow: false,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -365,7 +357,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 children: [
                   Text(
                     _buildGreeting(context, userName),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textMain),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textMain),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -375,20 +367,24 @@ class _DeviceListPageState extends State<DeviceListPage> {
                       Container(
                         width: 6,
                         height: 6,
-                        decoration: const BoxDecoration(color: _onlineColor, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: AppColors.online, shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '${s.online}: ${provider.onlineCount}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6),
-                        child: Text('|', style: TextStyle(fontSize: 10, color: Color(0xFFDDDDDD))),
+                        child: Text('|', style: TextStyle(fontSize: 10, color: AppColors.border)),
                       ),
                       Text(
                         '${s.offline}: ${provider.offlineCount}',
-                        style: const TextStyle(fontSize: 11, color: _textMuted),
+                        style: const TextStyle(fontSize: 11, color: AppColors.textHint),
                       ),
                     ],
                   ),
@@ -397,22 +393,22 @@ class _DeviceListPageState extends State<DeviceListPage> {
             ),
             _buildCircleIconButton(
               icon: provider.isGridView ? Icons.view_agenda_outlined : Icons.grid_view_rounded,
-              color: _textSub,
-              bgColor: Colors.white,
+              color: AppColors.textSecondary,
+              bgColor: AppColors.cardBg,
               onTap: () => provider.toggleLayoutMode(),
             ),
             const SizedBox(width: 6),
             _buildCircleIconButton(
               icon: Icons.help_outline_rounded,
-              color: _textSub,
-              bgColor: Colors.white,
+              color: AppColors.textSecondary,
+              bgColor: AppColors.cardBg,
               onTap: () => _showHelpDialog(context, s),
             ),
             const SizedBox(width: 6),
             _buildCircleIconButton(
               icon: Icons.add_rounded,
               color: Colors.white,
-              bgColor: _primaryPurple,
+              bgColor: AppColors.primary,
               onTap: () => context.push(AppRoutes.deviceAddSearch),
             ),
           ],
@@ -475,11 +471,11 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE5E5EC)),
+                  border: Border.all(color: AppColors.border),
                 ),
-                child: const Icon(Icons.tune_rounded, size: 16, color: _primaryPurple),
+                child: const Icon(Icons.tune_rounded, size: 16, color: AppColors.primary),
               ),
             ),
           ],
@@ -505,16 +501,16 @@ class _DeviceListPageState extends State<DeviceListPage> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? _primaryLight : _pillGray,
+                color: isSelected ? AppColors.primaryLight : AppColors.pillGray,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: isSelected ? _primaryPurple : Colors.transparent, width: 1),
+                border: Border.all(color: isSelected ? AppColors.primary : Colors.transparent, width: 1),
               ),
               child: Text(
                 '${sub.label} (${sub.count})',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? _primaryPurple : _textSub,
+                  color: isSelected ? AppColors.primary : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -532,9 +528,9 @@ class _DeviceListPageState extends State<DeviceListPage> {
         height: 34,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: isSelected ? _primaryPurple : Colors.white,
+          color: isSelected ? AppColors.primary : AppColors.cardBg,
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: isSelected ? _primaryPurple : const Color(0xFFE5E5EC), width: 1),
+          border: Border.all(color: isSelected ? AppColors.primary : AppColors.border, width: 1),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -545,14 +541,14 @@ class _DeviceListPageState extends State<DeviceListPage> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? Colors.white : _textSub,
+                color: isSelected ? Colors.white : AppColors.textSecondary,
               ),
             ),
             const SizedBox(width: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white.withValues(alpha: 0.22) : _pillGray,
+                color: isSelected ? Colors.white.withValues(alpha: 0.22) : AppColors.pillGray,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -560,7 +556,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : _textSub,
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -582,18 +578,8 @@ class _DeviceListPageState extends State<DeviceListPage> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, S s) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      children: [
-        const SizedBox(height: 110),
-        Icon(Icons.pets_rounded, size: 72, color: Colors.grey.shade300),
-        const SizedBox(height: 14),
-        Center(
-          child: Text(s.noDeviceBoundEmpty, style: const TextStyle(fontSize: 13, color: _textMuted)),
-        ),
-      ],
-    );
+  Widget _buildEmptyState(S s) {
+    return AppStatusView(icon: Icons.pets_rounded, iconSize: 72, message: s.noDeviceBoundEmpty, scrollable: true);
   }
 
   String _buildGreeting(BuildContext context, String userName) {

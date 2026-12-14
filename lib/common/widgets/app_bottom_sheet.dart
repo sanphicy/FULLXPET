@@ -1,9 +1,12 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 
-/// 全站统一底部弹窗容器：统一顶部 24px 圆角、拖拽指示条、SafeArea 与高度约束
+/// 全站统一底部弹窗容器
+/// 布局层级契约：系统顶部安全区 -> 键盘抬升外边距 -> 高度上限/固定高度约束 -> 底部安全区 -> 拖拽条与业务内容
 class AppBottomSheet {
   static const double kTopRadius = 24.0;
-  static const Color kDragHandleColor = Color(0xFFE0E0E8);
+  static const Color kDragHandleColor = AppColors.dragHandle;
 
   /// 统一底部弹窗顶部圆角形状
   static const ShapeBorder sheetShape = RoundedRectangleBorder(
@@ -25,6 +28,9 @@ class AppBottomSheet {
   }
 
   /// 弹出统一样式的底部弹窗
+  /// - [maxHeightFactor]：最大高度占屏比（内容少时自适应收缩，超出时内部滚动）
+  /// - [heightFactor]：稳定固定高度占屏比（用于带搜索过滤的列表底窗，避免搜索时高度跳动）
+  /// - [adjustForKeyboard]：弹出软键盘时自动抬升，并自动压缩可用高度防止溢出屏幕顶部
   static Future<T?> show<T>(
     BuildContext context, {
     required WidgetBuilder builder,
@@ -36,41 +42,65 @@ class AppBottomSheet {
     bool useSafeArea = true,
     bool adjustForKeyboard = false,
     double? maxHeightFactor,
-    Color backgroundColor = Colors.white,
+    double? heightFactor,
+    Color backgroundColor = AppColors.cardBg,
   }) {
-    final double? maxHeight = maxHeightFactor != null ? MediaQuery.of(context).size.height * maxHeightFactor : null;
+    assert(maxHeightFactor == null || heightFactor == null, 'maxHeightFactor 与 heightFactor 不能同时指定');
 
     return showModalBottomSheet<T>(
       context: context,
       useRootNavigator: useRootNavigator,
       isScrollControlled: isScrollControlled,
+      useSafeArea: true,
       isDismissible: isDismissible,
       enableDrag: enableDrag,
       backgroundColor: backgroundColor,
       shape: sheetShape,
       clipBehavior: Clip.antiAlias,
-      constraints: maxHeight != null ? BoxConstraints(maxHeight: maxHeight) : null,
       builder: (ctx) {
+        final mq = MediaQuery.of(ctx);
+        final double keyboardHeight = adjustForKeyboard ? mq.viewInsets.bottom : 0.0;
+        final double safeAvailableHeight = math.max(0.0, mq.size.height - mq.padding.top - keyboardHeight);
+
         Widget content = builder(ctx);
         if (showDragHandle) {
           content = Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: heightFactor != null ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               buildDragHandle(),
-              Flexible(child: content),
+              heightFactor != null ? Expanded(child: content) : Flexible(child: content),
             ],
           );
         }
+
         if (useSafeArea) {
-          content = SafeArea(top: false, child: content);
+          content = SafeArea(top: false, bottom: keyboardHeight == 0, child: content);
         }
-        if (adjustForKeyboard) {
-          content = Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+
+        if (heightFactor != null) {
+          final double targetHeight = math.min(mq.size.height * heightFactor, safeAvailableHeight);
+          content = SizedBox(height: targetHeight, child: content);
+        } else if (maxHeightFactor != null) {
+          final double targetMaxHeight = math.min(mq.size.height * maxHeightFactor, safeAvailableHeight);
+          content = ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: targetMaxHeight),
+            child: content,
+          );
+        } else if (adjustForKeyboard && safeAvailableHeight > 0) {
+          content = ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: safeAvailableHeight),
             child: content,
           );
         }
+
+        if (keyboardHeight > 0) {
+          content = Padding(
+            padding: EdgeInsets.only(bottom: keyboardHeight),
+            child: content,
+          );
+        }
+
         return content;
       },
     );

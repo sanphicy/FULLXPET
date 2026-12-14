@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -18,11 +19,6 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
     required this.subtitle,
     this.onSettingTap,
   });
-
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textMuted = Color(0xFF999999);
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -45,7 +41,7 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
   Widget build(BuildContext context) {
     return AppCommonAppBar(
       backgroundColor: Colors.transparent,
-      foregroundColor: _textMain,
+      foregroundColor: AppColors.textMain,
       fallbackRoute: AppRoutes.home,
       titleWidget: Column(
         mainAxisSize: MainAxisSize.min,
@@ -56,7 +52,7 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
               Flexible(
                 child: Text(
                   title.isNotEmpty ? title : 'FULLXPET',
-                  style: const TextStyle(color: _textMain, fontSize: 15, fontWeight: FontWeight.w800),
+                  style: const TextStyle(color: AppColors.textMain, fontSize: 15, fontWeight: FontWeight.w800),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -65,10 +61,10 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(5)),
+                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(5)),
                   child: Text(
                     modelBadge,
-                    style: const TextStyle(color: _primaryPurple, fontSize: 10, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -88,13 +84,13 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
                     Flexible(
                       child: Text(
                         subtitle,
-                        style: const TextStyle(color: _textMuted, fontSize: 11, fontFamily: 'monospace'),
+                        style: const TextStyle(color: AppColors.textHint, fontSize: 11, fontFamily: 'monospace'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.copy_rounded, size: 11, color: _primaryPurple),
+                    const Icon(Icons.copy_rounded, size: 11, color: AppColors.primary),
                   ],
                 ),
               ),
@@ -109,8 +105,8 @@ class DeviceDetailAppBar extends StatelessWidget implements PreferredSizeWidget 
               icon: Container(
                 width: 34,
                 height: 34,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: const Icon(Icons.more_vert_rounded, color: _primaryPurple, size: 20),
+                decoration: const BoxDecoration(color: AppColors.cardBg, shape: BoxShape.circle),
+                child: const Icon(Icons.more_vert_rounded, color: AppColors.primary, size: 20),
               ),
               onPressed: onSettingTap,
             ),

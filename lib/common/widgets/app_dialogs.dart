@@ -1,18 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:fullxpet/core/services/nav_service.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/core/services/nav_service.dart';
 
 enum AppToastType { success, error, warning, info }
 
 enum AppToastPosition { top, center, bottom }
 
 const String _kToastLogoAsset = 'assets/images/logo.png';
-const Color _kDialogPrimaryColor = Color(0xFF917CEE);
-const Color _kDialogDangerColor = Color(0xFFF37474);
-const Color _kDialogTitleColor = Color(0xFF222222);
-const Color _kDialogContentColor = Color(0xFF555555);
-const Color _kDialogCancelColor = Color(0xFF888888);
 
 OverlayEntry? _toastEntry;
 ValueNotifier<bool>? _toastVisible;
@@ -37,10 +33,10 @@ void _showToastOnOverlay(
   Duration duration = const Duration(seconds: 2),
 }) {
   final dotColor = switch (type) {
-    AppToastType.success => const Color(0xFF8CC152),
-    AppToastType.error => const Color(0xFFE56B6F),
-    AppToastType.warning => const Color(0xFFE6A23C),
-    AppToastType.info => _kDialogPrimaryColor,
+    AppToastType.success => AppColors.online,
+    AppToastType.error => AppColors.danger,
+    AppToastType.warning => AppColors.warning,
+    AppToastType.info => AppColors.primary,
   };
 
   _clearToast();
@@ -71,7 +67,7 @@ void _showToastOnOverlay(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.96),
+                      color: AppColors.cardBg.withValues(alpha: 0.96),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: Colors.black.withValues(alpha: 0.05), width: 0.8),
                       boxShadow: [
@@ -111,7 +107,7 @@ void _showToastOnOverlay(
                                 decoration: BoxDecoration(
                                   color: dotColor,
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: Colors.white, width: 1.2),
+                                  border: Border.all(color: AppColors.cardBg, width: 1.2),
                                 ),
                               ),
                             ),
@@ -122,7 +118,7 @@ void _showToastOnOverlay(
                           child: Text(
                             message,
                             style: const TextStyle(
-                              color: Color(0xFF333333),
+                              color: AppColors.textMain,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
                             ),
@@ -251,12 +247,12 @@ class _AppInputDialogState extends State<AppInputDialog> {
     final cancelLabel = widget.cancelText ?? s.cancel;
 
     return AlertDialog(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cardBg,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         widget.title,
-        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _kDialogTitleColor),
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
       ),
       content: TextField(
         controller: _controller,
@@ -264,13 +260,13 @@ class _AppInputDialogState extends State<AppInputDialog> {
         maxLength: widget.maxLength,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
-        style: const TextStyle(fontSize: 14.5, color: Color(0xFF333333)),
+        style: const TextStyle(fontSize: 14.5, color: AppColors.textMain),
         decoration: InputDecoration(
           hintText: widget.hintText,
-          hintStyle: const TextStyle(color: Color(0xFF999999), fontSize: 14),
+          hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
           counterText: widget.showCounter ? null : '',
           filled: true,
-          fillColor: const Color(0xFFF6F7F9),
+          fillColor: AppColors.surfaceGray,
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
         ),
@@ -281,11 +277,11 @@ class _AppInputDialogState extends State<AppInputDialog> {
             FocusManager.instance.primaryFocus?.unfocus();
             Navigator.of(context).pop();
           },
-          child: Text(cancelLabel, style: const TextStyle(color: _kDialogCancelColor, fontSize: 14)),
+          child: Text(cancelLabel, style: const TextStyle(color: AppColors.textMuted, fontSize: 14)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: _kDialogPrimaryColor,
+            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -315,13 +311,13 @@ extension AppDialogExtension on BuildContext {
     final s = S.of(this)!;
     final confirmLabel = confirmText ?? s.confirm;
     final cancelLabel = cancelText ?? s.cancel;
-    final confirmBg = isDangerous ? _kDialogDangerColor : _kDialogPrimaryColor;
+    final confirmBg = isDangerous ? AppColors.danger : AppColors.primary;
 
     return showDialog<bool>(
       context: this,
       barrierDismissible: barrierDismissible,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.cardBg,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title:
@@ -329,19 +325,19 @@ extension AppDialogExtension on BuildContext {
             (title != null
                 ? Text(
                     title,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _kDialogTitleColor),
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                   )
                 : null),
         content:
             contentWidget ??
             (content != null
-                ? Text(content, style: const TextStyle(fontSize: 14, color: _kDialogContentColor, height: 1.5))
+                ? Text(content, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5))
                 : null),
         actions: showCancel
             ? [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(false),
-                  child: Text(cancelLabel, style: const TextStyle(color: _kDialogCancelColor, fontSize: 14)),
+                  child: Text(cancelLabel, style: const TextStyle(color: AppColors.textMuted, fontSize: 14)),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(

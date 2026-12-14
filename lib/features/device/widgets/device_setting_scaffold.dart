@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -69,11 +72,6 @@ class DeviceSettingScaffold extends StatefulWidget {
 }
 
 class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _bgColor = Color(0xFFF6F7F9);
-  static const Color _textColor = Color(0xFF333333);
-  static const Color _subTextColor = Color(0xFF999999);
-
   Future<void> _showRenameDialog(S s) async {
     final trimmed = await context.showAppInputDialog(
       title: s.renameDevice,
@@ -83,12 +81,11 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
       showCounter: true,
     );
     if (trimmed == null || trimmed.isEmpty || trimmed == widget.deviceName || !mounted) return;
+
+    // 失败时由对应 ViewModel 通过 setError 精准提示，此处仅在成功时弹出成功反馈
     final ok = await widget.onRename(trimmed);
-    if (mounted) {
-      context.showAppToast(
-        message: ok ? s.nameUpdated : s.renameFailed,
-        type: ok ? AppToastType.success : AppToastType.error,
-      );
+    if (ok && mounted) {
+      context.showAppToast(message: s.nameUpdated, type: AppToastType.success);
     }
   }
 
@@ -131,18 +128,18 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
           Expanded(
             child: Text(
               s.firmwareUpgrade,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: _textColor),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: _primaryPurple.withValues(alpha: 0.12),
+              color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               _firmwareTypeLabel(s),
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _primaryPurple),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
           ),
         ],
@@ -153,19 +150,22 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
         children: [
           Text(
             s.newFirmwareFound(widget.newFirmwareVersion),
-            style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.5),
+            style: const TextStyle(fontSize: 14, color: AppColors.textMain, height: 1.5),
           ),
           const SizedBox(height: 12),
           Text(
             s.updateContentLabel,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _subTextColor),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textHint),
           ),
           const SizedBox(height: 4),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFFF6F7F9), borderRadius: BorderRadius.circular(10)),
-            child: Text(detailNote, style: const TextStyle(fontSize: 12.5, color: Color(0xFF555555), height: 1.45)),
+            decoration: BoxDecoration(color: AppColors.surfaceGray, borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              detailNote,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.45),
+            ),
           ),
         ],
       ),
@@ -173,14 +173,10 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
     );
     if (confirmed != true || !mounted) return;
 
-    context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
-    final ok = await widget.onStartOtaUpgrade();
-    if (mounted) {
-      if (ok) {
-        context.showAppToast(message: s.upgradeSuccess, type: AppToastType.success);
-      } else {
-        context.showAppToast(message: s.upgradeTimeout, type: AppToastType.error);
-      }
+    // onStartOtaUpgrade 仅表示下发成功并开始后台轮询；失败与超时统一由 DeviceOtaController 精准提示
+    final dispatched = await widget.onStartOtaUpgrade();
+    if (dispatched && mounted) {
+      context.showAppToast(message: s.upgradeDispatched, type: AppToastType.info);
     }
   }
 
@@ -189,11 +185,11 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
     final s = S.of(context)!;
 
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(
         title: s.deviceSetting,
-        backgroundColor: Colors.white,
-        foregroundColor: _textColor,
+        backgroundColor: AppColors.cardBg,
+        foregroundColor: AppColors.textMain,
         fallbackRoute: AppRoutes.tabDevice,
       ),
       body: SafeArea(
@@ -211,7 +207,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                   children: [
                     DeviceSettingTile(
                       icon: Icons.edit_outlined,
-                      iconColor: _primaryPurple,
+                      iconColor: AppColors.primary,
                       title: s.renameDevice,
                       trailingText: widget.deviceName,
                       showDivider: widget.showTimezone || widget.showWifi,
@@ -220,7 +216,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                     if (widget.showTimezone)
                       DeviceSettingTile(
                         icon: Icons.public_rounded,
-                        iconColor: const Color(0xFF4CAF50),
+                        iconColor: AppColors.success,
                         title: s.timezoneSetting,
                         trailingText: widget.timezoneText,
                         showDivider: widget.showWifi,
@@ -229,7 +225,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                     if (widget.showWifi)
                       DeviceSettingTile(
                         icon: Icons.wifi_rounded,
-                        iconColor: const Color(0xFF5C7CEE),
+                        iconColor: AppColors.accentBlue,
                         title: s.wifiInfo,
                         trailingText: widget.wifiSsid,
                         showDivider: false,
@@ -245,7 +241,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                     ...widget.extraToolTiles,
                     DeviceSettingTile(
                       icon: Icons.system_update_outlined,
-                      iconColor: const Color(0xFF52C41A),
+                      iconColor: AppColors.online,
                       title: s.firmwareUpgrade,
                       trailingWidget: _buildOtaTrailingBadge(s),
                       showDivider: false,
@@ -267,14 +263,14 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                   height: 48,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      side: const BorderSide(color: Color(0xFFF37474), width: 1),
+                      backgroundColor: AppColors.cardBg,
+                      side: const BorderSide(color: AppColors.danger, width: 1),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     ),
                     onPressed: () => _confirmDeleteDevice(s),
                     child: Text(
                       s.deleteDevice,
-                      style: const TextStyle(color: Color(0xFFF37474), fontSize: 15, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: AppColors.danger, fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -288,30 +284,23 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
   }
 
   Widget _buildDeviceInfoCard(S s) {
-    final String imgUrl = widget.imageUrl;
     final String modelName = widget.productName;
 
-    return Container(
+    return AppCard(
+      borderRadius: 18,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
       child: Row(
         children: [
-          Container(
+          AppDeviceImage(
+            imageUrl: widget.imageUrl,
             width: 56,
             height: 56,
+            borderRadius: 14,
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
-            child: imgUrl.isNotEmpty
-                ? Image.network(
-                    imgUrl,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(Icons.devices_other, color: Colors.grey),
-                  )
-                : const Icon(Icons.devices_other, color: Colors.grey, size: 28),
+            backgroundColor: AppColors.surfaceGray,
+            placeholderIcon: Icons.devices_other_rounded,
+            placeholderColor: AppColors.textHint,
+            placeholderIconSize: 28,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -323,7 +312,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                     Flexible(
                       child: Text(
                         widget.deviceName,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -333,7 +322,7 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                       Flexible(
                         child: Text(
                           '($modelName)',
-                          style: const TextStyle(fontSize: 12, color: _subTextColor, fontWeight: FontWeight.w500),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textHint, fontWeight: FontWeight.w500),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -344,12 +333,12 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
                 const SizedBox(height: 6),
                 Text(
                   '${s.serialNumber}: ${widget.displayId}',
-                  style: const TextStyle(fontSize: 11, color: _subTextColor),
+                  style: const TextStyle(fontSize: 11, color: AppColors.textHint),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   '${s.firmwareVersion}: ${widget.firmwareVersion.isNotEmpty ? widget.firmwareVersion : "-"}',
-                  style: const TextStyle(fontSize: 11, color: _subTextColor),
+                  style: const TextStyle(fontSize: 11, color: AppColors.textHint),
                 ),
               ],
             ),
@@ -367,12 +356,12 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
           const SizedBox(
             width: 14,
             height: 14,
-            child: CircularProgressIndicator(color: _primaryPurple, strokeWidth: 2),
+            child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
           ),
           const SizedBox(width: 6),
           Text(
             s.upgrading,
-            style: const TextStyle(fontSize: 12, color: _primaryPurple, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
           ),
         ],
       );
@@ -385,15 +374,15 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(color: Color(0xFFF37474), shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
           Text(
             s.newVersionFound(widget.newFirmwareVersion),
-            style: const TextStyle(fontSize: 12, color: Color(0xFFF37474), fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 12, color: AppColors.danger, fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textDisabled),
         ],
       );
     }
@@ -401,9 +390,9 @@ class _DeviceSettingScaffoldState extends State<DeviceSettingScaffold> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(s.latestVersion, style: const TextStyle(fontSize: 12, color: _subTextColor)),
+        Text(s.latestVersion, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
         const SizedBox(width: 4),
-        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+        const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textDisabled),
       ],
     );
   }
@@ -419,7 +408,7 @@ class DeviceSettingSectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF999999)),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textHint),
       ),
     );
   }
@@ -431,14 +420,7 @@ class DeviceSettingCardGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: Column(children: children),
-    );
+    return AppCard(borderRadius: 18, child: Column(children: children));
   }
 }
 
@@ -488,11 +470,11 @@ class DeviceSettingTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF333333)),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textMain),
                       ),
                       if (subtitle != null && subtitle!.isNotEmpty) ...[
                         const SizedBox(height: 3),
-                        Text(subtitle!, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                        Text(subtitle!, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
                       ],
                     ],
                   ),
@@ -506,21 +488,21 @@ class DeviceSettingTile extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 160),
                       child: Text(
                         trailingText!,
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF999999)),
+                        style: const TextStyle(fontSize: 13, color: AppColors.textHint),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   if (onTap != null) ...[
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.grey),
+                    const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textDisabled),
                   ],
                 ],
               ],
             ),
           ),
         ),
-        if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 50, color: Color(0xFFF0EFF5)),
+        if (showDivider) const Divider(height: 1, thickness: 0.5, indent: 50, color: AppColors.divider),
       ],
     );
   }

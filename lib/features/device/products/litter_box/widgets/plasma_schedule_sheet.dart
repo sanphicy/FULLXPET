@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
@@ -126,11 +127,11 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
             children: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(widget.s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
+                child: Text(widget.s.cancel, style: const TextStyle(color: AppColors.textHint, fontSize: 15)),
               ),
               Text(
                 widget.s.plasmaWorkMode,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
               ),
               TextButton(
                 onPressed: () {
@@ -143,31 +144,43 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                 },
                 child: Text(
                   widget.s.confirm,
-                  style: const TextStyle(color: Color(0xFF917CEE), fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Container(
-            decoration: BoxDecoration(color: const Color(0xFFF9F9FC), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: AppColors.pageBg, borderRadius: BorderRadius.circular(16)),
             child: Column(
               children: [
                 RadioListTile<bool>(
                   value: true,
                   groupValue: _isAlwaysOn,
-                  activeColor: const Color(0xFF917CEE),
-                  title: Text(widget.s.alwaysOnMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                  subtitle: Text(widget.s.alwaysOnSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  activeColor: AppColors.primary,
+                  title: Text(
+                    widget.s.alwaysOnMode,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                  ),
+                  subtitle: Text(
+                    widget.s.alwaysOnSubtitle,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
+                  ),
                   onChanged: (_) => setState(() => _isAlwaysOn = true),
                 ),
-                const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFEFEFEF)),
+                const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.dividerLight),
                 RadioListTile<bool>(
                   value: false,
                   groupValue: _isAlwaysOn,
-                  activeColor: const Color(0xFF917CEE),
-                  title: Text(widget.s.cycleMode, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                  subtitle: Text(widget.s.cycleSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  activeColor: AppColors.primary,
+                  title: Text(
+                    widget.s.cycleMode,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                  ),
+                  subtitle: Text(
+                    widget.s.cycleSubtitle,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
+                  ),
                   onChanged: (_) {
                     if (!_isAlwaysOn) return;
                     setState(() {
@@ -186,11 +199,11 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
               children: [
                 Text(
                   widget.s.fineTuneSeconds,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF666666), fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
                 ),
                 Switch(
                   value: _isFineGrained,
-                  activeThumbColor: const Color(0xFF917CEE),
+                  activeThumbColor: AppColors.primary,
                   onChanged: (val) {
                     setState(() {
                       _isFineGrained = val;
@@ -240,18 +253,18 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF9DB),
+                  color: AppColors.warningBgSoft,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFFE066)),
+                  border: Border.all(color: AppColors.warningBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFE67700)),
+                    const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warningAmber),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         widget.s.shortCycleWarning,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFFD9480F), fontWeight: FontWeight.w500),
+                        style: const TextStyle(fontSize: 11, color: AppColors.warningText, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -278,15 +291,15 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F9FC),
+        color: AppColors.pageBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEEEEEE)),
+        border: Border.all(color: AppColors.dividerLight),
       ),
       child: Column(
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF555555)),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -298,9 +311,9 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                   height: 34,
                   margin: const EdgeInsets.symmetric(horizontal: 2),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF917CEE).withValues(alpha: 0.12),
+                    color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF917CEE).withValues(alpha: 0.25), width: 1),
+                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.25), width: 1),
                   ),
                 ),
                 Row(
@@ -319,7 +332,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF333333),
+                                color: AppColors.textMain,
                               ),
                             ),
                           ),
@@ -341,7 +354,7 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF917CEE),
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ),

@@ -2,8 +2,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
@@ -11,7 +13,6 @@ import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/auth/viewmodels/login_view_model.dart';
 import 'package:fullxpet/features/auth/widgets/country_picker_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
-import 'package:fullxpet/common/config/app_constants.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -26,11 +27,6 @@ class _LoginPageState extends State<LoginPage> {
   final ValueNotifier<bool> _isSubmitting = ValueNotifier(false);
   bool _agreedToTerms = false;
   bool _obscurePassword = true;
-
-  final Color _primaryPurple = const Color(0xFF917CEE);
-  final Color _inputBgColor = const Color(0xFFF0F0F0);
-  final Color _textColor = const Color(0xFF333333);
-  final Color _hintColor = const Color(0xFF9E9E9E);
 
   @override
   void initState() {
@@ -53,7 +49,8 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _handleLogin(LoginViewModel viewModel, S s) async {
     if (!_agreedToTerms) {
-      final allowed = await PrivacyBottomSheet.show(context, _primaryPurple);
+      final allowed = await PrivacyBottomSheet.show(context, AppColors.primary);
+      if (!mounted) return;
       if (allowed) {
         setState(() => _agreedToTerms = true);
       } else {
@@ -64,18 +61,17 @@ class _LoginPageState extends State<LoginPage> {
     final account = _accountCtrl.text.trim();
     final password = _passwordCtrl.text.trim();
     if (account.isEmpty || password.isEmpty) {
-      if (mounted) {
-        context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
-      }
+      context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
       return;
     }
     final bool isEmail = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(account);
 
     _isSubmitting.value = true;
     final success = await viewModel.login(account, password, isEmail: isEmail);
-    if (mounted) _isSubmitting.value = false;
+    if (!mounted) return;
+    _isSubmitting.value = false;
 
-    if (success && mounted) {
+    if (success) {
       context.go(AppRoutes.home);
     }
   }
@@ -86,9 +82,9 @@ class _LoginPageState extends State<LoginPage> {
     final viewModel = context.read<LoginViewModel>();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cardBg,
       appBar: AppCommonAppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.cardBg,
         hideBackIfCantPop: true,
         actions: [
           Selector<LoginViewModel, CountryDto?>(
@@ -108,15 +104,15 @@ class _LoginPageState extends State<LoginPage> {
                 child: Container(
                   margin: const EdgeInsets.only(right: 20),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFF3F2F8), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         displayLabel,
-                        style: TextStyle(fontSize: 12, color: _primaryPurple, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
                       ),
-                      Icon(Icons.arrow_drop_down, color: _primaryPurple, size: 18),
+                      const Icon(Icons.arrow_drop_down, color: AppColors.primary, size: 18),
                     ],
                   ),
                 ),
@@ -137,28 +133,33 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 10),
                 SizedBox(width: 80, height: 80, child: Image.asset('assets/images/logo.png', fit: BoxFit.contain)),
                 const SizedBox(height: 16),
-                Text(
+                const Text(
                   'FULLX PET',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: _textColor, letterSpacing: 1.1),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textMain,
+                    letterSpacing: 1.1,
+                  ),
                 ),
                 const SizedBox(height: 32),
 
                 Container(
                   height: 48,
-                  decoration: BoxDecoration(color: _inputBgColor, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(24)),
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      Icon(Icons.person_outline, color: _hintColor, size: 20),
+                      const Icon(Icons.person_outline, color: AppColors.textHint, size: 20),
                       const SizedBox(width: 12),
                       Expanded(
                         child: TextField(
                           controller: _accountCtrl,
                           textInputAction: TextInputAction.next,
-                          style: TextStyle(color: _textColor, fontSize: 14),
+                          style: const TextStyle(color: AppColors.textMain, fontSize: 14),
                           decoration: InputDecoration(
                             hintText: s.emailHint,
-                            hintStyle: TextStyle(color: _hintColor, fontSize: 14),
+                            hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -168,7 +169,7 @@ class _LoginPageState extends State<LoginPage> {
                       if (_accountCtrl.text.isNotEmpty)
                         GestureDetector(
                           onTap: () => setState(() => _accountCtrl.clear()),
-                          child: Icon(Icons.cancel, color: Colors.grey.shade400, size: 18),
+                          child: const Icon(Icons.cancel, color: AppColors.textDisabled, size: 18),
                         ),
                     ],
                   ),
@@ -177,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 Container(
                   height: 48,
-                  decoration: BoxDecoration(color: _inputBgColor, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(24)),
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
@@ -185,7 +186,7 @@ class _LoginPageState extends State<LoginPage> {
                         onTap: () => setState(() => _obscurePassword = !_obscurePassword),
                         child: Icon(
                           _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          color: _hintColor,
+                          color: AppColors.textHint,
                           size: 20,
                         ),
                       ),
@@ -195,10 +196,10 @@ class _LoginPageState extends State<LoginPage> {
                           controller: _passwordCtrl,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
-                          style: TextStyle(color: _textColor, fontSize: 14),
+                          style: const TextStyle(color: AppColors.textMain, fontSize: 14),
                           decoration: InputDecoration(
                             hintText: s.passwordHint,
-                            hintStyle: TextStyle(color: _hintColor, fontSize: 14),
+                            hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -219,7 +220,7 @@ class _LoginPageState extends State<LoginPage> {
                       minimumSize: const Size(50, 30),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(s.forgotPassword, style: TextStyle(color: _hintColor, fontSize: 13)),
+                    child: Text(s.forgotPassword, style: const TextStyle(color: AppColors.textHint, fontSize: 13)),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -233,7 +234,7 @@ class _LoginPageState extends State<LoginPage> {
                       child: ElevatedButton(
                         onPressed: isSubmitting ? null : () => _handleLogin(viewModel, s),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryPurple,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
@@ -255,7 +256,7 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: () => context.push(AppRoutes.register),
-                  child: Text(s.register, style: TextStyle(color: _hintColor, fontSize: 14)),
+                  child: Text(s.register, style: const TextStyle(color: AppColors.textHint, fontSize: 14)),
                 ),
                 const SizedBox(height: 32),
 
@@ -271,20 +272,20 @@ class _LoginPageState extends State<LoginPage> {
                         height: 18,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: _agreedToTerms ? _primaryPurple : _hintColor, width: 1),
-                          color: _agreedToTerms ? _primaryPurple : Colors.transparent,
+                          border: Border.all(color: _agreedToTerms ? AppColors.primary : AppColors.textHint, width: 1),
+                          color: _agreedToTerms ? AppColors.primary : Colors.transparent,
                         ),
                         child: _agreedToTerms ? const Icon(Icons.check, size: 12, color: Colors.white) : null,
                       ),
                     ),
                     RichText(
                       text: TextSpan(
-                        style: TextStyle(color: _hintColor, fontSize: 12),
+                        style: const TextStyle(color: AppColors.textHint, fontSize: 12),
                         children: [
                           TextSpan(text: s.agreePrefix),
                           TextSpan(
                             text: s.userAgreement,
-                            style: TextStyle(color: _primaryPurple),
+                            style: const TextStyle(color: AppColors.primary),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
                                 context.push(
@@ -296,7 +297,7 @@ class _LoginPageState extends State<LoginPage> {
                           TextSpan(text: s.andText),
                           TextSpan(
                             text: s.privacyPolicy,
-                            style: TextStyle(color: _primaryPurple),
+                            style: const TextStyle(color: AppColors.primary),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
                                 context.push(

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
@@ -14,11 +17,6 @@ class TimerModePage extends StatefulWidget {
 }
 
 class _TimerModePageState extends State<TimerModePage> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _bgColor = Color(0xFFF6F7F9);
-  static const Color _textColor = Color(0xFF333333);
-  static const Color _subTextColor = Color(0xFF999999);
-
   late StringList _localTimers;
   bool _hasChanges = false;
   bool _isSaving = false;
@@ -36,7 +34,7 @@ class _TimerModePageState extends State<TimerModePage> {
       helpText: s.selectExecutionTime,
       builder: (context, child) {
         return Theme(
-          data: Theme.of(context).copyWith(colorScheme: const ColorScheme.light(primary: _primaryPurple)),
+          data: Theme.of(context).copyWith(colorScheme: const ColorScheme.light(primary: AppColors.primary)),
           child: child!,
         );
       },
@@ -73,12 +71,11 @@ class _TimerModePageState extends State<TimerModePage> {
 
     if (mounted) {
       setState(() => _isSaving = false);
+      // 失败时由 LitterBoxViewModel 通过 setError 精准提示（如设备离线），页面层不重复覆写
       if (success) {
         setState(() => _hasChanges = false);
         context.showAppToast(message: s.saveTimersSuccess, type: AppToastType.success);
         AppCommonAppBar.popOrFallback(context);
-      } else {
-        context.showAppToast(message: s.saveTimersFailed, type: AppToastType.error);
       }
     }
   }
@@ -89,11 +86,11 @@ class _TimerModePageState extends State<TimerModePage> {
     final vm = context.read<LitterBoxViewModel>();
 
     return Scaffold(
-      backgroundColor: _bgColor,
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(
         title: s.timerSchedule,
-        backgroundColor: Colors.white,
-        foregroundColor: _textColor,
+        backgroundColor: AppColors.cardBg,
+        foregroundColor: AppColors.textMain,
         actions: [
           if (_hasChanges)
             TextButton(
@@ -102,11 +99,11 @@ class _TimerModePageState extends State<TimerModePage> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(color: _primaryPurple, strokeWidth: 2),
+                      child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
                     )
                   : Text(
                       s.save,
-                      style: const TextStyle(color: _primaryPurple, fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold),
                     ),
             ),
         ],
@@ -118,15 +115,11 @@ class _TimerModePageState extends State<TimerModePage> {
             children: [
               Expanded(
                 child: _localTimers.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.access_time_rounded, size: 64, color: Color(0xFFDCDCDC)),
-                            const SizedBox(height: 16),
-                            Text(s.noTimerRecord, style: const TextStyle(fontSize: 14, color: _subTextColor)),
-                          ],
-                        ),
+                    ? AppStatusView(
+                        icon: Icons.access_time_rounded,
+                        iconSize: 64,
+                        iconColor: AppColors.dragHandle,
+                        message: s.noTimerRecord,
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.all(20),
@@ -134,19 +127,9 @@ class _TimerModePageState extends State<TimerModePage> {
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final timeStr = _localTimers[index];
-                          return Container(
+                          return AppCard(
+                            borderRadius: 16,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.02),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -155,10 +138,10 @@ class _TimerModePageState extends State<TimerModePage> {
                                     Container(
                                       padding: const EdgeInsets.all(8),
                                       decoration: BoxDecoration(
-                                        color: _primaryPurple.withValues(alpha: 0.1),
+                                        color: AppColors.primary.withValues(alpha: 0.1),
                                         shape: BoxShape.circle,
                                       ),
-                                      child: const Icon(Icons.alarm, color: _primaryPurple, size: 20),
+                                      child: const Icon(Icons.alarm, color: AppColors.primary, size: 20),
                                     ),
                                     const SizedBox(width: 16),
                                     Text(
@@ -166,13 +149,13 @@ class _TimerModePageState extends State<TimerModePage> {
                                       style: const TextStyle(
                                         fontSize: 22,
                                         fontWeight: FontWeight.bold,
-                                        color: _textColor,
+                                        color: AppColors.textMain,
                                       ),
                                     ),
                                   ],
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Color(0xFFF37474), size: 22),
+                                  icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 22),
                                   onPressed: () => _deleteTimer(index),
                                 ),
                               ],
@@ -188,7 +171,7 @@ class _TimerModePageState extends State<TimerModePage> {
                   height: 48,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _primaryPurple,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       elevation: 0,

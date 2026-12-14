@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
@@ -31,8 +33,6 @@ class PetEditPage extends StatefulWidget {
 }
 
 class _PetEditPageState extends State<PetEditPage> {
-  static const Color _primaryPurple = AppTheme.primaryPurple;
-
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _weightCtrl = TextEditingController();
   final TextEditingController _extInfoCtrl = TextEditingController();
@@ -238,28 +238,14 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  Widget _buildDeviceThumbnail({
-    required String productId,
-    required IconData fallbackIcon,
-    required Color fallbackColor,
-    double size = 40,
-  }) {
-    final imageUrl = productId.isNotEmpty
-        ? (locator<DeviceRepository>().getProduct(productId)?.thumbnailUrl ?? '')
-        : '';
-    if (imageUrl.isEmpty) {
-      return Icon(fallbackIcon, color: fallbackColor, size: size * 0.5);
+  String _resolveDeviceImageUrl(DeviceProvider deviceProvider, {DeviceItemDto? deviceItem, String productId = ''}) {
+    if (deviceItem != null) {
+      return deviceProvider.resolveImageUrl(deviceItem);
     }
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Image.network(
-        imageUrl,
-        width: size - 8,
-        height: size - 8,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Icon(fallbackIcon, color: fallbackColor, size: size * 0.5),
-      ),
-    );
+    if (productId.isNotEmpty) {
+      return locator<DeviceRepository>().getProduct(productId)?.thumbnailUrl ?? '';
+    }
+    return '';
   }
 
   /// 多选设备弹窗（新增与编辑共用；新关联喂食器时联动提示照片数量）
@@ -291,27 +277,27 @@ class _PetEditPageState extends State<PetEditPage> {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF222222),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               s.multiDeviceSubtitle,
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                              style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                        icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textHint),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0xFFF0F0F5)),
+                const Divider(height: 1, color: AppColors.divider),
                 Flexible(
                   child: devices.isEmpty
                       ? Padding(
@@ -319,7 +305,7 @@ class _PetEditPageState extends State<PetEditPage> {
                           child: Center(
                             child: Text(
                               s.noBindableDevice,
-                              style: const TextStyle(color: Color(0xFF8C8C96), fontSize: 13),
+                              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
                             ),
                           ),
                         )
@@ -337,8 +323,7 @@ class _PetEditPageState extends State<PetEditPage> {
                             return _buildDevicePickerOption(
                               title: d.nickname.isNotEmpty ? d.nickname : displayId,
                               subtitle: 'ID: $displayId',
-                              icon: Icons.devices_rounded,
-                              productId: d.productId,
+                              imageUrl: _resolveDeviceImageUrl(deviceProvider, deviceItem: d),
                               isSelected: isSelected,
                               onTap: () {
                                 setSheetState(() {
@@ -360,7 +345,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     height: 46,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryPurple,
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -401,13 +386,12 @@ class _PetEditPageState extends State<PetEditPage> {
   Widget _buildDevicePickerOption({
     required String title,
     required String subtitle,
-    required IconData icon,
-    String productId = '',
+    required String imageUrl,
     required bool isSelected,
     required VoidCallback onTap,
   }) {
     return Material(
-      color: isSelected ? _primaryPurple.withValues(alpha: 0.08) : const Color(0xFFF7F7FA),
+      color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surfaceGray,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -416,16 +400,16 @@ class _PetEditPageState extends State<PetEditPage> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Container(
+              AppDeviceImage(
+                imageUrl: imageUrl,
                 width: 38,
                 height: 38,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11)),
-                child: _buildDeviceThumbnail(
-                  productId: productId,
-                  fallbackIcon: icon,
-                  fallbackColor: isSelected ? _primaryPurple : const Color(0xFF8C8C96),
-                  size: 38,
-                ),
+                borderRadius: 11,
+                padding: const EdgeInsets.all(4),
+                backgroundColor: AppColors.cardBg,
+                placeholderIcon: Icons.devices_rounded,
+                placeholderColor: isSelected ? AppColors.primary : AppColors.textMuted,
+                placeholderIconSize: 19,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -439,7 +423,7 @@ class _PetEditPageState extends State<PetEditPage> {
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected ? _primaryPurple : const Color(0xFF222222),
+                        color: isSelected ? AppColors.primary : AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -447,7 +431,7 @@ class _PetEditPageState extends State<PetEditPage> {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                     ),
                   ],
                 ),
@@ -455,7 +439,7 @@ class _PetEditPageState extends State<PetEditPage> {
               Icon(
                 isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                 size: 21,
-                color: isSelected ? _primaryPurple : const Color(0xFFC5C5D0),
+                color: isSelected ? AppColors.primary : AppColors.textDisabled,
               ),
             ],
           ),
@@ -477,7 +461,7 @@ class _PetEditPageState extends State<PetEditPage> {
       lastDate: now,
       helpText: S.of(context)!.selectBirthDate,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _birthTimestamp = picked.toUtc().millisecondsSinceEpoch;
       });
@@ -637,7 +621,7 @@ class _PetEditPageState extends State<PetEditPage> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF9F9FC),
+        backgroundColor: AppColors.pageBg,
         appBar: AppCommonAppBar(
           title: _isEditMode ? s.editPet : s.addPet,
           backgroundColor: Colors.transparent,
@@ -703,7 +687,7 @@ class _PetEditPageState extends State<PetEditPage> {
                                 onTap: () => _showImagePicker(isAvatar: true),
                                 child: Container(
                                   padding: const EdgeInsets.all(6),
-                                  decoration: const BoxDecoration(color: _primaryPurple, shape: BoxShape.circle),
+                                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                                   child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
                                 ),
                               ),
@@ -716,13 +700,13 @@ class _PetEditPageState extends State<PetEditPage> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: _primaryPurple.withValues(alpha: 0.08),
+                              color: AppColors.primary.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.center_focus_weak_rounded, size: 13.5, color: _primaryPurple),
+                                const Icon(Icons.center_focus_weak_rounded, size: 13.5, color: AppColors.primary),
                                 const SizedBox(width: 5),
                                 Flexible(
                                   child: Text(
@@ -730,7 +714,7 @@ class _PetEditPageState extends State<PetEditPage> {
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       fontSize: 11.5,
-                                      color: _primaryPurple,
+                                      color: AppColors.primary,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -762,62 +746,79 @@ class _PetEditPageState extends State<PetEditPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  _buildCardGroup(
-                    children: [
-                      _buildTextFieldItem(s.nameLabel, s.enterPetName, _nameCtrl),
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
-                      ListTile(
-                        title: Text(s.breed, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 180),
-                              child: Text(
-                                _breedName.isNotEmpty
-                                    ? _breedName
-                                    : (_breedCode.isNotEmpty ? _breedCode : s.selectBreed),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextFieldItem(s.nameLabel, s.enterPetName, _nameCtrl),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
+                        ListTile(
+                          title: Text(
+                            s.breed,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMain,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 180),
+                                child: Text(
+                                  _breedName.isNotEmpty
+                                      ? _breedName
+                                      : (_breedCode.isNotEmpty ? _breedCode : s.selectBreed),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: _breedCode.isNotEmpty ? AppColors.textMain : AppColors.textHint,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
+                            ],
+                          ),
+                          onTap: _openBreedPicker,
+                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
+                        _buildTextFieldItem(
+                          s.weightKgLabel,
+                          s.weightExample,
+                          _weightCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
+                        ListTile(
+                          title: Text(
+                            s.birthday,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textMain,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : s.selectBirthday,
                                 style: TextStyle(
-                                  color: _breedCode.isNotEmpty ? const Color(0xFF333333) : Colors.grey,
+                                  color: _birthTimestamp != null ? AppColors.textMain : AppColors.textHint,
                                   fontSize: 14,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
-                          ],
+                              const SizedBox(width: 6),
+                              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
+                            ],
+                          ),
+                          onTap: _pickBirthDate,
                         ),
-                        onTap: _openBreedPicker,
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
-                      _buildTextFieldItem(
-                        s.weightKgLabel,
-                        s.weightExample,
-                        _weightCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
-                      ListTile(
-                        title: Text(s.birthday, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : s.selectBirthday,
-                              style: TextStyle(
-                                color: _birthTimestamp != null ? const Color(0xFF333333) : Colors.grey,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
-                          ],
-                        ),
-                        onTap: _pickBirthDate,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -846,93 +847,111 @@ class _PetEditPageState extends State<PetEditPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  _buildCardGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                        child: Text(
-                          s.gender,
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                          child: Text(
+                            s.gender,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        child: Wrap(
-                          spacing: 8,
-                          children: PetSex.values.map((sex) {
-                            final selected = _sex == sex.value;
-                            return ChoiceChip(
-                              label: Text(sex.getLocalizedLabel(s)),
-                              selected: selected,
-                              selectedColor: _primaryPurple.withValues(alpha: 0.15),
-                              labelStyle: TextStyle(
-                                color: selected ? _primaryPurple : const Color(0xFF555555),
-                                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                              onSelected: (_) => setState(() => _sex = sex.value),
-                            );
-                          }).toList(),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          child: Wrap(
+                            spacing: 8,
+                            children: PetSex.values.map((sex) {
+                              final selected = _sex == sex.value;
+                              return ChoiceChip(
+                                label: Text(sex.getLocalizedLabel(s)),
+                                selected: selected,
+                                selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                                labelStyle: TextStyle(
+                                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                                  fontSize: 12,
+                                ),
+                                onSelected: (_) => setState(() => _sex = sex.value),
+                              );
+                            }).toList(),
+                          ),
                         ),
-                      ),
-                      const Divider(height: 1, indent: 16, endIndent: 16, color: Color(0xFFF0EFF5)),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                        child: Text(
-                          s.activenessLabel,
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                          child: Text(
+                            s.activenessLabel,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-                        child: Wrap(
-                          spacing: 8,
-                          children: PetActiveness.values.map((a) {
-                            final selected = _activeness == a.value;
-                            return ChoiceChip(
-                              label: Text(a.getLocalizedLabel(s)),
-                              selected: selected,
-                              selectedColor: _primaryPurple.withValues(alpha: 0.15),
-                              labelStyle: TextStyle(
-                                color: selected ? _primaryPurple : const Color(0xFF555555),
-                                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                              onSelected: (_) => setState(() => _activeness = a.value),
-                            );
-                          }).toList(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                          child: Wrap(
+                            spacing: 8,
+                            children: PetActiveness.values.map((a) {
+                              final selected = _activeness == a.value;
+                              return ChoiceChip(
+                                label: Text(a.getLocalizedLabel(s)),
+                                selected: selected,
+                                selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                                labelStyle: TextStyle(
+                                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                                  fontSize: 12,
+                                ),
+                                onSelected: (_) => setState(() => _activeness = a.value),
+                              );
+                            }).toList(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 
-                  _buildCardGroup(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-                        child: Text(
-                          s.remarkInfo,
-                          style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: TextField(
-                          controller: _extInfoCtrl,
-                          minLines: 2,
-                          maxLines: 4,
-                          maxLength: 200,
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF333333)),
-                          decoration: InputDecoration(
-                            hintText: s.remarkHint,
-                            hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
-                            border: InputBorder.none,
-                            counterStyle: const TextStyle(fontSize: 11, color: Colors.grey),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                          child: Text(
+                            s.remarkInfo,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: TextField(
+                            controller: _extInfoCtrl,
+                            minLines: 2,
+                            maxLines: 4,
+                            maxLength: 200,
+                            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
+                            decoration: InputDecoration(
+                              hintText: s.remarkHint,
+                              hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
+                              border: InputBorder.none,
+                              counterStyle: const TextStyle(fontSize: 11, color: AppColors.textHint),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 32),
 
@@ -940,7 +959,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     height: 48,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _primaryPurple,
+                        backgroundColor: AppColors.primary,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                         elevation: 0,
                       ),
@@ -982,199 +1001,210 @@ class _PetEditPageState extends State<PetEditPage> {
 
     final selectedList = _selectedDeviceIds.toList();
 
-    return _buildCardGroup(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        s.boundDevices,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    if (selectedList.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        s.deviceUnit(selectedList.length),
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: () => _showDeviceMultiPickerDialog(context, allDevices),
-                icon: Icon(
-                  selectedList.isEmpty ? Icons.add_link_rounded : Icons.tune_rounded,
-                  size: 15,
-                  color: _primaryPurple,
-                ),
-                label: Text(
-                  selectedList.isEmpty ? s.selectDevice : s.modifyBinding,
-                  style: const TextStyle(fontSize: 12.5, color: _primaryPurple, fontWeight: FontWeight.w600),
-                ),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (selectedList.isEmpty)
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: GestureDetector(
-              onTap: () => _showDeviceMultiPickerDialog(context, allDevices),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  children: [
-                    const Icon(Icons.link_off_rounded, size: 18, color: Color(0xFFB0B0BC)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(s.noBoundDevice, style: const TextStyle(fontSize: 13, color: Color(0xFF8C8C96))),
-                    ),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: Color(0xFFB0B0BC)),
-                  ],
-                ),
-              ),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              children: List.generate(selectedList.length, (index) {
-                final id = selectedList[index];
-                final linked = linkedMap[id];
-                final deviceItem = deviceMap[id];
-
-                final productId = (deviceItem?.productId.isNotEmpty == true)
-                    ? deviceItem!.productId
-                    : (linked?.productId ?? '');
-                final displayName = (deviceItem?.nickname.isNotEmpty == true)
-                    ? deviceItem!.nickname
-                    : ((linked?.nickname.isNotEmpty == true) ? linked!.nickname : id);
-                final displayId = deviceItem != null ? deviceProvider.resolveDisplayId(deviceItem) : id;
-                final linkedDateStr = (linked != null && linked.linkedAt > 0)
-                    ? _formatDateFromTimestamp(linked.linkedAt)
-                    : '';
-                final isNewlyAdded = _isEditMode && !_initialDeviceIds.contains(id);
-
-                return Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: const Color(0xFFF7F7FA), borderRadius: BorderRadius.circular(14)),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                          child: _buildDeviceThumbnail(
-                            productId: productId,
-                            fallbackIcon: Icons.devices_rounded,
-                            fallbackColor: _primaryPurple,
-                            size: 40,
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          s.boundDevices,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    displayName,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF333333),
-                                    ),
-                                  ),
-                                  if (isNewlyAdded)
-                                    _buildDeviceTag(
-                                      label: s.pendingSave,
-                                      bgColor: const Color(0xFFFFF4E5),
-                                      textColor: const Color(0xFFD97706),
-                                    ),
-                                  if (linked?.isPrimary == true)
-                                    _buildDeviceTag(
-                                      label: s.primaryDevice,
-                                      bgColor: _primaryPurple.withValues(alpha: 0.12),
-                                      textColor: _primaryPurple,
-                                    ),
-                                  if (linked?.isDefaultOnDevice == true)
-                                    _buildDeviceTag(
-                                      label: s.defaultPet,
-                                      bgColor: const Color(0xFFEEF7E6),
-                                      textColor: const Color(0xFF6BA832),
-                                    ),
-                                ],
-                              ),
-                              if (linkedDateStr.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  s.boundOn(linkedDateStr),
-                                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96)),
-                                ),
-                              ],
-                              if (displayId.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () async {
-                                    await Clipboard.setData(ClipboardData(text: displayId));
-                                    if (mounted) {
-                                      context.showAppToast(message: s.deviceIdCopied, type: AppToastType.success);
-                                    }
-                                  },
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          'ID: $displayId',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 11, color: Color(0xFFA0A0AC)),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.copy_rounded, size: 12, color: Color(0xFFA0A0AC)),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                      ),
+                      if (selectedList.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          s.deviceUnit(selectedList.length),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                );
-              }),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => _showDeviceMultiPickerDialog(context, allDevices),
+                  icon: Icon(
+                    selectedList.isEmpty ? Icons.add_link_rounded : Icons.tune_rounded,
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    selectedList.isEmpty ? s.selectDevice : s.modifyBinding,
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.primary, fontWeight: FontWeight.w600),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
             ),
           ),
-      ],
+          if (selectedList.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: GestureDetector(
+                onTap: () => _showDeviceMultiPickerDialog(context, allDevices),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  decoration: BoxDecoration(color: AppColors.surfaceGray, borderRadius: BorderRadius.circular(14)),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.link_off_rounded, size: 18, color: AppColors.textDisabled),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(s.noBoundDevice, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                      ),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textDisabled),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                children: List.generate(selectedList.length, (index) {
+                  final id = selectedList[index];
+                  final linked = linkedMap[id];
+                  final deviceItem = deviceMap[id];
+
+                  final productId = (deviceItem?.productId.isNotEmpty == true)
+                      ? deviceItem!.productId
+                      : (linked?.productId ?? '');
+                  final displayName = (deviceItem?.nickname.isNotEmpty == true)
+                      ? deviceItem!.nickname
+                      : ((linked?.nickname.isNotEmpty == true) ? linked!.nickname : id);
+                  final displayId = deviceItem != null ? deviceProvider.resolveDisplayId(deviceItem) : id;
+                  final linkedDateStr = (linked != null && linked.linkedAt > 0)
+                      ? _formatDateFromTimestamp(linked.linkedAt)
+                      : '';
+                  final isNewlyAdded = _isEditMode && !_initialDeviceIds.contains(id);
+
+                  return Padding(
+                    padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: AppColors.surfaceGray, borderRadius: BorderRadius.circular(14)),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          AppDeviceImage(
+                            imageUrl: _resolveDeviceImageUrl(
+                              deviceProvider,
+                              deviceItem: deviceItem,
+                              productId: productId,
+                            ),
+                            width: 40,
+                            height: 40,
+                            borderRadius: 12,
+                            padding: const EdgeInsets.all(4),
+                            backgroundColor: AppColors.cardBg,
+                            placeholderIcon: Icons.devices_rounded,
+                            placeholderColor: AppColors.primary,
+                            placeholderIconSize: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      displayName,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textMain,
+                                      ),
+                                    ),
+                                    if (isNewlyAdded)
+                                      _buildDeviceTag(
+                                        label: s.pendingSave,
+                                        bgColor: AppColors.warningBg,
+                                        textColor: AppColors.warningAmber,
+                                      ),
+                                    if (linked?.isPrimary == true)
+                                      _buildDeviceTag(
+                                        label: s.primaryDevice,
+                                        bgColor: AppColors.primary.withValues(alpha: 0.12),
+                                        textColor: AppColors.primary,
+                                      ),
+                                    if (linked?.isDefaultOnDevice == true)
+                                      _buildDeviceTag(
+                                        label: s.defaultPet,
+                                        bgColor: AppColors.successBgSoft,
+                                        textColor: AppColors.successDark,
+                                      ),
+                                  ],
+                                ),
+                                if (linkedDateStr.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    s.boundOn(linkedDateStr),
+                                    style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                                  ),
+                                ],
+                                if (displayId.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () async {
+                                      await Clipboard.setData(ClipboardData(text: displayId));
+                                      if (mounted) {
+                                        context.showAppToast(message: s.deviceIdCopied, type: AppToastType.success);
+                                      }
+                                    },
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            'ID: $displayId',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 11, color: AppColors.textHint),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.copy_rounded, size: 12, color: AppColors.textHint),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1195,36 +1225,25 @@ class _PetEditPageState extends State<PetEditPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? _primaryPurple.withValues(alpha: 0.1) : Colors.white,
+          color: selected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? _primaryPurple : const Color(0xFFE5E5E5), width: 1.5),
+          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 1.5),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: selected ? _primaryPurple : Colors.grey, size: 20),
+            Icon(icon, color: selected ? AppColors.primary : AppColors.textHint, size: 20),
             const SizedBox(width: 8),
             Text(
               label,
               style: TextStyle(
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                color: selected ? _primaryPurple : const Color(0xFF555555),
+                color: selected ? AppColors.primary : AppColors.textSecondary,
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildCardGroup({required List<Widget> children}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 
@@ -1242,7 +1261,7 @@ class _PetEditPageState extends State<PetEditPage> {
             width: 90,
             child: Text(
               title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF333333)),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textMain),
             ),
           ),
           Expanded(
@@ -1250,9 +1269,10 @@ class _PetEditPageState extends State<PetEditPage> {
               controller: controller,
               keyboardType: keyboardType,
               textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 14, color: AppColors.textMain),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(color: Colors.grey, fontSize: 13),
+                hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
                 border: InputBorder.none,
               ),
             ),

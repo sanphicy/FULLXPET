@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 
 class AboutUsPage extends StatefulWidget {
@@ -40,13 +41,12 @@ class _AboutUsPageState extends State<AboutUsPage> {
     final s = S.of(context)!;
     final bool isZh = Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
 
-    const Color primaryPurple = AppTheme.primaryPurple;
-    const Color titleBgColor = Color(0xFFE8E2F0);
-    const Color pageBgColor = Color(0xFFFEF7FF);
-
     return Scaffold(
-      backgroundColor: pageBgColor,
-      appBar: AppCommonAppBar(title: s.aboutUs, backgroundColor: _isScrolled ? titleBgColor : pageBgColor),
+      backgroundColor: AppColors.pageBg,
+      appBar: AppCommonAppBar(
+        title: s.aboutUs,
+        backgroundColor: _isScrolled ? AppColors.primaryLight : AppColors.pageBg,
+      ),
       body: SingleChildScrollView(
         controller: _scrollController,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
@@ -66,26 +66,23 @@ class _AboutUsPageState extends State<AboutUsPage> {
             _buildParagraph(s.aboutUsContact1, indent: isZh),
             _buildParagraph(s.aboutUsContact2, indent: isZh),
             const SizedBox(height: 15),
-            Container(
-              width: double.infinity,
+            AppCard(
+              borderRadius: 14,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: primaryPurple.withValues(alpha: 0.2)),
-              ),
+              borderColor: AppColors.primary.withValues(alpha: 0.2),
+              showShadow: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.email_outlined, size: 18, color: primaryPurple),
+                      const Icon(Icons.email_outlined, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: SelectableText.rich(
                           TextSpan(
-                            style: const TextStyle(fontSize: 14, color: Color(0xFF333333)),
+                            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
                             children: [
                               TextSpan(
                                 text: s.aboutUsEmailLabel,
@@ -102,12 +99,12 @@ class _AboutUsPageState extends State<AboutUsPage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.language_outlined, size: 18, color: primaryPurple),
+                      const Icon(Icons.language_outlined, size: 18, color: AppColors.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: SelectableText.rich(
                           TextSpan(
-                            style: const TextStyle(fontSize: 14, color: Color(0xFF333333)),
+                            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
                             children: [
                               TextSpan(
                                 text: s.aboutUsWebsiteLabel,
@@ -136,7 +133,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
       child: Text(
         indent ? '\u3000\u3000$text' : text,
         softWrap: true,
-        style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.6),
+        style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.6),
       ),
     );
   }
@@ -147,7 +144,7 @@ class _AboutUsPageState extends State<AboutUsPage> {
       child: Text(
         title,
         softWrap: true,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
       ),
     );
   }
@@ -159,12 +156,12 @@ class _AboutUsPageState extends State<AboutUsPage> {
       child: RichText(
         softWrap: true,
         text: TextSpan(
-          style: const TextStyle(fontSize: 14, color: Color(0xFF444444), height: 1.6),
+          style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.6),
           children: [
             const TextSpan(text: '• '),
             TextSpan(
               text: '$boldTitle$separator',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
             TextSpan(text: text),
           ],

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/locator.dart';
@@ -119,13 +121,13 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
   Color _statusColor(FeedbackStatus status) {
     switch (status) {
       case FeedbackStatus.resolved:
-        return const Color(0xFF2E9E6B);
+        return AppColors.success;
       case FeedbackStatus.processing:
-        return AppTheme.primaryPurple;
+        return AppColors.primary;
       case FeedbackStatus.closed:
-        return const Color(0xFF999999);
+        return AppColors.textHint;
       case FeedbackStatus.pending:
-        return const Color(0xFFE68A2E);
+        return AppColors.warning;
     }
   }
 
@@ -133,13 +135,13 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(title: s.feedbackRecords, backgroundColor: Colors.transparent),
       floatingActionButton: _showBackToTop
           ? FloatingActionButton.small(
               heroTag: 'feedback_back_to_top',
-              backgroundColor: Colors.white,
-              foregroundColor: AppTheme.primaryPurple,
+              backgroundColor: AppColors.cardBg,
+              foregroundColor: AppColors.primary,
               elevation: 3,
               onPressed: _scrollToTop,
               child: const Icon(Icons.vertical_align_top_rounded, size: 20),
@@ -151,81 +153,27 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
 
   Widget _buildBody(S s) {
     if (_isInitialLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple));
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
     }
     if (_errorMsg.isNotEmpty && _items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
-              const SizedBox(height: 12),
-              Text(
-                _errorMsg,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF777777), fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryPurple,
-                  side: const BorderSide(color: AppTheme.primaryPurple),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                ),
-                onPressed: () => _loadPage(reset: true),
-                child: Text(s.reload),
-              ),
-            ],
-          ),
-        ),
+      return AppStatusView(
+        icon: Icons.cloud_off_rounded,
+        iconSize: 52,
+        message: _errorMsg,
+        actionLabel: s.reload,
+        actionStyle: AppStatusActionStyle.outlined,
+        onAction: () => _loadPage(reset: true),
       );
     }
     if (_items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryPurple.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.chat_bubble_outline_rounded, size: 32, color: AppTheme.primaryPurple),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                s.noFeedback,
-                style: const TextStyle(color: Color(0xFF333333), fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                s.noFeedbackSubtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF999999), fontSize: 13),
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryPurple,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-                ),
-                onPressed: () => AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.feedback),
-                child: Text(
-                  s.goSubmitFeedback,
-                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-        ),
+      return AppStatusView(
+        icon: Icons.chat_bubble_outline_rounded,
+        useIconBadge: true,
+        title: s.noFeedback,
+        message: s.noFeedbackSubtitle,
+        actionLabel: s.goSubmitFeedback,
+        actionStyle: AppStatusActionStyle.filled,
+        onAction: () => AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.feedback),
       );
     }
 
@@ -236,7 +184,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
         _buildFilterBar(s),
         Expanded(
           child: RefreshIndicator(
-            color: AppTheme.primaryPurple,
+            color: AppColors.primary,
             onRefresh: () => _loadPage(reset: true),
             child: visibleItems.isEmpty
                 ? _buildFilteredEmpty(s)
@@ -282,16 +230,16 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primaryPurple : Colors.white,
+                color: isSelected ? AppColors.primary : AppColors.cardBg,
                 borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: isSelected ? AppTheme.primaryPurple : const Color(0xFFE5E5EC), width: 1),
+                border: Border.all(color: isSelected ? AppColors.primary : AppColors.border, width: 1),
               ),
               child: Text(
                 count > 0 ? '$label ($count)' : label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? Colors.white : const Color(0xFF666666),
+                  color: isSelected ? Colors.white : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -302,41 +250,30 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
   }
 
   Widget _buildFilteredEmpty(S s) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-      children: [
-        const SizedBox(height: 100),
-        Icon(Icons.filter_list_off_rounded, size: 48, color: Colors.grey.shade300),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            s.noFeedbackStatus(_selectedStatus?.getLocalizedLabel(s) ?? ''),
-            style: const TextStyle(color: Color(0xFF888888), fontSize: 14),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: Wrap(
-            spacing: 10,
-            children: [
-              if (_hasMore)
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.primaryPurple,
-                    side: const BorderSide(color: AppTheme.primaryPurple),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                  ),
-                  onPressed: _isLoadingMore ? null : () => _loadPage(),
-                  child: Text(_isLoadingMore ? s.loading : s.continueLoadMore),
-                ),
-              TextButton(
-                onPressed: () => _selectStatus(null),
-                child: Text(s.viewAll, style: const TextStyle(color: AppTheme.primaryPurple)),
+    return AppStatusView(
+      icon: Icons.filter_list_off_rounded,
+      iconSize: 48,
+      message: s.noFeedbackStatus(_selectedStatus?.getLocalizedLabel(s) ?? ''),
+      scrollable: true,
+      customActions: Wrap(
+        spacing: 10,
+        children: [
+          if (_hasMore)
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                side: const BorderSide(color: AppColors.primary),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
-            ],
+              onPressed: _isLoadingMore ? null : () => _loadPage(),
+              child: Text(_isLoadingMore ? s.loading : s.continueLoadMore),
+            ),
+          TextButton(
+            onPressed: () => _selectStatus(null),
+            child: Text(s.viewAll, style: const TextStyle(color: AppColors.primary)),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -349,11 +286,11 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
               ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple),
+                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                 )
               : TextButton(
                   onPressed: () => _loadPage(),
-                  child: Text(s.loadMore, style: const TextStyle(color: AppTheme.primaryPurple, fontSize: 13)),
+                  child: Text(s.loadMore, style: const TextStyle(color: AppColors.primary, fontSize: 13)),
                 ),
         ),
       );
@@ -361,7 +298,7 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
-        child: Text(s.allRecordsShown, style: const TextStyle(color: Color(0xFFB0B0B8), fontSize: 12)),
+        child: Text(s.allRecordsShown, style: const TextStyle(color: AppColors.textDisabled, fontSize: 12)),
       ),
     );
   }
@@ -370,112 +307,91 @@ class _FeedbackListPageState extends State<FeedbackListPage> {
     final status = item.feedbackStatus;
     final statusColor = _statusColor(status);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () => context.push(AppRoutes.feedbackDetailPath(item.feedbackId)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+    return AppCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(16),
+      onTap: () => context.push(AppRoutes.feedbackDetailPath(item.feedbackId)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  item.feedbackKind.getLocalizedLabel(s),
+                  style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w500),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryPurple.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        item.feedbackKind.getLocalizedLabel(s),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.primaryPurple,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            status.getLocalizedLabel(s),
-                            style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+                    const SizedBox(width: 5),
+                    Text(
+                      status.getLocalizedLabel(s),
+                      style: TextStyle(fontSize: 11, color: statusColor, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
-                const SizedBox(height: 11),
-                Text(
-                  item.title.isNotEmpty ? item.title : s.untitledFeedback,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
-                ),
-                if (item.body.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    item.body,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.45),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
-                    const Spacer(),
-                    if (item.attachments.isNotEmpty) ...[
-                      const Icon(Icons.image_outlined, size: 14, color: Color(0xFF999999)),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${item.attachments.length}',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    if (item.hasReply) ...[
-                      const Icon(Icons.mark_chat_read_outlined, size: 14, color: Color(0xFF2E9E6B)),
-                      const SizedBox(width: 3),
-                      Text(
-                        s.replied,
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF2E9E6B), fontWeight: FontWeight.w500),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Color(0xFFBBBBBB)),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 11),
+          Text(
+            item.title.isNotEmpty ? item.title : s.untitledFeedback,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          ),
+          if (item.body.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              item.body,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.45),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
+              const Spacer(),
+              if (item.attachments.isNotEmpty) ...[
+                const Icon(Icons.image_outlined, size: 14, color: AppColors.textHint),
+                const SizedBox(width: 3),
+                Text('${item.attachments.length}', style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
+                const SizedBox(width: 10),
+              ],
+              if (item.hasReply) ...[
+                const Icon(Icons.mark_chat_read_outlined, size: 14, color: AppColors.success),
+                const SizedBox(width: 3),
+                Text(
+                  s.replied,
+                  style: const TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(width: 6),
+              ],
+              const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.textDisabled),
+            ],
+          ),
+        ],
       ),
     );
   }

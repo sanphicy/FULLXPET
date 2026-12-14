@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_image_preview.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -69,23 +71,23 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
     final target = attachments[index];
     if (target.url.isEmpty) return;
 
-    final validUrls = attachments.map((e) => e.url).where((u) => u.isNotEmpty).toList();
-    final initialIndex = validUrls.indexOf(target.url);
+    final validItems = attachments.where((e) => e.url.isNotEmpty).toList();
+    final initialIndex = validItems.indexOf(target);
     if (initialIndex == -1) return;
 
-    AppImagePreview.showGallery(context, urls: validUrls, initialIndex: initialIndex);
+    AppImagePreview.showGallery(context, urls: validItems.map((e) => e.url).toList(), initialIndex: initialIndex);
   }
 
   Color _statusColor(FeedbackStatus status) {
     switch (status) {
       case FeedbackStatus.resolved:
-        return const Color(0xFF2E9E6B);
+        return AppColors.success;
       case FeedbackStatus.processing:
-        return AppTheme.primaryPurple;
+        return AppColors.primary;
       case FeedbackStatus.closed:
-        return const Color(0xFF999999);
+        return AppColors.textHint;
       case FeedbackStatus.pending:
-        return const Color(0xFFE68A2E);
+        return AppColors.warning;
     }
   }
 
@@ -106,7 +108,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7FA),
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(title: s.feedbackDetail, backgroundColor: Colors.transparent),
       body: SafeArea(
         child: ResponsiveFormContainer(maxWidth: 600, alignment: Alignment.topCenter, child: _buildBody(s)),
@@ -116,35 +118,16 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
 
   Widget _buildBody(S s) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple));
+      return const Center(child: CircularProgressIndicator(color: AppColors.primary));
     }
     if (_errorMsg.isNotEmpty || _detail == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
-              const SizedBox(height: 12),
-              Text(
-                _errorMsg.isNotEmpty ? _errorMsg : s.feedbackNotFound,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFF777777), fontSize: 14),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.primaryPurple,
-                  side: const BorderSide(color: AppTheme.primaryPurple),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                ),
-                onPressed: _loadDetail,
-                child: Text(s.reload),
-              ),
-            ],
-          ),
-        ),
+      return AppStatusView(
+        icon: Icons.cloud_off_rounded,
+        iconSize: 52,
+        message: _errorMsg.isNotEmpty ? _errorMsg : s.feedbackNotFound,
+        actionLabel: s.reload,
+        actionStyle: AppStatusActionStyle.outlined,
+        onAction: _loadDetail,
       );
     }
 
@@ -159,15 +142,9 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1. 反馈内容卡片
-          Container(
+          AppCard(
+            borderRadius: 18,
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 4)),
-              ],
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -176,16 +153,12 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryPurple.withValues(alpha: 0.08),
+                        color: AppColors.primary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         item.feedbackKind.getLocalizedLabel(s),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.primaryPurple,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w500),
                       ),
                     ),
                     const Spacer(),
@@ -216,7 +189,7 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                 const SizedBox(height: 14),
                 Text(
                   item.title.isNotEmpty ? item.title : s.untitledFeedback,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -227,27 +200,27 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.schedule_rounded, size: 13, color: Color(0xFF999999)),
+                          const Icon(Icons.schedule_rounded, size: 13, color: AppColors.textHint),
                           const SizedBox(width: 4),
-                          Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                          Text(item.createdAtDisplay, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
                         ],
                       ),
                     if (item.deviceId.isNotEmpty)
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.devices_rounded, size: 13, color: Color(0xFF999999)),
+                          const Icon(Icons.devices_rounded, size: 13, color: AppColors.textHint),
                           const SizedBox(width: 4),
                           Text(
                             _resolveDeviceName(context, s, item.deviceId),
-                            style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
+                            style: const TextStyle(fontSize: 12, color: AppColors.textHint),
                           ),
                         ],
                       ),
                   ],
                 ),
-                const Divider(height: 24, color: Color(0xFFF0EFF5)),
-                Text(item.body, style: const TextStyle(fontSize: 14, color: Color(0xFF333333), height: 1.65)),
+                const Divider(height: 24, color: AppColors.divider),
+                Text(item.body, style: const TextStyle(fontSize: 14, color: AppColors.textMain, height: 1.65)),
                 if (item.attachments.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Wrap(
@@ -268,8 +241,8 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                             errorBuilder: (_, __, ___) => Container(
                               width: 84,
                               height: 84,
-                              color: const Color(0xFFF0EFF5),
-                              child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
+                              color: AppColors.pillGray,
+                              child: const Icon(Icons.broken_image_outlined, color: AppColors.textHint),
                             ),
                           ),
                         ),
@@ -283,15 +256,9 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
           const SizedBox(height: 14),
 
           // 2. 反馈回复卡片
-          Container(
+          AppCard(
+            borderRadius: 18,
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.025), blurRadius: 10, offset: const Offset(0, 4)),
-              ],
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -300,19 +267,19 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                     Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryPurple.withValues(alpha: 0.1),
+                        color: AppColors.primary.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.support_agent_rounded, size: 16, color: AppTheme.primaryPurple),
+                      child: const Icon(Icons.support_agent_rounded, size: 16, color: AppColors.primary),
                     ),
                     const SizedBox(width: 8),
                     Text(
                       s.feedbackReply,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF222222)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                     ),
                     const Spacer(),
                     if (item.repliedAtDisplay.isNotEmpty)
-                      Text(item.repliedAtDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF999999))),
+                      Text(item.repliedAtDisplay, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -320,16 +287,16 @@ class _FeedbackDetailPageState extends State<FeedbackDetailPage> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0xFFF6F4FD), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)),
                     child: SelectableText(
                       item.reply,
-                      style: const TextStyle(fontSize: 14, color: Color(0xFF333333), height: 1.6),
+                      style: const TextStyle(fontSize: 14, color: AppColors.textMain, height: 1.6),
                     ),
                   )
                 else
                   Text(
                     _emptyReplyText(s, status),
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF999999), height: 1.6),
+                    style: const TextStyle(fontSize: 13, color: AppColors.textHint, height: 1.6),
                   ),
               ],
             ),

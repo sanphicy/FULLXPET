@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
-/// 全站统一顶部导航栏：统一返回图标、Material 3 零滚动泛色与 canPop() 安全兜底
+/// 全站统一顶部导航栏：统一返回图标、Material 3 零滚动泛色、标题防溢出与 canPop() 安全兜底
 class AppCommonAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final Widget? titleWidget;
@@ -22,8 +23,8 @@ class AppCommonAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.title,
     this.titleWidget,
-    this.backgroundColor = Colors.white,
-    this.foregroundColor = const Color(0xFF222222),
+    this.backgroundColor = AppColors.cardBg,
+    this.foregroundColor = AppColors.textPrimary,
     this.centerTitle = true,
     this.showBack = true,
     this.hideBackIfCantPop = false,
@@ -65,6 +66,8 @@ class AppCommonAppBar extends StatelessWidget implements PreferredSizeWidget {
         (title != null
             ? Text(
                 title!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: foregroundColor, fontSize: 18, fontWeight: FontWeight.bold),
               )
             : null);

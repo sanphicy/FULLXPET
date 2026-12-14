@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/user/viewmodels/user_view_model.dart';
 
@@ -90,12 +90,19 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     return PopScope(
       canPop: !_isSubmitting,
       child: AlertDialog(
+        backgroundColor: AppColors.cardBg,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Color(0xFFF37474), size: 24),
+            const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 24),
             const SizedBox(width: 8),
-            Text(s.deleteAccount, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Expanded(
+              child: Text(
+                s.deleteAccount,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              ),
+            ),
           ],
         ),
         content: Column(
@@ -104,12 +111,12 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           children: [
             Text(
               s.deleteAccountConfirm(widget.account),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF666666), height: 1.4),
+              style: const TextStyle(fontSize: 13.5, color: AppColors.textSecondary, height: 1.45),
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: const Color(0xFFF2F2F2), borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
                   Expanded(
@@ -117,9 +124,10 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                       controller: _codeController,
                       keyboardType: TextInputType.number,
                       enabled: !_isSubmitting,
+                      style: const TextStyle(fontSize: 14, color: AppColors.textMain),
                       decoration: InputDecoration(
                         hintText: s.enterCode,
-                        hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
+                        hintStyle: const TextStyle(fontSize: 13, color: AppColors.textHint),
                         border: InputBorder.none,
                         isDense: true,
                       ),
@@ -131,14 +139,14 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                         ? const SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryPurple),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                           )
                         : Text(
                             _countdown > 0 ? '${_countdown}s' : s.sendCode,
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
-                              color: _countdown > 0 ? Colors.grey : AppTheme.primaryPurple,
+                              color: _countdown > 0 ? AppColors.textHint : AppColors.primary,
                             ),
                           ),
                   ),
@@ -150,13 +158,15 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
         actions: [
           TextButton(
             onPressed: _isSubmitting ? null : () => Navigator.pop(context),
-            child: Text(s.cancel, style: const TextStyle(color: Colors.grey)),
+            child: Text(s.cancel, style: const TextStyle(color: AppColors.textMuted, fontSize: 14)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF37474),
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             onPressed: _isSubmitting ? null : () => _handleSubmit(s),
             child: _isSubmitting
@@ -165,10 +175,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : Text(
-                    s.confirmDeleteAccount,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
+                : Text(s.confirmDeleteAccount, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

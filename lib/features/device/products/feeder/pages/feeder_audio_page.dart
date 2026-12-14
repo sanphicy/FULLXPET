@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import '../models/feeder_audio_dto.dart';
 import '../viewmodels/feeder_audio_viewmodel.dart';
 import '../widgets/feeder_audio_record_sheet.dart';
 
 class FeederAudioPage extends StatelessWidget {
   const FeederAudioPage({super.key});
-
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _bg = Color(0xFFF9F9FC);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF777777);
 
   Future<void> _showRenameDialog(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
     final s = S.of(context)!;
@@ -56,16 +54,20 @@ class FeederAudioPage extends StatelessWidget {
     final vm = context.watch<FeederAudioViewModel>();
 
     return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppCommonAppBar(title: s.callRecording, backgroundColor: _bg, foregroundColor: _textMain),
+      backgroundColor: AppColors.pageBg,
+      appBar: AppCommonAppBar(
+        title: s.callRecording,
+        backgroundColor: AppColors.pageBg,
+        foregroundColor: AppColors.textMain,
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: vm.isLoading && vm.items.isEmpty
-                  ? const Center(child: CircularProgressIndicator(color: _primary))
+                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                   : RefreshIndicator(
-                      color: _primary,
+                      color: AppColors.primary,
                       onRefresh: () => vm.loadAudios(silent: true),
                       child: vm.items.isEmpty
                           ? _buildEmptyState(s)
@@ -84,7 +86,7 @@ class FeederAudioPage extends StatelessWidget {
                 height: 48,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -105,39 +107,22 @@ class FeederAudioPage extends StatelessWidget {
   }
 
   Widget _buildEmptyState(S s) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        const SizedBox(height: 120),
-        Icon(Icons.record_voice_over_outlined, size: 52, color: Colors.grey.shade400),
-        const SizedBox(height: 14),
-        Text(
-          s.noRecording,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          s.noRecordingSubtitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, color: _textSub),
-        ),
-      ],
+    return AppStatusView(
+      icon: Icons.record_voice_over_outlined,
+      iconSize: 52,
+      iconColor: AppColors.textDisabled,
+      title: s.noRecording,
+      message: s.noRecordingSubtitle,
+      scrollable: true,
     );
   }
 
   Widget _buildAudioCard(BuildContext context, S s, FeederAudioViewModel vm, FeederAudioItemDto item) {
     final bool isPlaying = vm.playingAudioId == item.audioId;
 
-    return Container(
+    return AppCard(
+      borderRadius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 14, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Row(
         children: [
           GestureDetector(
@@ -145,10 +130,13 @@ class FeederAudioPage extends StatelessWidget {
             child: Container(
               width: 42,
               height: 42,
-              decoration: BoxDecoration(color: isPlaying ? _primary : const Color(0xFFF3F0FF), shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: isPlaying ? AppColors.primary : AppColors.primaryLight,
+                shape: BoxShape.circle,
+              ),
               child: Icon(
                 isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                color: isPlaying ? Colors.white : _primary,
+                color: isPlaying ? Colors.white : AppColors.primary,
                 size: 22,
               ),
             ),
@@ -165,7 +153,7 @@ class FeederAudioPage extends StatelessWidget {
                         item.name.isNotEmpty ? item.name : s.unnamedRecording,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textMain),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -179,13 +167,17 @@ class FeederAudioPage extends StatelessWidget {
                       : item.formattedDuration,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: item.isSyncFailed ? const Color(0xFFFF5A5F) : _textSub),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: item.isSyncFailed ? AppColors.dangerBright : AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, size: 20, color: Color(0xFF9999A5)),
+            color: AppColors.cardBg,
+            icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.textMuted),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             onSelected: (val) {
               if (val == 'rename') {
@@ -198,7 +190,7 @@ class FeederAudioPage extends StatelessWidget {
               PopupMenuItem(value: 'rename', child: Text(s.rename)),
               PopupMenuItem(
                 value: 'delete',
-                child: Text(s.delete, style: const TextStyle(color: Color(0xFFFF5A5F))),
+                child: Text(s.delete, style: const TextStyle(color: AppColors.dangerBright)),
               ),
             ],
           ),
@@ -211,29 +203,29 @@ class FeederAudioPage extends StatelessWidget {
     if (item.isSyncing) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: const Color(0xFFFFF4E5), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: AppColors.warningBg, borderRadius: BorderRadius.circular(8)),
         child: Text(
           s.syncing,
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFE68A00)),
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.warning),
         ),
       );
     }
     if (item.isSynced) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: const Color(0xFFEEF7E6), borderRadius: BorderRadius.circular(8)),
+        decoration: BoxDecoration(color: AppColors.successBgSoft, borderRadius: BorderRadius.circular(8)),
         child: Text(
           s.synced,
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF6BA832)),
+          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.successDark),
         ),
       );
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(color: const Color(0xFFFFECEC), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: AppColors.dangerBg, borderRadius: BorderRadius.circular(8)),
       child: Text(
         s.syncFailed,
-        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFFFF5A5F)),
+        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.dangerBright),
       ),
     );
   }

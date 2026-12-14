@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import '../models/pet_dto.dart';
 
@@ -8,7 +9,6 @@ import '../models/pet_dto.dart';
 class PetPhotoSection extends StatelessWidget {
   static const int kDefaultMaxPhotos = 5;
   static const int kAiRecommendedMaxPhotos = 2;
-  static const Color _primary = AppTheme.primaryPurple;
 
   final List<PetPhotoDto> photos;
   final bool isUploading;
@@ -46,12 +46,7 @@ class PetPhotoSection extends StatelessWidget {
         ? [s.leftSideFull, s.rightSideFull]
         : [s.leftSideFull, s.rightSideFull, s.frontFull];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -62,20 +57,20 @@ class PetPhotoSection extends StatelessWidget {
               children: [
                 Text(
                   s.petPhotos,
-                  style: TextStyle(fontSize: 14, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
                   decoration: BoxDecoration(
-                    color: _isOverAiLimit ? const Color(0xFFFFF4E5) : const Color(0xFFF3F3F8),
+                    color: _isOverAiLimit ? AppColors.warningBg : AppColors.pillGray,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     '${photos.length}/$maxCount',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: _isOverAiLimit ? const Color(0xFFD97706) : const Color(0xFF777785),
+                      color: _isOverAiLimit ? AppColors.warningAmber : AppColors.textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -89,11 +84,11 @@ class PetPhotoSection extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.help_outline_rounded, size: 14.5, color: _primary),
+                        const Icon(Icons.help_outline_rounded, size: 14.5, color: AppColors.primary),
                         const SizedBox(width: 3),
                         Text(
                           s.shootingGuide,
-                          style: const TextStyle(fontSize: 12, color: _primary, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -110,9 +105,9 @@ class PetPhotoSection extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               decoration: BoxDecoration(
-                color: _isOverAiLimit ? const Color(0xFFFFF7ED) : const Color(0xFFF7F6FC),
+                color: _isOverAiLimit ? AppColors.warningBgSoft : AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(12),
-                border: _isOverAiLimit ? Border.all(color: const Color(0xFFFED7AA)) : null,
+                border: _isOverAiLimit ? Border.all(color: AppColors.warningBorder) : null,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,7 +118,7 @@ class PetPhotoSection extends StatelessWidget {
                       if (_isOverAiLimit) ...[
                         const Padding(
                           padding: EdgeInsets.only(top: 1.5, right: 5),
-                          child: Icon(Icons.info_outline_rounded, size: 14, color: Color(0xFFD97706)),
+                          child: Icon(Icons.info_outline_rounded, size: 14, color: AppColors.warningAmber),
                         ),
                       ],
                       Expanded(
@@ -135,7 +130,7 @@ class PetPhotoSection extends StatelessWidget {
                                     : s.defaultPhotoHint(kDefaultMaxPhotos)),
                           style: TextStyle(
                             fontSize: 11.5,
-                            color: _isOverAiLimit ? const Color(0xFFB45309) : const Color(0xFF666673),
+                            color: _isOverAiLimit ? AppColors.warningText : AppColors.textSecondary,
                             height: 1.4,
                           ),
                         ),
@@ -151,15 +146,15 @@ class PetPhotoSection extends StatelessWidget {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.cardBg,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFFE7E5F5)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
                             tag,
                             style: const TextStyle(
                               fontSize: 10.5,
-                              color: Color(0xFF5D577A),
+                              color: AppColors.textSecondary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -202,8 +197,8 @@ class PetPhotoSection extends StatelessWidget {
                             errorBuilder: (_, __, ___) => Container(
                               width: 78,
                               height: 78,
-                              color: const Color(0xFFF0EFF5),
-                              child: const Icon(Icons.pets, color: Colors.grey),
+                              color: AppColors.pillGray,
+                              child: const Icon(Icons.pets, color: AppColors.textHint),
                             ),
                           ),
                         ),
@@ -230,12 +225,12 @@ class PetPhotoSection extends StatelessWidget {
                       width: 78,
                       height: 78,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF9F9FC),
+                        color: AppColors.pageBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: (photos.length >= 2 && !isAiDevice)
-                              ? const Color(0xFFE2E2EA)
-                              : _primary.withValues(alpha: 0.35),
+                              ? AppColors.border
+                              : AppColors.primary.withValues(alpha: 0.35),
                           width: 1.3,
                         ),
                       ),
@@ -244,7 +239,7 @@ class PetPhotoSection extends StatelessWidget {
                               child: SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(color: _primary, strokeWidth: 2),
+                                child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2),
                               ),
                             )
                           : Column(
@@ -252,7 +247,7 @@ class PetPhotoSection extends StatelessWidget {
                               children: [
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
-                                  color: (photos.length >= 2 && !isAiDevice) ? const Color(0xFF8C8C96) : _primary,
+                                  color: (photos.length >= 2 && !isAiDevice) ? AppColors.textMuted : AppColors.primary,
                                   size: 25,
                                 ),
                                 const SizedBox(height: 4),
@@ -260,7 +255,9 @@ class PetPhotoSection extends StatelessWidget {
                                   _resolveAddSlotLabel(s, photos.length),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: (photos.length >= 2 && !isAiDevice) ? const Color(0xFF8C8C96) : _primary,
+                                    color: (photos.length >= 2 && !isAiDevice)
+                                        ? AppColors.textMuted
+                                        : AppColors.primary,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -275,7 +272,7 @@ class PetPhotoSection extends StatelessWidget {
           if (!canAddMore && !_isOverAiLimit)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              child: Text(s.photoFull(maxCount), style: const TextStyle(fontSize: 11.5, color: Color(0xFF8C8C96))),
+              child: Text(s.photoFull(maxCount), style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
             ),
         ],
       ),

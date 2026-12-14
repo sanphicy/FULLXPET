@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/core/services/region_service.dart';
 import 'package:fullxpet/locator.dart';
@@ -18,11 +19,6 @@ class CountryPickerSheet {
     if (!context.mounted) return null;
     final selectedCountry = regionService.currentCountry;
 
-    const Color primaryPurple = Color(0xFF917CEE);
-    const Color textColor = Color(0xFF333333);
-    const Color hintColor = Color(0xFF9E9E9E);
-    const Color lineColor = Color(0xFFE5E5E5);
-
     return AppBottomSheet.show<CountryDto>(
       context,
       maxHeightFactor: 0.65,
@@ -34,10 +30,10 @@ class CountryPickerSheet {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
               child: Text(
                 s.selectCountry,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: textColor),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textMain),
               ),
             ),
-            const Divider(height: 1, color: lineColor),
+            const Divider(height: 1, color: AppColors.divider),
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
@@ -50,11 +46,11 @@ class CountryPickerSheet {
                     title: Text(
                       country.name,
                       style: TextStyle(
-                        color: isSelected ? primaryPurple : textColor,
+                        color: isSelected ? AppColors.primary : AppColors.textMain,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
-                    trailing: Text(country.phoneCountryCode, style: const TextStyle(color: hintColor)),
+                    trailing: Text(country.phoneCountryCode, style: const TextStyle(color: AppColors.textHint)),
                     onTap: () => Navigator.pop(ctx, country),
                   );
                 },

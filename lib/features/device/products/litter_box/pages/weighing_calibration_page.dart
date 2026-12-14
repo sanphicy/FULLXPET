@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
@@ -15,12 +16,6 @@ class WeighingCalibrationPage extends StatefulWidget {
 }
 
 class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _textColor = Color(0xFF333333);
-  static const Color _subTextColor = Color(0xFF666666);
-  static const Color _hintColor = Color(0xFF9E9E9E);
-
   final PageController _pageController = PageController();
   final TextEditingController _weightCtrl = TextEditingController();
 
@@ -154,11 +149,11 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
         onTap: () => FocusScope.of(context).unfocus(),
         behavior: HitTestBehavior.translucent,
         child: Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.cardBg,
           appBar: AppCommonAppBar(
             title: s.scaleCalibrationTitle,
-            backgroundColor: Colors.white,
-            foregroundColor: _textColor,
+            backgroundColor: AppColors.cardBg,
+            foregroundColor: AppColors.textMain,
             backEnabled: !_isBusy,
             onBack: _handleBack,
           ),
@@ -188,7 +183,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
                               width: isActive ? 20 : 8,
                               height: 8,
                               decoration: BoxDecoration(
-                                color: isActive ? _primaryPurple : const Color(0xFFE5E5E5),
+                                color: isActive ? AppColors.primary : AppColors.border,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             );
@@ -200,8 +195,8 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
                           height: 48,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: _primaryPurple,
-                              disabledBackgroundColor: _primaryPurple.withValues(alpha: 0.45),
+                              backgroundColor: AppColors.primary,
+                              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.45),
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                               elevation: 0,
@@ -237,9 +232,9 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _primaryLight,
+        color: AppColors.primaryLight,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _primaryPurple.withValues(alpha: 0.2)),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,11 +244,11 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 1),
-                child: Icon(Icons.volume_up_rounded, size: 18, color: _primaryPurple),
+                child: Icon(Icons.volume_up_rounded, size: 18, color: AppColors.primary),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(tipText, style: const TextStyle(fontSize: 13, color: _textColor, height: 1.5)),
+                child: Text(tipText, style: const TextStyle(fontSize: 13, color: AppColors.textMain, height: 1.5)),
               ),
             ],
           ),
@@ -262,8 +257,8 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
             alignment: Alignment.centerRight,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: _primaryPurple,
-                side: BorderSide(color: _primaryPurple.withValues(alpha: 0.5)),
+                foregroundColor: AppColors.primary,
+                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -274,7 +269,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
                   ? const SizedBox(
                       width: 13,
                       height: 13,
-                      child: CircularProgressIndicator(strokeWidth: 1.8, color: _primaryPurple),
+                      child: CircularProgressIndicator(strokeWidth: 1.8, color: AppColors.primary),
                     )
                   : const Icon(Icons.refresh_rounded, size: 15),
               label: Text(resendLabel, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
@@ -294,26 +289,26 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
         children: [
           Text(
             s.scaleStep1Title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
           const SizedBox(height: 14),
-          Text(s.scaleStep1Desc, style: const TextStyle(fontSize: 14, color: _subTextColor, height: 1.65)),
+          Text(s.scaleStep1Desc, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.65)),
           const SizedBox(height: 56),
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               Column(
                 children: [
-                  const Icon(Icons.check_circle, color: _primaryPurple, size: 28),
-                  const SizedBox(height: 12),
-                  Icon(Icons.crop_square_rounded, size: 84, color: Colors.grey.shade300),
+                  Icon(Icons.check_circle, color: AppColors.primary, size: 28),
+                  SizedBox(height: 12),
+                  Icon(Icons.crop_square_rounded, size: 84, color: AppColors.dragHandle),
                 ],
               ),
               Column(
                 children: [
-                  const Icon(Icons.cancel, color: Color(0xFFF37474), size: 28),
-                  const SizedBox(height: 12),
-                  Icon(Icons.dashboard_customize_outlined, size: 84, color: Colors.grey.shade300),
+                  Icon(Icons.cancel, color: AppColors.danger, size: 28),
+                  SizedBox(height: 12),
+                  Icon(Icons.dashboard_customize_outlined, size: 84, color: AppColors.dragHandle),
                 ],
               ),
             ],
@@ -333,7 +328,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
         children: [
           Text(
             s.scaleStep2Title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
           const SizedBox(height: 14),
           _buildBeepResendCard(
@@ -342,11 +337,11 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
             onResend: () => _resendPrepareCommand(provider, s),
           ),
           const SizedBox(height: 18),
-          Text(s.scaleStep2Desc, style: const TextStyle(fontSize: 13.5, color: _subTextColor, height: 1.6)),
+          Text(s.scaleStep2Desc, style: const TextStyle(fontSize: 13.5, color: AppColors.textSecondary, height: 1.6)),
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-            decoration: BoxDecoration(color: const Color(0xFFF2F2F2), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(16)),
             child: Row(
               children: [
                 Expanded(
@@ -355,10 +350,14 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 6,
-                    style: const TextStyle(fontSize: 18, color: _textColor, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 18, color: AppColors.textMain, fontWeight: FontWeight.bold),
                     decoration: InputDecoration(
                       hintText: s.enterWeightInGrams,
-                      hintStyle: const TextStyle(color: _hintColor, fontSize: 14, fontWeight: FontWeight.normal),
+                      hintStyle: const TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 14,
+                        fontWeight: FontWeight.normal,
+                      ),
                       border: InputBorder.none,
                       counterText: '',
                     ),
@@ -366,7 +365,7 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
                 ),
                 Text(
                   s.gramUnit,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textColor),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMain),
                 ),
               ],
             ),
@@ -388,22 +387,22 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
         children: [
           Text(
             s.scaleStep3Title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
           const SizedBox(height: 14),
           if (displayWeight > 0) ...[
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(10)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.scale_rounded, size: 16, color: _primaryPurple),
+                  const Icon(Icons.scale_rounded, size: 16, color: AppColors.primary),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       s.scaleCurrentWeightLabel(displayWeight),
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _primaryPurple),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.primary),
                     ),
                   ),
                 ],
@@ -411,9 +410,9 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
             ),
             const SizedBox(height: 14),
           ],
-          Text(s.scaleStep3Desc, style: const TextStyle(fontSize: 14, color: _subTextColor, height: 1.65)),
+          Text(s.scaleStep3Desc, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.65)),
           const SizedBox(height: 52),
-          const Center(child: Icon(Icons.local_drink_rounded, size: 96, color: _primaryPurple)),
+          const Center(child: Icon(Icons.local_drink_rounded, size: 96, color: AppColors.primary)),
           const SizedBox(height: 24),
         ],
       ),
@@ -430,13 +429,13 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
           const SizedBox(height: 12),
           Text(
             s.scaleStep4Title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
           const SizedBox(height: 10),
           Text(
             s.scaleStep4Desc,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: _subTextColor, height: 1.55),
+            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.55),
           ),
           const SizedBox(height: 20),
           _buildBeepResendCard(
@@ -449,34 +448,34 @@ class _WeighingCalibrationPageState extends State<WeighingCalibrationPage> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF7ED),
+              color: AppColors.warningBgSoft,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFED7AA)),
+              border: Border.all(color: AppColors.warningBorder),
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 17, color: Color(0xFFD97706)),
+                const Icon(Icons.info_outline_rounded, size: 17, color: AppColors.warningAmber),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     s.scaleRemoveObjectTip,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB45309)),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.warningText),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 36),
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.album_outlined, size: 84, color: Colors.grey.shade400),
-              const SizedBox(width: 24),
-              const Column(
+              Icon(Icons.album_outlined, size: 84, color: AppColors.textDisabled),
+              SizedBox(width: 24),
+              Column(
                 children: [
-                  Icon(Icons.check_circle, color: _primaryPurple, size: 36),
+                  Icon(Icons.check_circle, color: AppColors.primary, size: 36),
                   SizedBox(height: 14),
-                  Icon(Icons.pets, size: 48, color: Colors.grey),
+                  Icon(Icons.pets, size: 48, color: AppColors.textHint),
                 ],
               ),
             ],

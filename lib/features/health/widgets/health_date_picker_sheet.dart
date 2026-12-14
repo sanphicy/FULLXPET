@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/features/health/models/health_stats_dto.dart';
 
@@ -38,15 +38,6 @@ class HealthDatePickerSheet extends StatefulWidget {
 }
 
 class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
-  static const Color _primaryPurple = AppTheme.primaryPurple;
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF999999);
-  static const Color _textDisabled = Color(0xFFD0D0D8);
-
   late final DateTime _today;
   late final DateTime _minDate;
   late int _viewYear;
@@ -97,7 +88,8 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    return Padding(
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -106,13 +98,13 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
             children: [
               Text(
                 _sheetTitle(s),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textMain),
               ),
               const Spacer(),
               TextButton(
                 onPressed: () => _pickAndClose(_today),
                 style: TextButton.styleFrom(
-                  foregroundColor: _primaryPurple,
+                  foregroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -126,7 +118,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
               ),
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
                 onPressed: () => Navigator.pop(context),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -172,7 +164,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: _bgPage, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AppColors.pageBg, borderRadius: BorderRadius.circular(14)),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -184,12 +176,15 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                         _viewMonth = prev.month;
                       })
                     : null,
-                icon: Icon(Icons.chevron_left_rounded, color: canPrevMonth ? _textMain : _textDisabled),
+                icon: Icon(
+                  Icons.chevron_left_rounded,
+                  color: canPrevMonth ? AppColors.textMain : AppColors.textDisabled,
+                ),
                 splashRadius: 18,
               ),
               Text(
                 s.yearMonthFormat(_viewMonth, _viewYear),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textMain),
               ),
               IconButton(
                 onPressed: canNextMonth
@@ -199,7 +194,10 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                         _viewMonth = next.month;
                       })
                     : null,
-                icon: Icon(Icons.chevron_right_rounded, color: canNextMonth ? _textMain : _textDisabled),
+                icon: Icon(
+                  Icons.chevron_right_rounded,
+                  color: canNextMonth ? AppColors.textMain : AppColors.textDisabled,
+                ),
                 splashRadius: 18,
               ),
             ],
@@ -213,7 +211,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                   child: Center(
                     child: Text(
                       w,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textMuted),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textHint),
                     ),
                   ),
                 ),
@@ -248,22 +246,22 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
             final bool isWeekEdge = isSelectedWeek && (cellDate.weekday % 7 == 0 || cellDate.weekday % 7 == 6);
 
             Color bgColor = Colors.transparent;
-            Color textColor = disabled ? _textDisabled : _textMain;
+            Color textColor = disabled ? AppColors.textDisabled : AppColors.textMain;
             BorderRadius radius = BorderRadius.circular(10);
 
             if (isSelectedDay) {
-              bgColor = _primaryPurple;
+              bgColor = AppColors.primary;
               textColor = Colors.white;
             } else if (isSelectedWeek) {
-              bgColor = isWeekEdge ? _primaryPurple : _primaryLight;
-              textColor = isWeekEdge ? Colors.white : _primaryPurple;
+              bgColor = isWeekEdge ? AppColors.primary : AppColors.primaryLight;
+              textColor = isWeekEdge ? Colors.white : AppColors.primary;
               final col = index % 7;
               radius = BorderRadius.horizontal(
                 left: col == 0 ? const Radius.circular(10) : Radius.zero,
                 right: col == 6 ? const Radius.circular(10) : Radius.zero,
               );
             } else if (isToday) {
-              textColor = _primaryPurple;
+              textColor = AppColors.primary;
             }
 
             return GestureDetector(
@@ -274,7 +272,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                   color: bgColor,
                   borderRadius: radius,
                   border: isToday && !isSelectedDay && !isSelectedWeek
-                      ? Border.all(color: _primaryPurple.withValues(alpha: 0.45), width: 1)
+                      ? Border.all(color: AppColors.primary.withValues(alpha: 0.45), width: 1)
                       : null,
                 ),
                 alignment: Alignment.center,
@@ -305,22 +303,28 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(color: _bgPage, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(color: AppColors.pageBg, borderRadius: BorderRadius.circular(14)),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
                 onPressed: canPrevYear ? () => setState(() => _viewYear--) : null,
-                icon: Icon(Icons.chevron_left_rounded, color: canPrevYear ? _textMain : _textDisabled),
+                icon: Icon(
+                  Icons.chevron_left_rounded,
+                  color: canPrevYear ? AppColors.textMain : AppColors.textDisabled,
+                ),
                 splashRadius: 18,
               ),
               Text(
                 s.yearFormat(_viewYear),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textMain),
               ),
               IconButton(
                 onPressed: canNextYear ? () => setState(() => _viewYear++) : null,
-                icon: Icon(Icons.chevron_right_rounded, color: canNextYear ? _textMain : _textDisabled),
+                icon: Icon(
+                  Icons.chevron_right_rounded,
+                  color: canNextYear ? AppColors.textMain : AppColors.textDisabled,
+                ),
                 splashRadius: 18,
               ),
             ],
@@ -354,9 +358,9 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                     },
               child: Container(
                 decoration: BoxDecoration(
-                  color: isSelected ? _primaryPurple : _bgPage,
+                  color: isSelected ? AppColors.primary : AppColors.pageBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: isSelected ? _primaryPurple : _pillGray),
+                  border: Border.all(color: isSelected ? AppColors.primary : AppColors.pillGray),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -364,7 +368,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: disabled ? _textDisabled : (isSelected ? Colors.white : _textMain),
+                    color: disabled ? AppColors.textDisabled : (isSelected ? Colors.white : AppColors.textMain),
                   ),
                 ),
               ),
@@ -402,9 +406,9 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
           },
           child: Container(
             decoration: BoxDecoration(
-              color: isSelected ? _primaryPurple : _bgPage,
+              color: isSelected ? AppColors.primary : AppColors.pageBg,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: isSelected ? _primaryPurple : _pillGray),
+              border: Border.all(color: isSelected ? AppColors.primary : AppColors.pillGray),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -412,7 +416,7 @@ class _HealthDatePickerSheetState extends State<HealthDatePickerSheet> {
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: isSelected ? Colors.white : _textMain,
+                color: isSelected ? Colors.white : AppColors.textMain,
               ),
             ),
           ),

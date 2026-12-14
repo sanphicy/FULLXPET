@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
@@ -17,15 +20,6 @@ import 'package:fullxpet/routes/app_router.dart';
 
 class HealthStatsPage extends StatelessWidget {
   const HealthStatsPage({super.key});
-
-  static const Color _primaryPurple = AppTheme.primaryPurple;
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _onlineColor = Color(0xFF8CC152);
-  static const Color _offlineColor = Color(0xFFF39191);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF999999);
 
   List<DeviceItemDto> _supportedDevices(List<DeviceItemDto> all) {
     return all
@@ -44,7 +38,7 @@ class HealthStatsPage extends StatelessWidget {
     final currentImageUrl = currentDevice != null ? deviceProvider.resolveImageUrl(currentDevice) : '';
 
     return Scaffold(
-      backgroundColor: _bgPage,
+      backgroundColor: AppColors.pageBg,
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 600,
@@ -58,7 +52,7 @@ class HealthStatsPage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         s.healthStats,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _textMain),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textMain),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -77,9 +71,9 @@ class HealthStatsPage extends StatelessWidget {
                           constraints: const BoxConstraints(maxWidth: 150),
                           padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.cardBg,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE5E5EC)),
+                            border: Border.all(color: AppColors.border),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.03),
@@ -96,13 +90,17 @@ class HealthStatsPage extends StatelessWidget {
                               Flexible(
                                 child: Text(
                                   currentDevice.nickname.isNotEmpty ? currentDevice.nickname : s.smartDevice,
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _textMain),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textMain,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 2),
-                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: _textSub),
+                              const Icon(Icons.keyboard_arrow_down_rounded, size: 17, color: AppColors.textSecondary),
                             ],
                           ),
                         ),
@@ -120,7 +118,7 @@ class HealthStatsPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Expanded(
                   child: RefreshIndicator(
-                    color: _primaryPurple,
+                    color: AppColors.primary,
                     onRefresh: () => vm.fetchStats(),
                     child: _buildContent(s, vm),
                   ),
@@ -134,79 +132,46 @@ class HealthStatsPage extends StatelessWidget {
   }
 
   Widget _buildMiniDeviceThumb(String imageUrl, bool isOnline) {
-    final fallbackDot = Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Container(
-        width: 7,
-        height: 7,
-        decoration: BoxDecoration(color: isOnline ? _onlineColor : _offlineColor, shape: BoxShape.circle),
-      ),
-    );
+    if (imageUrl.trim().isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: isOnline ? AppColors.online : AppColors.offline, shape: BoxShape.circle),
+        ),
+      );
+    }
 
-    if (imageUrl.isEmpty) return fallbackDot;
-
-    return Container(
+    return AppDeviceImage(
+      imageUrl: imageUrl,
       width: 22,
       height: 22,
+      borderRadius: 7,
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(color: _bgPage, borderRadius: BorderRadius.circular(7)),
-      child: Image.network(
-        imageUrl,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Center(
-          child: Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: isOnline ? _onlineColor : _offlineColor, shape: BoxShape.circle),
-          ),
-        ),
-      ),
+      backgroundColor: AppColors.pageBg,
+      placeholderIcon: Icons.circle,
+      placeholderIconSize: 8,
+      placeholderColor: isOnline ? AppColors.online : AppColors.offline,
     );
   }
 
   Widget _buildNoDeviceEmpty(BuildContext context, S s) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.bar_chart_rounded, size: 68, color: Colors.grey.shade300),
-            const SizedBox(height: 14),
-            Text(
-              s.noStatsDevice,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textMain),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              s.noStatsDeviceSubtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: _textMuted),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primaryPurple,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-              ),
-              onPressed: () => context.push(AppRoutes.deviceAddSearch),
-              child: Text(
-                s.goAddDevice,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return AppStatusView(
+      icon: Icons.bar_chart_rounded,
+      iconSize: 68,
+      title: s.noStatsDevice,
+      message: s.noStatsDeviceSubtitle,
+      actionLabel: s.goAddDevice,
+      actionStyle: AppStatusActionStyle.filled,
+      onAction: () => context.push(AppRoutes.deviceAddSearch),
     );
   }
 
   Widget _buildPeriodBar(S s, HealthStatsProvider vm) {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AppColors.pillGray, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: HealthPeriod.values.map((p) {
           final selected = vm.period == p;
@@ -217,7 +182,7 @@ class HealthStatsPage extends StatelessWidget {
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? Colors.white : Colors.white.withValues(alpha: 0),
+                  color: selected ? AppColors.cardBg : AppColors.cardBg.withValues(alpha: 0),
                   borderRadius: BorderRadius.circular(11),
                   boxShadow: selected
                       ? [
@@ -235,7 +200,7 @@ class HealthStatsPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? _primaryPurple : _textSub,
+                    color: selected ? AppColors.primary : AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -251,7 +216,7 @@ class HealthStatsPage extends StatelessWidget {
       children: [
         IconButton(
           onPressed: vm.canGoPrev ? () => vm.shiftDate(-1) : null,
-          icon: Icon(Icons.chevron_left_rounded, color: vm.canGoPrev ? _textMain : const Color(0xFFD5D5DC)),
+          icon: Icon(Icons.chevron_left_rounded, color: vm.canGoPrev ? AppColors.textMain : AppColors.textDisabled),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           splashRadius: 20,
@@ -269,27 +234,31 @@ class HealthStatsPage extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _pillGray),
+                  border: Border.all(color: AppColors.pillGray),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.calendar_today_rounded, size: 13, color: _primaryPurple),
+                    const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.primary),
                     const SizedBox(width: 5),
                     Flexible(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           vm.dateRangeTitle,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textMain,
+                          ),
                           maxLines: 1,
                         ),
                       ),
                     ),
                     const SizedBox(width: 2),
-                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: _textSub),
+                    const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppColors.textSecondary),
                   ],
                 ),
               ),
@@ -298,7 +267,7 @@ class HealthStatsPage extends StatelessWidget {
         ),
         IconButton(
           onPressed: vm.canGoNext ? () => vm.shiftDate(1) : null,
-          icon: Icon(Icons.chevron_right_rounded, color: vm.canGoNext ? _textMain : const Color(0xFFD5D5DC)),
+          icon: Icon(Icons.chevron_right_rounded, color: vm.canGoNext ? AppColors.textMain : AppColors.textDisabled),
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           splashRadius: 20,
@@ -311,28 +280,14 @@ class HealthStatsPage extends StatelessWidget {
     if (vm.isLoading && vm.stats == null) return _buildSkeleton();
 
     if (vm.loadError.isNotEmpty && vm.stats == null) {
-      return ListView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        children: [
-          const SizedBox(height: 90),
-          Icon(Icons.cloud_off_rounded, size: 52, color: Colors.grey.shade300),
-          const SizedBox(height: 12),
-          Center(
-            child: Text(vm.loadError, style: const TextStyle(fontSize: 13, color: _textSub)),
-          ),
-          const SizedBox(height: 16),
-          Center(
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: _primaryPurple,
-                side: const BorderSide(color: _primaryPurple),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              ),
-              onPressed: () => vm.fetchStats(),
-              child: Text(s.reload),
-            ),
-          ),
-        ],
+      return AppStatusView(
+        icon: Icons.cloud_off_rounded,
+        iconSize: 52,
+        message: vm.loadError,
+        actionLabel: s.reload,
+        actionStyle: AppStatusActionStyle.outlined,
+        scrollable: true,
+        onAction: () => vm.fetchStats(),
       );
     }
 
@@ -445,19 +400,12 @@ class HealthStatsPage extends StatelessWidget {
     bool deltaPositive = true,
     bool isNeutral = false,
   }) {
-    final Color deltaFg = isNeutral ? _textMuted : (deltaPositive ? const Color(0xFF2E9E6B) : const Color(0xFFE56B6F));
-    final Color deltaBg = isNeutral ? _bgPage : (deltaPositive ? const Color(0xFFEDF8F2) : const Color(0xFFFFF1F1));
+    final Color deltaFg = isNeutral ? AppColors.textHint : (deltaPositive ? AppColors.success : AppColors.danger);
+    final Color deltaBg = isNeutral ? AppColors.pageBg : (deltaPositive ? AppColors.successBg : AppColors.dangerBg);
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _pillGray),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
+      borderColor: AppColors.pillGray,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -466,13 +414,13 @@ class HealthStatsPage extends StatelessWidget {
               Container(
                 width: 3,
                 height: 12,
-                decoration: BoxDecoration(color: _primaryPurple, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
               ),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _textSub),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -486,12 +434,12 @@ class HealthStatsPage extends StatelessWidget {
             children: [
               Text(
                 value,
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _textMain),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textMain),
               ),
               const SizedBox(width: 4),
               Text(
                 unit,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textMuted),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textHint),
               ),
             ],
           ),
@@ -519,13 +467,11 @@ class HealthStatsPage extends StatelessWidget {
     final unallocated = summary.unallocatedFeedAmountG.clamp(0.0, total);
     final ratio = total > 0 ? (attributed / total).clamp(0.0, 1.0) : 0.0;
 
-    return Container(
+    return AppCard(
+      borderRadius: 18,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _pillGray),
-      ),
+      borderColor: AppColors.pillGray,
+      showShadow: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -535,7 +481,7 @@ class HealthStatsPage extends StatelessWidget {
               Flexible(
                 child: Text(
                   s.attributedFeed(attributed.round()),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _primaryPurple),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -544,7 +490,7 @@ class HealthStatsPage extends StatelessWidget {
               Flexible(
                 child: Text(
                   s.unattributedFeed(unallocated.round()),
-                  style: const TextStyle(fontSize: 12, color: _textMuted),
+                  style: const TextStyle(fontSize: 12, color: AppColors.textHint),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -557,8 +503,8 @@ class HealthStatsPage extends StatelessWidget {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 6,
-              backgroundColor: _pillGray,
-              valueColor: const AlwaysStoppedAnimation<Color>(_primaryPurple),
+              backgroundColor: AppColors.pillGray,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
             ),
           ),
         ],
@@ -628,16 +574,9 @@ class HealthStatsPage extends StatelessWidget {
             );
           }).toList();
 
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _pillGray),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
+      borderColor: AppColors.pillGray,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -646,7 +585,7 @@ class HealthStatsPage extends StatelessWidget {
               Expanded(
                 child: Text(
                   useHourly ? s.todayHourlyDistribution : s.periodTrend(vm.period.getLocalizedLabel(s)),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _textMain),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textMain),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -655,7 +594,7 @@ class HealthStatsPage extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: AppColors.pillGray, borderRadius: BorderRadius.circular(10)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -678,7 +617,7 @@ class HealthStatsPage extends StatelessWidget {
           if (vm.period == HealthPeriod.day && !useHourly)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(s.hourlyOnlyToday, style: const TextStyle(fontSize: 11, color: _textMuted)),
+              child: Text(s.hourlyOnlyToday, style: const TextStyle(fontSize: 11, color: AppColors.textHint)),
             ),
           const SizedBox(height: 12),
           HealthBarChart(items: barItems, unit: unit),
@@ -693,7 +632,7 @@ class HealthStatsPage extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
+          color: selected ? AppColors.cardBg : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -701,7 +640,7 @@ class HealthStatsPage extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? _primaryPurple : _textSub,
+            color: selected ? AppColors.primary : AppColors.textSecondary,
           ),
         ),
       ),
@@ -737,21 +676,20 @@ class HealthStatsPage extends StatelessWidget {
   }
 
   Widget _skeletonCard({required double height}) {
-    return Container(
+    return SizedBox(
       height: height,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _pillGray),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SkeletonBox(width: 72, height: 14, borderRadius: 6),
-          SizedBox(height: 14),
-          SkeletonBox(width: 110, height: 24, borderRadius: 8),
-        ],
+      child: const AppCard(
+        padding: EdgeInsets.all(16),
+        borderColor: AppColors.pillGray,
+        showShadow: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SkeletonBox(width: 72, height: 14, borderRadius: 6),
+            SizedBox(height: 14),
+            SkeletonBox(width: 110, height: 24, borderRadius: 8),
+          ],
+        ),
       ),
     );
   }

@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
 class FeederTimerSheet {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _textColor = Color(0xFF333333);
-  static const Color _subTextColor = Color(0xFF888888);
-
   /// 单次定时出粮时间段排期弹窗
   static void show(BuildContext context, FeederViewModel vm) {
     final s = S.of(context)!;
@@ -32,11 +29,11 @@ class FeederTimerSheet {
                       children: [
                         Text(
                           s.feedingTimerRange,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _textColor),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
                         ),
                         if (range == null)
                           IconButton(
-                            icon: const Icon(Icons.add_circle_outline_rounded, color: _primaryPurple, size: 26),
+                            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 26),
                             onPressed: () => _pickAndSaveTime(sheetCtx, model, currentRange: null),
                           ),
                       ],
@@ -45,7 +42,7 @@ class FeederTimerSheet {
                     if (range == null)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 36),
-                        child: Text(s.noTimerPlan, style: const TextStyle(fontSize: 13, color: _subTextColor)),
+                        child: Text(s.noTimerPlan, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
                       )
                     else
                       ListTile(
@@ -53,28 +50,28 @@ class FeederTimerSheet {
                         leading: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: _primaryPurple.withValues(alpha: 0.1),
+                            color: AppColors.primary.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.schedule_rounded, color: _primaryPurple, size: 20),
+                          child: const Icon(Icons.schedule_rounded, color: AppColors.primary, size: 20),
                         ),
                         title: Text(
                           s.timerRangeDisplay(range.start, range.end),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textColor),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textMain),
                         ),
                         subtitle: Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text(s.timerDesc, style: const TextStyle(fontSize: 12, color: _subTextColor)),
+                          child: Text(s.timerDesc, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, color: Colors.grey, size: 22),
+                              icon: const Icon(Icons.edit_outlined, color: AppColors.textHint, size: 22),
                               onPressed: () => _pickAndSaveTime(sheetCtx, model, currentRange: range),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 22),
+                              icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 22),
                               onPressed: () async {
                                 await model.removeTimerRange();
                                 if (!sheetCtx.mounted) return;

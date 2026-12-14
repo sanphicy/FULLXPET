@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
@@ -32,11 +33,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   bool _obscureConfirmPassword = true;
   int _countdown = 0;
   Timer? _countdownTimer;
-
-  final Color _primaryPurple = const Color(0xFF917CEE);
-  final Color _textColor = const Color(0xFF333333);
-  final Color _hintColor = const Color(0xFF9E9E9E);
-  final Color _lineColor = const Color(0xFFE5E5E5);
 
   @override
   void initState() {
@@ -125,9 +121,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       code: code,
       isPhoneMode: isPhoneMode,
     );
+    if (!mounted) return;
+    _isSubmitting.value = false;
 
-    if (mounted) _isSubmitting.value = false;
-    if (success && mounted) {
+    if (success) {
       context.showAppToast(message: s.resetPasswordSuccess, type: AppToastType.success);
       context.go(AppRoutes.login);
     }
@@ -140,8 +137,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     final isPhoneMode = _tabIndex == 0;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: const AppCommonAppBar(backgroundColor: Colors.white, fallbackRoute: AppRoutes.login),
+      backgroundColor: AppColors.cardBg,
+      appBar: const AppCommonAppBar(backgroundColor: AppColors.cardBg, fallbackRoute: AppRoutes.login),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 420,
@@ -163,7 +160,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 Center(
                   child: Text(
                     s.forgotPassword,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -180,7 +177,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       _resetCountdown();
                     }
                   },
-                  primaryColor: _primaryPurple,
                 ),
                 const SizedBox(height: 24),
 
@@ -203,20 +199,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          border: Border(bottom: BorderSide(color: _lineColor, width: 1)),
+                        decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.public_outlined, color: _textColor, size: 20),
+                                const Icon(Icons.public_outlined, color: AppColors.textMain, size: 20),
                                 const SizedBox(width: 10),
-                                Text(displayLabel, style: TextStyle(color: _textColor, fontSize: 15)),
+                                Text(displayLabel, style: const TextStyle(color: AppColors.textMain, fontSize: 15)),
                               ],
                             ),
-                            Icon(Icons.arrow_forward_ios, color: _hintColor, size: 14),
+                            const Icon(Icons.arrow_forward_ios, color: AppColors.textHint, size: 14),
                           ],
                         ),
                       ),
@@ -232,10 +228,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   trailing: _accountCtrl.text.isNotEmpty
                       ? GestureDetector(
                           onTap: () => setState(() => _accountCtrl.clear()),
-                          child: SizedBox(
+                          child: const SizedBox(
                             width: 24,
                             height: 24,
-                            child: Icon(Icons.cancel, color: Colors.grey.shade400, size: 18),
+                            child: Icon(Icons.cancel, color: AppColors.textDisabled, size: 18),
                           ),
                         )
                       : null,
@@ -267,14 +263,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                                   FocusManager.instance.primaryFocus?.unfocus();
                                   _isSendingCode.value = true;
                                   final cooldown = await viewModel.sendVerifyCode(target, isPhoneMode);
-                                  if (mounted) _isSendingCode.value = false;
+                                  if (!mounted) return;
+                                  _isSendingCode.value = false;
                                   if (cooldown > 0) {
                                     _startCountdown(cooldown);
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _primaryPurple,
-                            disabledBackgroundColor: Colors.grey.shade300,
+                            backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.border,
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -330,7 +327,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       child: ElevatedButton(
                         onPressed: isSubmitting ? null : () => _handleResetPassword(viewModel, s),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryPurple,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
@@ -350,7 +347,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 Center(
                   child: TextButton(
                     onPressed: () => context.go(AppRoutes.login),
-                    child: Text(s.rememberPasswordGoLogin, style: TextStyle(color: _hintColor, fontSize: 13)),
+                    child: Text(
+                      s.rememberPasswordGoLogin,
+                      style: const TextStyle(color: AppColors.textHint, fontSize: 13),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),

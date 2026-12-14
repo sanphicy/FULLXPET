@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 
 class AppWheelPickerSheet extends StatefulWidget {
@@ -27,7 +28,7 @@ class AppWheelPickerSheet extends StatefulWidget {
   }) {
     return AppBottomSheet.show<void>(
       context,
-      backgroundColor: const Color(0xFFF6F6F6),
+      backgroundColor: AppColors.wheelSheetBg,
       builder: (_) => AppWheelPickerSheet(title: title, items: items, initialIndex: initialIndex, onConfirm: onConfirm),
     );
   }
@@ -39,9 +40,6 @@ class AppWheelPickerSheet extends StatefulWidget {
 class _AppWheelPickerSheetState extends State<AppWheelPickerSheet> {
   late FixedExtentScrollController _scrollController;
   late int _selectedIndex;
-
-  // 统一的品牌紫色
-  static const Color _primaryPurple = Color(0xFF917CEE);
 
   @override
   void initState() {
@@ -70,10 +68,10 @@ class _AppWheelPickerSheetState extends State<AppWheelPickerSheet> {
             child: Text(
               widget.title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFEEEEEE)),
+          const Divider(height: 1, color: AppColors.dividerLight),
 
           // 2. 滚轮区域
           Expanded(
@@ -85,7 +83,7 @@ class _AppWheelPickerSheetState extends State<AppWheelPickerSheet> {
               },
               children: widget.items.map((item) {
                 return Center(
-                  child: Text(item, style: const TextStyle(fontSize: 16, color: Colors.black87)),
+                  child: Text(item, style: const TextStyle(fontSize: 16, color: AppColors.textMain)),
                 );
               }).toList(),
             ),
@@ -104,17 +102,17 @@ class _AppWheelPickerSheetState extends State<AppWheelPickerSheet> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () => Navigator.pop(context),
-                    child: Text(s.cancel, style: const TextStyle(color: Colors.grey, fontSize: 15)),
+                    child: Text(s.cancel, style: const TextStyle(color: AppColors.textHint, fontSize: 15)),
                   ),
                 ),
                 const SizedBox(width: 15),
 
-                // 确认按钮（替换为统一紫色）
+                // 确认按钮
                 Expanded(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      backgroundColor: _primaryPurple,
+                      backgroundColor: AppColors.primary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),

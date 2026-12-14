@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import '../models/ble_packet_codec.dart';
 
@@ -22,10 +22,6 @@ class _WifiPickerSheetBody extends StatelessWidget {
 
   const _WifiPickerSheetBody({required this.wifiList, required this.currentSsid});
 
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _textMain = Color(0xFF222222);
-  static const Color _textSub = Color(0xFF8C8C96);
-
   IconData _resolveSignalIcon(int rssi) {
     if (rssi >= -60) return Icons.wifi_rounded;
     if (rssi >= -75) return Icons.wifi_2_bar_rounded;
@@ -39,32 +35,32 @@ class _WifiPickerSheetBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 8.h, 12.w, 10.h),
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 10),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   s.selectNearbyWifi,
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: _textMain),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textMuted),
                 padding: EdgeInsets.zero,
-                constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFF0F0F5)),
+        const Divider(height: 1, color: AppColors.divider),
         Flexible(
           child: ListView.separated(
             shrinkWrap: true,
             physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             itemCount: wifiList.length,
-            separatorBuilder: (_, __) => SizedBox(height: 8.h),
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final item = wifiList[index];
               final String ssid = item['ssid']?.toString() ?? '';
@@ -72,30 +68,34 @@ class _WifiPickerSheetBody extends StatelessWidget {
               final bool isSelected = ssid == currentSsid;
 
               return Material(
-                color: isSelected ? _primaryPurple.withValues(alpha: 0.08) : const Color(0xFFF7F7FA),
-                borderRadius: BorderRadius.circular(14.r),
+                color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surfaceGray,
+                borderRadius: BorderRadius.circular(14),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(14.r),
+                  borderRadius: BorderRadius.circular(14),
                   onTap: () => Navigator.pop(context, ssid),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                     child: Row(
                       children: [
-                        Icon(_resolveSignalIcon(rssi), size: 19.w, color: isSelected ? _primaryPurple : _textSub),
-                        SizedBox(width: 12.w),
+                        Icon(
+                          _resolveSignalIcon(rssi),
+                          size: 19,
+                          color: isSelected ? AppColors.primary : AppColors.textMuted,
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             ssid,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 14.5.sp,
+                              fontSize: 14.5,
                               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? _primaryPurple : _textMain,
+                              color: isSelected ? AppColors.primary : AppColors.textPrimary,
                             ),
                           ),
                         ),
-                        if (isSelected) Icon(Icons.check_rounded, size: 18.w, color: _primaryPurple),
+                        if (isSelected) const Icon(Icons.check_rounded, size: 18, color: AppColors.primary),
                       ],
                     ),
                   ),

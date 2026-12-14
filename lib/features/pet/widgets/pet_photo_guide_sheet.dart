@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 
 /// 宠物头像（正面含头与前肢）/ 照片墙（侧身全身）拍摄引导与选图弹窗
@@ -18,8 +18,6 @@ class PetPhotoGuideSheet extends StatelessWidget {
     this.isAiDevice = false,
     this.showActionButtons = true,
   });
-
-  static const Color _primary = AppTheme.primaryPurple;
 
   /// 弹出带拍摄指引的「拍照 / 相册」选择面板
   static Future<ImageSource?> show(
@@ -90,16 +88,16 @@ class PetPhotoGuideSheet extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF222222)),
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                     ),
                     const SizedBox(height: 3),
-                    Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xFF8C8C96))),
+                    Text(subtitle, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                   ],
                 ),
               ),
               IconButton(
                 onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF9999A6)),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textHint),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
@@ -111,16 +109,16 @@ class PetPhotoGuideSheet extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF7F6FC),
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _primary.withValues(alpha: 0.14)),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.14)),
             ),
             child: Row(
               children: [
                 Container(
                   width: 104,
                   height: 104,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: AppColors.cardBg, borderRadius: BorderRadius.circular(14)),
                   clipBehavior: Clip.antiAlias,
                   padding: const EdgeInsets.all(4),
                   child: Image.asset(
@@ -128,7 +126,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                     fit: BoxFit.contain,
                     cacheWidth: 320,
                     errorBuilder: (_, __, ___) =>
-                        const Center(child: Icon(Icons.pets_rounded, size: 36, color: _primary)),
+                        const Center(child: Icon(Icons.pets_rounded, size: 36, color: AppColors.primary)),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -138,19 +136,19 @@ class PetPhotoGuideSheet extends StatelessWidget {
                     children: [
                       _buildTipGroup(
                         badge: s.suggestComposition,
-                        badgeBg: const Color(0xFFEEF7E6),
-                        badgeColor: const Color(0xFF5A9A28),
+                        badgeBg: AppColors.successBgSoft,
+                        badgeColor: AppColors.successDark,
                         icon: Icons.check_circle_rounded,
-                        iconColor: const Color(0xFF6BA832),
+                        iconColor: AppColors.successDark,
                         tips: goodTips,
                       ),
                       const SizedBox(height: 10),
                       _buildTipGroup(
                         badge: s.avoidTips,
-                        badgeBg: const Color(0xFFFFF0F0),
-                        badgeColor: const Color(0xFFE05A5A),
+                        badgeBg: AppColors.dangerBg,
+                        badgeColor: AppColors.danger,
                         icon: Icons.cancel_rounded,
-                        iconColor: const Color(0xFFE57373),
+                        iconColor: AppColors.danger,
                         tips: badTips,
                       ),
                     ],
@@ -169,9 +167,9 @@ class PetPhotoGuideSheet extends StatelessWidget {
                     height: 46,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF333333),
-                        backgroundColor: const Color(0xFFF7F7FA),
-                        side: const BorderSide(color: Color(0xFFE6E6EE)),
+                        foregroundColor: AppColors.textMain,
+                        backgroundColor: AppColors.surfaceGray,
+                        side: const BorderSide(color: AppColors.border),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       onPressed: () => Navigator.pop(context, ImageSource.gallery),
@@ -189,7 +187,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                     height: 46,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -207,7 +205,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
               height: 44,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _primary,
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -254,7 +252,10 @@ class PetPhotoGuideSheet extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Expanded(
-                  child: Text(tip, style: const TextStyle(fontSize: 11.5, color: Color(0xFF4A4A55), height: 1.35)),
+                  child: Text(
+                    tip,
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary, height: 1.35),
+                  ),
                 ),
               ],
             ),

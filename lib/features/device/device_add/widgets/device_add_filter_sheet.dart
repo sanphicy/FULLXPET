@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import '../device_add_provider.dart';
 
@@ -24,8 +24,6 @@ class _DeviceAddFilterSheetBody extends StatefulWidget {
 }
 
 class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-
   late bool _filterUnknown;
   late bool _autoFetchWifi;
   late final TextEditingController _nameCtrl;
@@ -49,55 +47,63 @@ class _DeviceAddFilterSheetBodyState extends State<_DeviceAddFilterSheetBody> {
     final s = S.of(context)!;
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             s.searchProvisionSettings,
-            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
           ),
-          SizedBox(height: 15.h),
+          const SizedBox(height: 15),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(s.filterUnknownDevices, style: const TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: Text(s.filterUnknownSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            title: Text(
+              s.filterUnknownDevices,
+              style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.textMain),
+            ),
+            subtitle: Text(s.filterUnknownSubtitle, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
             value: _filterUnknown,
             onChanged: (val) => setState(() => _filterUnknown = val),
-            activeThumbColor: _primaryPurple,
+            activeThumbColor: AppColors.primary,
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(s.autoFetchWifi, style: const TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: Text(s.autoFetchWifiSubtitle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            title: Text(
+              s.autoFetchWifi,
+              style: const TextStyle(fontWeight: FontWeight.w500, color: AppColors.textMain),
+            ),
+            subtitle: Text(s.autoFetchWifiSubtitle, style: const TextStyle(fontSize: 12, color: AppColors.textHint)),
             value: _autoFetchWifi,
             onChanged: (val) => setState(() => _autoFetchWifi = val),
-            activeThumbColor: _primaryPurple,
+            activeThumbColor: AppColors.primary,
           ),
-          SizedBox(height: 15.h),
+          const SizedBox(height: 15),
           Text(
             s.preciseFilter,
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textMain),
           ),
-          SizedBox(height: 10.h),
+          const SizedBox(height: 10),
           TextField(
             controller: _nameCtrl,
+            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
             decoration: InputDecoration(
               hintText: s.filterHint,
-              hintStyle: const TextStyle(color: Colors.grey),
+              hintStyle: const TextStyle(color: AppColors.textHint),
               filled: true,
-              fillColor: const Color(0xFFF2F2F2),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10.r), borderSide: BorderSide.none),
+              fillColor: AppColors.inputBg,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               isDense: true,
             ),
           ),
-          SizedBox(height: 30.h),
+          const SizedBox(height: 30),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              minimumSize: Size(double.infinity, 50.h),
-              backgroundColor: _primaryPurple,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+              minimumSize: const Size(double.infinity, 50),
+              backgroundColor: AppColors.primary,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () {
               widget.provider.saveSettings(

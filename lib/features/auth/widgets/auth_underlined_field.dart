@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 
 class AuthUnderlinedField extends StatelessWidget {
   final TextEditingController controller;
@@ -24,14 +25,10 @@ class AuthUnderlinedField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color textColor = Color(0xFF333333);
-    const Color hintColor = Color(0xFF9E9E9E);
-    const Color lineColor = Color(0xFFE5E5E5);
-
     return Container(
       height: 54,
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: lineColor, width: 1)),
+        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -40,7 +37,7 @@ class AuthUnderlinedField extends StatelessWidget {
             SizedBox(
               width: 24,
               height: 24,
-              child: Center(child: Icon(icon, color: textColor, size: 20)),
+              child: Center(child: Icon(icon, color: AppColors.textMain, size: 20)),
             ),
             const SizedBox(width: 10),
           ],
@@ -49,10 +46,10 @@ class AuthUnderlinedField extends StatelessWidget {
               controller: controller,
               keyboardType: keyboardType,
               obscureText: isPassword ? obscureText : false,
-              style: const TextStyle(color: textColor, fontSize: 15),
+              style: const TextStyle(color: AppColors.textMain, fontSize: 15),
               decoration: InputDecoration(
                 hintText: hintText,
-                hintStyle: const TextStyle(color: hintColor, fontSize: 14),
+                hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -69,7 +66,7 @@ class AuthUnderlinedField extends StatelessWidget {
                 child: Center(
                   child: Icon(
                     obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                    color: hintColor,
+                    color: AppColors.textHint,
                     size: 20,
                   ),
                 ),

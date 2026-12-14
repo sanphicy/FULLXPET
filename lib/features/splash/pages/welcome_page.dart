@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
@@ -9,11 +10,10 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color primaryPurple = Color(0xFF917CEE);
     final s = S.of(context)!;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.cardBg,
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 420,
@@ -32,7 +32,7 @@ class WelcomePage extends StatelessWidget {
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.2,
-                      color: Colors.black,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 80),
@@ -41,7 +41,7 @@ class WelcomePage extends StatelessWidget {
                     height: 48,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryPurple,
+                        backgroundColor: AppColors.primary,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                         elevation: 0,
                       ),
@@ -58,13 +58,13 @@ class WelcomePage extends StatelessWidget {
                     height: 48,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFD4CCF7), width: 1),
+                        side: const BorderSide(color: AppColors.primaryBorder, width: 1),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       ),
                       onPressed: () => context.push(AppRoutes.register),
                       child: Text(
                         s.register,
-                        style: const TextStyle(color: primaryPurple, fontSize: 15, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: AppColors.primary, fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),

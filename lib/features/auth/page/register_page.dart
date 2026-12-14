@@ -3,8 +3,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
@@ -14,7 +16,6 @@ import 'package:fullxpet/features/auth/widgets/auth_tab_bar.dart';
 import 'package:fullxpet/features/auth/widgets/auth_underlined_field.dart';
 import 'package:fullxpet/features/auth/widgets/country_picker_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
-import 'package:fullxpet/common/config/app_constants.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -36,11 +37,6 @@ class _RegisterPageState extends State<RegisterPage> {
   bool _obscureConfirmPassword = true;
   int _countdown = 0;
   Timer? _countdownTimer;
-
-  final Color _primaryPurple = const Color(0xFF917CEE);
-  final Color _textColor = const Color(0xFF333333);
-  final Color _hintColor = const Color(0xFF9E9E9E);
-  final Color _lineColor = const Color(0xFFE5E5E5);
 
   @override
   void initState() {
@@ -121,7 +117,8 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     if (!_agreedToTerms) {
-      final allowed = await PrivacyBottomSheet.show(context, _primaryPurple);
+      final allowed = await PrivacyBottomSheet.show(context, AppColors.primary);
+      if (!mounted) return;
       if (allowed) {
         setState(() => _agreedToTerms = true);
       } else {
@@ -133,9 +130,10 @@ class _RegisterPageState extends State<RegisterPage> {
     _isSubmitting.value = true;
 
     final success = await viewModel.register(account: account, password: pwd, code: code, isPhoneMode: isPhoneMode);
+    if (!mounted) return;
+    _isSubmitting.value = false;
 
-    if (mounted) _isSubmitting.value = false;
-    if (success && mounted) {
+    if (success) {
       context.go(AppRoutes.home);
     }
   }
@@ -147,8 +145,8 @@ class _RegisterPageState extends State<RegisterPage> {
     final isPhoneMode = _tabIndex == 0;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: const AppCommonAppBar(backgroundColor: Colors.white, fallbackRoute: AppRoutes.login),
+      backgroundColor: AppColors.cardBg,
+      appBar: const AppCommonAppBar(backgroundColor: AppColors.cardBg, fallbackRoute: AppRoutes.login),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 420,
@@ -170,7 +168,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Center(
                   child: Text(
                     s.createAccount,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: _textColor),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -186,7 +184,6 @@ class _RegisterPageState extends State<RegisterPage> {
                       _resetCountdown();
                     }
                   },
-                  primaryColor: _primaryPurple,
                 ),
                 const SizedBox(height: 24),
 
@@ -208,20 +205,20 @@ class _RegisterPageState extends State<RegisterPage> {
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          border: Border(bottom: BorderSide(color: _lineColor, width: 1)),
+                        decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.public_outlined, color: _textColor, size: 20),
+                                const Icon(Icons.public_outlined, color: AppColors.textMain, size: 20),
                                 const SizedBox(width: 10),
-                                Text(displayLabel, style: TextStyle(color: _textColor, fontSize: 15)),
+                                Text(displayLabel, style: const TextStyle(color: AppColors.textMain, fontSize: 15)),
                               ],
                             ),
-                            Icon(Icons.arrow_forward_ios, color: _hintColor, size: 14),
+                            const Icon(Icons.arrow_forward_ios, color: AppColors.textHint, size: 14),
                           ],
                         ),
                       ),
@@ -236,10 +233,10 @@ class _RegisterPageState extends State<RegisterPage> {
                   trailing: _accountCtrl.text.isNotEmpty
                       ? GestureDetector(
                           onTap: () => setState(() => _accountCtrl.clear()),
-                          child: SizedBox(
+                          child: const SizedBox(
                             width: 24,
                             height: 24,
-                            child: Icon(Icons.cancel, color: Colors.grey.shade400, size: 18),
+                            child: Icon(Icons.cancel, color: AppColors.textDisabled, size: 18),
                           ),
                         )
                       : null,
@@ -270,14 +267,15 @@ class _RegisterPageState extends State<RegisterPage> {
                                   FocusManager.instance.primaryFocus?.unfocus();
                                   _isSendingCode.value = true;
                                   final cooldown = await viewModel.sendVerifyCode(target, isPhoneMode);
-                                  if (mounted) _isSendingCode.value = false;
+                                  if (!mounted) return;
+                                  _isSendingCode.value = false;
                                   if (cooldown > 0) {
                                     _startCountdown(cooldown);
                                   }
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _primaryPurple,
-                            disabledBackgroundColor: Colors.grey.shade300,
+                            backgroundColor: AppColors.primary,
+                            disabledBackgroundColor: AppColors.border,
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -330,7 +328,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       child: ElevatedButton(
                         onPressed: isSubmitting ? null : () => _handleRegister(viewModel, s),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _primaryPurple,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
@@ -350,7 +348,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 Center(
                   child: TextButton(
                     onPressed: () => context.go(AppRoutes.login),
-                    child: Text(s.hasAccountGoLogin, style: TextStyle(color: _hintColor, fontSize: 13)),
+                    child: Text(s.hasAccountGoLogin, style: const TextStyle(color: AppColors.textHint, fontSize: 13)),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -366,20 +364,20 @@ class _RegisterPageState extends State<RegisterPage> {
                         height: 18,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: _agreedToTerms ? _primaryPurple : _hintColor, width: 1),
-                          color: _agreedToTerms ? _primaryPurple : Colors.transparent,
+                          border: Border.all(color: _agreedToTerms ? AppColors.primary : AppColors.textHint, width: 1),
+                          color: _agreedToTerms ? AppColors.primary : Colors.transparent,
                         ),
                         child: _agreedToTerms ? const Icon(Icons.check, size: 12, color: Colors.white) : null,
                       ),
                     ),
                     RichText(
                       text: TextSpan(
-                        style: TextStyle(color: _hintColor, fontSize: 12),
+                        style: const TextStyle(color: AppColors.textHint, fontSize: 12),
                         children: [
                           TextSpan(text: s.agreePrefix),
                           TextSpan(
                             text: s.userAgreement,
-                            style: TextStyle(color: _primaryPurple),
+                            style: const TextStyle(color: AppColors.primary),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
                                 context.push(
@@ -391,7 +389,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           TextSpan(text: s.andText),
                           TextSpan(
                             text: s.privacyPolicy,
-                            style: TextStyle(color: _primaryPurple),
+                            style: const TextStyle(color: AppColors.primary),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
                                 context.push(

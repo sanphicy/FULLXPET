@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/locator.dart';
 import '../models/pet_dto.dart';
@@ -16,7 +17,7 @@ class BreedPickerSheet extends StatefulWidget {
   static Future<PetBreedDto?> show(BuildContext context, {required String petType, required String selectedBreedCode}) {
     return AppBottomSheet.show<PetBreedDto>(
       context,
-      maxHeightFactor: 0.72,
+      heightFactor: 0.72,
       adjustForKeyboard: true,
       builder: (_) => BreedPickerSheet(petType: petType, selectedBreedCode: selectedBreedCode),
     );
@@ -84,13 +85,12 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
               .toList();
 
     return Column(
-      mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Text(
             widget.petType == 'dog' ? s.selectDogBreed : s.selectCatBreed,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
           ),
         ),
         Padding(
@@ -98,13 +98,14 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
           child: TextField(
             controller: _searchCtrl,
             onChanged: (v) => setState(() => _keyword = v),
+            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
             decoration: InputDecoration(
               hintText: s.searchBreed,
-              hintStyle: const TextStyle(fontSize: 13, color: Colors.grey),
-              prefixIcon: const Icon(Icons.search, size: 18, color: Colors.grey),
+              hintStyle: const TextStyle(fontSize: 13, color: AppColors.textHint),
+              prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.textHint),
               suffixIcon: _keyword.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.close, size: 16, color: Colors.grey),
+                      icon: const Icon(Icons.close, size: 16, color: AppColors.textHint),
                       onPressed: () {
                         _searchCtrl.clear();
                         setState(() => _keyword = '');
@@ -112,48 +113,32 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
                     )
                   : null,
               filled: true,
-              fillColor: const Color(0xFFF5F5F9),
+              fillColor: AppColors.inputBg,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
             ),
           ),
         ),
-        const Divider(height: 1),
-        Flexible(
+        const Divider(height: 1, color: AppColors.divider),
+        Expanded(
           child: _isLoading
-              ? const SizedBox(
-                  height: 220,
-                  child: Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple)),
-                )
+              ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
               : _errorMsg.isNotEmpty
-              ? SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_errorMsg, style: const TextStyle(fontSize: 13, color: Colors.grey)),
-                        const SizedBox(height: 10),
-                        TextButton(
-                          onPressed: () => _loadBreeds(forceRefresh: true),
-                          child: Text(s.retry, style: const TextStyle(color: AppTheme.primaryPurple)),
-                        ),
-                      ],
-                    ),
-                  ),
+              ? AppStatusView(
+                  icon: Icons.cloud_off_rounded,
+                  iconSize: 44,
+                  message: _errorMsg,
+                  actionLabel: s.retry,
+                  actionStyle: AppStatusActionStyle.text,
+                  onAction: () => _loadBreeds(forceRefresh: true),
                 )
               : filtered.isEmpty
-              ? SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: Text(s.noBreedFound, style: const TextStyle(fontSize: 13, color: Colors.grey)),
-                  ),
-                )
+              ? AppStatusView(icon: Icons.search_off_rounded, iconSize: 44, message: s.noBreedFound)
               : ListView.separated(
-                  shrinkWrap: true,
                   physics: const ClampingScrollPhysics(),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1, indent: 16, endIndent: 16),
+                  separatorBuilder: (_, __) =>
+                      const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
                   itemBuilder: (_, index) {
                     final item = filtered[index];
                     final selected = item.breedCode == widget.selectedBreedCode;
@@ -163,10 +148,10 @@ class _BreedPickerSheetState extends State<BreedPickerSheet> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-                          color: selected ? AppTheme.primaryPurple : const Color(0xFF333333),
+                          color: selected ? AppColors.primary : AppColors.textMain,
                         ),
                       ),
-                      trailing: selected ? const Icon(Icons.check, color: AppTheme.primaryPurple, size: 18) : null,
+                      trailing: selected ? const Icon(Icons.check, color: AppColors.primary, size: 18) : null,
                       onTap: () => Navigator.pop(context, item),
                     );
                   },

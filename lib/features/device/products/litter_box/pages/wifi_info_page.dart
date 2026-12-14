@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
@@ -13,15 +15,13 @@ class WifiInfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     final provider = context.read<LitterBoxViewModel>();
-    const Color primaryPurple = Color(0xFF917CEE);
-    const Color textColor = Color(0xFF333333);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FC),
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(
         title: s.wifiInfoTitle,
-        backgroundColor: const Color(0xFFF9F9FC),
-        foregroundColor: textColor,
+        backgroundColor: AppColors.pageBg,
+        foregroundColor: AppColors.textMain,
       ),
       body: SafeArea(
         child: ResponsiveFormContainer(
@@ -32,7 +32,7 @@ class WifiInfoPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 20),
-                const Icon(Icons.wifi_rounded, size: 72, color: primaryPurple),
+                const Icon(Icons.wifi_rounded, size: 72, color: AppColors.primary),
                 const SizedBox(height: 16),
                 Selector<LitterBoxViewModel, bool>(
                   selector: (_, vm) => vm.isNetworkGood,
@@ -40,22 +40,16 @@ class WifiInfoPage extends StatelessWidget {
                     return Text(
                       isGood ? s.networkGood : s.networkUnstable,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textColor),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
                     );
                   },
                 ),
                 const SizedBox(height: 36),
 
                 // Wi-Fi 详细参数卡片（局部监听）
-                Container(
+                AppCard(
+                  borderRadius: 16,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2)),
-                    ],
-                  ),
                   child: Selector<LitterBoxViewModel, (String, String, String, String)>(
                     selector: (_, vm) => (vm.wifiSsid, vm.wifiRssi, vm.wifiIp, vm.wifiMac),
                     builder: (context, info, _) {
@@ -82,7 +76,7 @@ class WifiInfoPage extends StatelessWidget {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryPurple,
+                          backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
@@ -119,18 +113,18 @@ class WifiInfoPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        border: isLast ? null : const Border(bottom: BorderSide(color: Color(0xFFF2F2F2))),
+        border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.divider)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 14, color: AppColors.textHint, fontWeight: FontWeight.w500),
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 14, color: Color(0xFF333333), fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 14, color: AppColors.textMain, fontWeight: FontWeight.w600),
           ),
         ],
       ),

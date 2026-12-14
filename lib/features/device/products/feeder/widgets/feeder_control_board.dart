@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 
 class FeederControlBoard extends StatelessWidget {
   const FeederControlBoard({super.key});
-
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _cardBg = Colors.white;
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF8E8E9A);
 
   void _showModeHelpDialog(BuildContext context) {
     final s = S.of(context)!;
@@ -27,11 +21,11 @@ class FeederControlBoard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHelpItem(s.feederModeOpen, s.openModeHelp),
-            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            const Divider(height: 20, color: AppColors.divider),
             _buildHelpItem(s.feederModeInfrared, s.infraredModeHelp),
-            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            const Divider(height: 20, color: AppColors.divider),
             _buildHelpItem(s.feederModeFaceAi, s.faceAiModeHelp),
-            const Divider(height: 20, color: Color(0xFFF0EFF5)),
+            const Divider(height: 20, color: AppColors.divider),
             _buildHelpItem(s.timerModeHelp, s.timerModeHelpDesc),
           ],
         ),
@@ -50,13 +44,13 @@ class FeederControlBoard extends StatelessWidget {
             Container(
               width: 3,
               height: 12,
-              decoration: BoxDecoration(color: _primary, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2)),
             ),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _textMain),
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textMain),
               ),
             ),
           ],
@@ -64,7 +58,7 @@ class FeederControlBoard extends StatelessWidget {
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.only(left: 10),
-          child: Text(desc, style: const TextStyle(fontSize: 12, color: _textSub, height: 1.45)),
+          child: Text(desc, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.45)),
         ),
       ],
     );
@@ -79,15 +73,9 @@ class FeederControlBoard extends StatelessWidget {
         ? s.timerBadge('${timerRange.start}-${timerRange.end}')
         : s.timerEnabled;
 
-    return Container(
+    return AppCard(
+      borderRadius: 24,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 16, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -95,7 +83,7 @@ class FeederControlBoard extends StatelessWidget {
             children: [
               Text(
                 s.workMode,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _textSub),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
               ),
               const SizedBox(width: 6),
               GestureDetector(
@@ -103,7 +91,7 @@ class FeederControlBoard extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: const Padding(
                   padding: EdgeInsets.all(2),
-                  child: Icon(Icons.help_outline_rounded, size: 16, color: _textMuted),
+                  child: Icon(Icons.help_outline_rounded, size: 16, color: AppColors.textMuted),
                 ),
               ),
               if (vm.isTimerEnabled) ...[
@@ -113,12 +101,12 @@ class FeederControlBoard extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
                       child: Text(
                         timerBadgeText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _primary),
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppColors.primary),
                       ),
                     ),
                   ),
@@ -170,10 +158,16 @@ class FeederControlBoard extends StatelessWidget {
           height: 102,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: isActive ? _primary : _pillGray,
+            color: isActive ? AppColors.primary : AppColors.pillGray,
             borderRadius: BorderRadius.circular(22),
             boxShadow: isActive
-                ? [BoxShadow(color: _primary.withValues(alpha: 0.26), blurRadius: 12, offset: const Offset(0, 5))]
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.26),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
                 : null,
           ),
           child: Column(
@@ -182,8 +176,8 @@ class FeederControlBoard extends StatelessWidget {
               Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(icon, color: isActive ? _primary : Colors.grey.shade500, size: 21),
+                decoration: const BoxDecoration(color: AppColors.cardBg, shape: BoxShape.circle),
+                child: Icon(icon, color: isActive ? AppColors.primary : AppColors.textMuted, size: 21),
               ),
               const SizedBox(height: 8),
               Text(
@@ -195,7 +189,7 @@ class FeederControlBoard extends StatelessWidget {
                   fontSize: 12,
                   height: 1.15,
                   fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive ? Colors.white : _textSub,
+                  color: isActive ? Colors.white : AppColors.textSecondary,
                 ),
               ),
             ],

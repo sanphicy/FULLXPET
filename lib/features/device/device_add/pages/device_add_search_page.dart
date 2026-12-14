@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
-import 'package:fullxpet/common/constants/dimens.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/device_add/device_add_provider.dart';
 import 'package:fullxpet/features/device/device_add/widgets/device_add_filter_sheet.dart';
@@ -19,11 +20,6 @@ class DeviceAddSearchPage extends StatefulWidget {
 }
 
 class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTickerProviderStateMixin {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _bg = Color(0xFFF6F7FB);
-  static const Color _textMain = Color(0xFF222222);
-  static const Color _textSub = Color(0xFF8C8C96);
-
   late final AnimationController _radarCtrl;
   bool _isProvisionSheetOpen = false;
 
@@ -82,26 +78,26 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
         crossAxisAlignment: CrossAxisAlignment.start,
         children: List.generate(steps.length, (index) {
           return Padding(
-            padding: EdgeInsets.only(bottom: index == steps.length - 1 ? 0 : 12.h),
+            padding: EdgeInsets.only(bottom: index == steps.length - 1 ? 0 : 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 20.w,
-                  height: 20.w,
-                  margin: EdgeInsets.only(top: 1.h),
+                  width: 20,
+                  height: 20,
+                  margin: const EdgeInsets.only(top: 1),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: _primaryPurple.withValues(alpha: 0.12), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
                   child: Text(
-                    "${index + 1}",
-                    style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: _primaryPurple),
+                    '${index + 1}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
                   ),
                 ),
-                SizedBox(width: 10.w),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     steps[index],
-                    style: TextStyle(fontSize: 13.5.sp, color: const Color(0xFF555555), height: 1.45),
+                    style: const TextStyle(fontSize: 13.5, color: AppColors.textSecondary, height: 1.45),
                   ),
                 ),
               ],
@@ -129,17 +125,17 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     }
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(
-        backgroundColor: _bg,
-        foregroundColor: _textMain,
+        backgroundColor: AppColors.pageBg,
+        foregroundColor: AppColors.textPrimary,
         fallbackRoute: AppRoutes.tabDevice,
         titleWidget: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _handleTitleTap(provider),
           child: Text(
             s.addDevice,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _textMain),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
           ),
         ),
       ),
@@ -153,11 +149,11 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                   ? _buildEmptyOrErrorState(provider)
                   : GridView.builder(
                       physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(Dimens.pagePadding, 4.h, Dimens.pagePadding, 16.h),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        mainAxisSpacing: 12.h,
-                        crossAxisSpacing: 12.w,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
                         childAspectRatio: 0.92,
                       ),
                       itemCount: provider.discoveredDevices.length,
@@ -167,15 +163,15 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                     ),
             ),
             Padding(
-              padding: EdgeInsets.only(top: 6.h, bottom: 14.h),
+              padding: const EdgeInsets.only(top: 6, bottom: 14),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _showHelpDialog(provider),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 6.h),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Text(
                     s.cantFindDevice,
-                    style: TextStyle(fontSize: 12.5.sp, color: _textSub, fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted, fontWeight: FontWeight.w500),
                   ),
                 ),
               ),
@@ -201,14 +197,14 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     }
 
     return Padding(
-      padding: EdgeInsets.only(top: 12.h, bottom: 18.h),
+      padding: const EdgeInsets.only(top: 12, bottom: 18),
       child: Column(
         children: [
           GestureDetector(
             onTap: scanning ? null : () => provider.startSearchDevices(),
             child: SizedBox(
-              width: 112.w,
-              height: 112.w,
+              width: 112,
+              height: 112,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -224,15 +220,15 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                       ),
                     ),
                   Container(
-                    width: 54.w,
-                    height: 54.w,
+                    width: 54,
+                    height: 54,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg,
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFEDEEF4), width: 1),
+                      border: Border.all(color: AppColors.borderLight, width: 1),
                       boxShadow: [
                         BoxShadow(
-                          color: (hasBleError ? Colors.redAccent : _primaryPurple).withValues(alpha: 0.14),
+                          color: (hasBleError ? AppColors.dangerBright : AppColors.primary).withValues(alpha: 0.14),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
@@ -242,20 +238,20 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                       hasBleError
                           ? Icons.bluetooth_disabled_rounded
                           : (scanning ? Icons.bluetooth_searching_rounded : Icons.refresh_rounded),
-                      size: 26.w,
-                      color: hasBleError ? const Color(0xFFFF5A5F) : _primaryPurple,
+                      size: 26,
+                      color: hasBleError ? AppColors.dangerBright : AppColors.primary,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          SizedBox(height: 8.h),
+          const SizedBox(height: 8),
           Text(
             statusText,
             style: TextStyle(
-              fontSize: 13.sp,
-              color: hasBleError ? const Color(0xFFFF5A5F) : _textSub,
+              fontSize: 13,
+              color: hasBleError ? AppColors.dangerBright : AppColors.textMuted,
               fontWeight: hasBleError ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
@@ -265,14 +261,14 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
   }
 
   Widget _buildRippleCircle(double progress) {
-    final double size = 54.w + (58.w * progress);
+    final double size = 54 + (58 * progress);
     final double opacity = (1.0 - progress).clamp(0.0, 1.0) * 0.26;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: _primaryPurple.withValues(alpha: opacity),
+        color: AppColors.primary.withValues(alpha: opacity),
       ),
     );
   }
@@ -283,7 +279,7 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
 
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 36.w),
+        padding: const EdgeInsets.symmetric(horizontal: 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -292,21 +288,21 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
                   ? s.enableBluetoothPermission
                   : (provider.isScanning ? s.powerOnDeviceNearby : s.noNearbyDevice),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5.sp, color: _textSub, height: 1.5),
+              style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted, height: 1.5),
             ),
             if (!provider.isScanning) ...[
-              SizedBox(height: 16.h),
+              const SizedBox(height: 16),
               TextButton(
                 onPressed: () => provider.startSearchDevices(),
                 style: TextButton.styleFrom(
-                  foregroundColor: _primaryPurple,
-                  backgroundColor: _primaryPurple.withValues(alpha: 0.1),
-                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 9.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                  foregroundColor: AppColors.primary,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 ),
                 child: Text(
                   hasBleError ? s.redetect : s.rescan,
-                  style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -316,71 +312,50 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
     );
   }
 
-  Widget _buildProductImage(DiscoveredDevice device) {
-    Widget buildFallback() {
-      if (device.fallbackAsset.isNotEmpty) {
-        return Image.asset(
-          device.fallbackAsset,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 38.w),
-        );
-      }
-      return Icon(Icons.devices_other_rounded, color: _primaryPurple, size: 38.w);
-    }
-
-    final netUrl = device.iconUrl;
-    return (netUrl != null && netUrl.isNotEmpty)
-        ? Image.network(netUrl, fit: BoxFit.contain, errorBuilder: (_, __, ___) => buildFallback())
-        : buildFallback();
-  }
-
   Widget _buildProductGridCard(DeviceAddProvider provider, DiscoveredDevice device) {
     final String shownName = device.displayName.isNotEmpty ? device.displayName : device.name;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: const Color(0xFFEDEEF4), width: 1),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 3)),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20.r),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => _openProvisionSheet(provider, device),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(12.w, 16.h, 12.w, 14.h),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Center(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: Container(
-                        padding: EdgeInsets.all(10.w),
-                        decoration: const BoxDecoration(color: Color(0xFFF6F6FB), shape: BoxShape.circle),
-                        child: _buildProductImage(device),
-                      ),
-                    ),
-                  ),
+    return AppCard(
+      borderRadius: 20,
+      borderColor: AppColors.borderLight,
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+      onTap: () => _openProvisionSheet(provider, device),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = constraints.biggest.shortestSide;
+                    return AppDeviceImage(
+                      imageUrl: device.iconUrl,
+                      width: size,
+                      height: size,
+                      borderRadius: size / 2,
+                      padding: const EdgeInsets.all(10),
+                      backgroundColor: AppColors.surfaceGray,
+                      fallbackAsset: device.fallbackAsset,
+                      placeholderIcon: Icons.devices_other_rounded,
+                      placeholderColor: AppColors.primary,
+                      placeholderIconSize: 38,
+                    );
+                  },
                 ),
-                SizedBox(height: 12.h),
-                Text(
-                  shownName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: _textMain),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            shownName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          ),
+        ],
       ),
     );
   }

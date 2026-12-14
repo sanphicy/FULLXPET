@@ -3,10 +3,12 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/app_status_view.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/common/widgets/skeleton_box.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -21,9 +23,6 @@ class PetListPage extends StatefulWidget {
 }
 
 class _PetListPageState extends State<PetListPage> {
-  static const Color _primaryPurple = AppTheme.primaryPurple;
-  static const Color _bgLight = Color(0xFFF9F9FC);
-
   @override
   void initState() {
     super.initState();
@@ -56,13 +55,13 @@ class _PetListPageState extends State<PetListPage> {
     final provider = context.watch<PetProvider>();
 
     return Scaffold(
-      backgroundColor: _bgLight,
+      backgroundColor: AppColors.pageBg,
       appBar: AppCommonAppBar(
         title: s.petArchive,
         backgroundColor: Colors.transparent,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: _primaryPurple, size: 24),
+            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 24),
             onPressed: () => context.push(AppRoutes.petEdit),
           ),
         ],
@@ -71,7 +70,7 @@ class _PetListPageState extends State<PetListPage> {
         child: ResponsiveFormContainer(
           maxWidth: 600,
           child: RefreshIndicator(
-            color: _primaryPurple,
+            color: AppColors.primary,
             onRefresh: () => provider.fetchPets(),
             child: provider.isLoading && provider.pets.isEmpty
                 ? _buildSkeletonList()
@@ -100,16 +99,9 @@ class _PetListPageState extends State<PetListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         itemCount: 3,
         separatorBuilder: (_, __) => const SizedBox(height: 14),
-        itemBuilder: (_, __) => Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4)),
-            ],
-          ),
-          child: const Row(
+        itemBuilder: (_, __) => const AppCard(
+          padding: EdgeInsets.all(16),
+          child: Row(
             children: [
               SkeletonBox(width: 68, height: 68, borderRadius: 34),
               SizedBox(width: 16),
@@ -141,31 +133,15 @@ class _PetListPageState extends State<PetListPage> {
   }
 
   Widget _buildEmptyState(S s) {
-    return ListView(
-      children: [
-        const SizedBox(height: 120),
-        Icon(Icons.pets_rounded, size: 80, color: Colors.grey.shade300),
-        const SizedBox(height: 16),
-        Center(
-          child: Text(s.noPetEmpty, style: const TextStyle(color: Colors.grey, fontSize: 14)),
-        ),
-        const SizedBox(height: 30),
-        Center(
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _primaryPurple,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            icon: const Icon(Icons.add, color: Colors.white),
-            label: Text(
-              s.addPet,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-            onPressed: () => context.push(AppRoutes.petEdit),
-          ),
-        ),
-      ],
+    return AppStatusView(
+      icon: Icons.pets_rounded,
+      iconSize: 72,
+      message: s.noPetEmpty,
+      actionLabel: s.addPet,
+      actionIcon: Icons.add,
+      actionStyle: AppStatusActionStyle.filled,
+      scrollable: true,
+      onAction: () => context.push(AppRoutes.petEdit),
     );
   }
 
@@ -178,68 +154,63 @@ class _PetListPageState extends State<PetListPage> {
         children: [
           SlidableAction(
             onPressed: (_) => _showDeleteDialog(context, pet),
-            backgroundColor: const Color(0xFFF37474),
+            backgroundColor: AppColors.danger,
             foregroundColor: Colors.white,
             icon: Icons.delete_outline,
             borderRadius: BorderRadius.circular(20),
           ),
         ],
       ),
-      child: GestureDetector(
+      child: AppCard(
+        padding: const EdgeInsets.all(16),
         onTap: () => context.push(AppRoutes.petEdit, extra: pet),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4)),
-            ],
-          ),
-          child: Row(
-            children: [
-              AppAvatar(avatarUrl: pet.avatarDisplay, radius: 34),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
+        child: Row(
+          children: [
+            AppAvatar(avatarUrl: pet.avatarDisplay, radius: 34),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
                           pet.name,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF333333)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textMain),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: _primaryPurple.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            pet.petSex.getLocalizedLabel(s),
-                            style: const TextStyle(fontSize: 10, color: _primaryPurple, fontWeight: FontWeight.w500),
-                          ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      s.petBreedWeight(pet.breedName.isNotEmpty ? pet.breedName : s.unknown, pet.weightKgStr),
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF777777)),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      s.petAgeActiveness(pet.petActiveness.getLocalizedLabel(s), pet.ageStr(s)),
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF999999)),
-                    ),
-                  ],
-                ),
+                        child: Text(
+                          pet.petSex.getLocalizedLabel(s),
+                          style: const TextStyle(fontSize: 10, color: AppColors.primary, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.petBreedWeight(pet.breedName.isNotEmpty ? pet.breedName : s.unknown, pet.weightKgStr),
+                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    s.petAgeActiveness(pet.petActiveness.getLocalizedLabel(s), pet.ageStr(s)),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
+                  ),
+                ],
               ),
-              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
-            ],
-          ),
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
+          ],
         ),
       ),
     );

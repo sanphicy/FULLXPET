@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:fullxpet/common/constants/dimens.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/password_text_field.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -27,6 +27,7 @@ class DeviceProvisionSheet {
       context,
       isDismissible: false,
       enableDrag: false,
+      showDragHandle: false,
       adjustForKeyboard: true,
       builder: (_) => ChangeNotifierProvider<DeviceAddProvider>.value(
         value: provider,
@@ -46,10 +47,6 @@ class _DeviceProvisionSheetBody extends StatefulWidget {
 }
 
 class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
-  static const Color _primaryPurple = Color(0xFF917CEE);
-  static const Color _textMain = Color(0xFF222222);
-  static const Color _textSub = Color(0xFF8C8C96);
-
   late DeviceAddProvider _provider;
   final TextEditingController _ssidCtrl = TextEditingController();
   final TextEditingController _pwdCtrl = TextEditingController();
@@ -188,32 +185,6 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
     super.dispose();
   }
 
-  Widget _buildProductImage({double size = 44}) {
-    Widget buildFallback() {
-      if (widget.targetDevice.fallbackAsset.isNotEmpty) {
-        return Image.asset(
-          widget.targetDevice.fallbackAsset,
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Icon(Icons.devices_other_rounded, color: _primaryPurple, size: size * 0.65),
-        );
-      }
-      return Icon(Icons.devices_other_rounded, color: _primaryPurple, size: size * 0.65);
-    }
-
-    final netUrl = widget.targetDevice.iconUrl;
-    return (netUrl != null && netUrl.isNotEmpty)
-        ? Image.network(
-            netUrl,
-            width: size,
-            height: size,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => buildFallback(),
-          )
-        : buildFallback();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
@@ -230,7 +201,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       },
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(Dimens.pagePadding, 4.h, Dimens.pagePadding, 20.h),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -240,9 +211,9 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                 alignment: Alignment.centerRight,
                 child: IconButton(
                   onPressed: _handleRequestClose,
-                  icon: const Icon(Icons.close_rounded, size: 22, color: Color(0xFF9999A6)),
+                  icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.textMuted),
                   padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 32.w, minHeight: 32.w),
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 ),
               ),
             AnimatedSwitcher(
@@ -292,14 +263,19 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
           onTap: _handleTitleTap,
           child: Row(
             children: [
-              Container(
-                width: 52.w,
-                height: 52.w,
-                padding: EdgeInsets.all(6.w),
-                decoration: BoxDecoration(color: const Color(0xFFF6F6FA), borderRadius: BorderRadius.circular(16.r)),
-                child: _buildProductImage(size: 40.w),
+              AppDeviceImage(
+                imageUrl: widget.targetDevice.iconUrl,
+                width: 52,
+                height: 52,
+                borderRadius: 16,
+                padding: const EdgeInsets.all(6),
+                backgroundColor: AppColors.surfaceGray,
+                fallbackAsset: widget.targetDevice.fallbackAsset,
+                placeholderIcon: Icons.devices_other_rounded,
+                placeholderColor: AppColors.primary,
+                placeholderIconSize: 26,
               ),
-              SizedBox(width: 14.w),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,13 +284,10 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                       displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: _textMain),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                     ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      s.selectEnterWifiPassword,
-                      style: TextStyle(fontSize: 12.5.sp, color: _textSub),
-                    ),
+                    const SizedBox(height: 3),
+                    Text(s.selectEnterWifiPassword, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
                   ],
                 ),
               ),
@@ -323,18 +296,18 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
         ),
 
         if (provider.hasError && provider.errorMsg.isNotEmpty) ...[
-          SizedBox(height: 14.h),
+          const SizedBox(height: 14),
           Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
-            decoration: BoxDecoration(color: const Color(0xFFFFF2F2), borderRadius: BorderRadius.circular(12.r)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(color: AppColors.dangerBgSoft, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 16, color: Color(0xFFFF5A5F)),
-                SizedBox(width: 8.w),
+                const Icon(Icons.error_outline_rounded, size: 16, color: AppColors.dangerBright),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     provider.errorMsg,
-                    style: TextStyle(fontSize: 12.sp, color: const Color(0xFFFF5A5F), fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: 12, color: AppColors.dangerBright, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -342,16 +315,16 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
           ),
         ],
 
-        SizedBox(height: 20.h),
+        const SizedBox(height: 20),
 
         // SSID 输入框 + 设备扫描选择面板
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w),
-          decoration: BoxDecoration(color: const Color(0xFFF5F5F9), borderRadius: BorderRadius.circular(14.r)),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(14)),
           child: Row(
             children: [
-              const Icon(Icons.wifi_rounded, size: 18, color: _primaryPurple),
-              SizedBox(width: 10.w),
+              const Icon(Icons.wifi_rounded, size: 18, color: AppColors.primary),
+              const SizedBox(width: 10),
               Expanded(
                 child: TextField(
                   controller: _ssidCtrl,
@@ -381,15 +354,15 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                     }
                   },
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           s.switchWifi,
-                          style: TextStyle(fontSize: 12.5.sp, color: _primaryPurple, fontWeight: FontWeight.w600),
+                          style: const TextStyle(fontSize: 12.5, color: AppColors.primary, fontWeight: FontWeight.w600),
                         ),
-                        Icon(Icons.keyboard_arrow_down_rounded, size: 18.w, color: _primaryPurple),
+                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.primary),
                       ],
                     ),
                   ),
@@ -397,65 +370,62 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
             ],
           ),
         ),
-        SizedBox(height: 12.h),
+        const SizedBox(height: 12),
 
-        PasswordTextField(controller: _pwdCtrl, themeColor: _primaryPurple, hintText: s.wifiPasswordHint),
+        PasswordTextField(controller: _pwdCtrl, themeColor: AppColors.primary, hintText: s.wifiPasswordHint),
 
         if (_isAutoFilledPwd) ...[
-          SizedBox(height: 6.h),
+          const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.check_circle_rounded, size: 13, color: Color(0xFF6BA832)),
-              SizedBox(width: 4.w),
+              const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.successDark),
+              const SizedBox(width: 4),
               Text(
                 s.autoFilledPassword,
-                style: TextStyle(fontSize: 11.5.sp, color: const Color(0xFF6BA832), fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 11.5, color: AppColors.successDark, fontWeight: FontWeight.w500),
               ),
             ],
           ),
         ],
 
-        SizedBox(height: 8.h),
+        const SizedBox(height: 8),
 
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _rememberPassword = !_rememberPassword),
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 4.h),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
                 SizedBox(
-                  width: 20.w,
-                  height: 20.w,
+                  width: 20,
+                  height: 20,
                   child: Checkbox(
                     value: _rememberPassword,
-                    activeColor: _primaryPurple,
+                    activeColor: AppColors.primary,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                     onChanged: (v) => setState(() => _rememberPassword = v ?? true),
                   ),
                 ),
-                SizedBox(width: 8.w),
-                Text(
-                  s.rememberWifiPassword,
-                  style: TextStyle(fontSize: 12.5.sp, color: _textSub),
-                ),
+                const SizedBox(width: 8),
+                Text(s.rememberWifiPassword, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
               ],
             ),
           ),
         ),
 
-        SizedBox(height: 22.h),
+        const SizedBox(height: 22),
 
         SizedBox(
-          height: 50.h,
+          height: 50,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _primaryPurple,
-              disabledBackgroundColor: _primaryPurple.withValues(alpha: 0.45),
+              backgroundColor: AppColors.primary,
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.45),
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: isBusyConnecting
                 ? null
@@ -486,16 +456,16 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (isBusyConnecting) ...[
-                  SizedBox(
-                    width: 16.w,
-                    height: 16.w,
-                    child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   ),
-                  SizedBox(width: 8.w),
+                  const SizedBox(width: 8),
                 ],
                 Text(
                   buttonText,
-                  style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w700, color: Colors.white),
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white),
                 ),
               ],
             ),
@@ -517,7 +487,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
     return Padding(
       key: const ValueKey('provisioning'),
-      padding: EdgeInsets.symmetric(vertical: 16.h),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: targetProgress),
         duration: const Duration(milliseconds: 520),
@@ -530,46 +500,51 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                 behavior: HitTestBehavior.opaque,
                 onTap: _handleTitleTap,
                 child: SizedBox(
-                  width: 136.w,
-                  height: 136.w,
+                  width: 136,
+                  height: 136,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       SizedBox(
-                        width: 136.w,
-                        height: 136.w,
+                        width: 136,
+                        height: 136,
                         child: CircularProgressIndicator(
                           value: animatedValue,
                           strokeWidth: 4.5,
                           strokeCap: StrokeCap.round,
-                          backgroundColor: const Color(0xFFEEEFF5),
-                          valueColor: const AlwaysStoppedAnimation<Color>(_primaryPurple),
+                          backgroundColor: AppColors.pillGray,
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
                         ),
                       ),
-                      Container(
-                        width: 96.w,
-                        height: 96.w,
-                        padding: EdgeInsets.all(14.w),
-                        decoration: const BoxDecoration(color: Color(0xFFF7F7FA), shape: BoxShape.circle),
-                        child: _buildProductImage(size: 64.w),
+                      AppDeviceImage(
+                        imageUrl: widget.targetDevice.iconUrl,
+                        width: 96,
+                        height: 96,
+                        borderRadius: 48,
+                        padding: const EdgeInsets.all(14),
+                        backgroundColor: AppColors.surfaceGray,
+                        fallbackAsset: widget.targetDevice.fallbackAsset,
+                        placeholderIcon: Icons.devices_other_rounded,
+                        placeholderColor: AppColors.primary,
+                        placeholderIconSize: 42,
                       ),
                     ],
                   ),
                 ),
               ),
-              SizedBox(height: 24.h),
+              const SizedBox(height: 24),
               Text(
-                "$stageText  $percent%",
+                '$stageText  $percent%',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: _textMain),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
               ),
-              SizedBox(height: 8.h),
+              const SizedBox(height: 8),
               Text(
                 s.keepPhoneNearDevice,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5.sp, color: _textSub),
+                style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
               ),
-              SizedBox(height: 12.h),
+              const SizedBox(height: 12),
             ],
           );
         },
@@ -590,36 +565,36 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       key: const ValueKey('success'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: 6.h),
+        const SizedBox(height: 6),
         Center(
           child: Container(
-            width: 84.w,
-            height: 84.w,
-            decoration: const BoxDecoration(color: Color(0xFFEEF7E6), shape: BoxShape.circle),
-            child: Icon(Icons.check_rounded, size: 42.w, color: const Color(0xFF6BA832)),
+            width: 84,
+            height: 84,
+            decoration: const BoxDecoration(color: AppColors.successBgSoft, shape: BoxShape.circle),
+            child: const Icon(Icons.check_rounded, size: 42, color: AppColors.successDark),
           ),
         ),
-        SizedBox(height: 18.h),
+        const SizedBox(height: 18),
         Text(
           s.addSuccess,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: _textMain),
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
         ),
-        SizedBox(height: 6.h),
+        const SizedBox(height: 6),
         Text(
           displayName,
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5.sp, color: _textSub),
+          style: const TextStyle(fontSize: 13.5, color: AppColors.textMuted),
         ),
-        SizedBox(height: 28.h),
+        const SizedBox(height: 28),
         SizedBox(
-          height: 50.h,
+          height: 50,
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _primaryPurple,
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
             onPressed: () {
               final router = GoRouter.of(context);
@@ -629,15 +604,12 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                 router.push(AppRoutes.deviceManagerPath(deviceId, productId: productId));
               }
             },
-            child: Text(
-              s.enterDevice,
-              style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w700),
-            ),
+            child: Text(s.enterDevice, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700)),
           ),
         ),
-        SizedBox(height: 8.h),
+        const SizedBox(height: 8),
         SizedBox(
-          height: 44.h,
+          height: 44,
           child: TextButton(
             onPressed: () {
               final router = GoRouter.of(context);
@@ -646,7 +618,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
             },
             child: Text(
               s.done,
-              style: TextStyle(fontSize: 14.5.sp, color: _textSub, fontWeight: FontWeight.w600),
+              style: const TextStyle(fontSize: 14.5, color: AppColors.textMuted, fontWeight: FontWeight.w600),
             ),
           ),
         ),

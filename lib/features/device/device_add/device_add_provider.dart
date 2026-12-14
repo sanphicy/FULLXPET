@@ -766,6 +766,10 @@ class DeviceAddProvider extends BaseProvider with WidgetsBindingObserver {
       if (isDisconnected) {
         _addLog(kBleDisconnectedPrompt, isError: true);
         setError(kBleDisconnectedPrompt, showToast: false);
+      } else if (e is BleException && e.code == BleErrorCode.characteristicNotFound) {
+        final msg = _mapBleErrorCode(e.code);
+        _addLog(msg, isError: true);
+        setError(msg, showToast: false);
       } else {
         _addLog("特征值交互或 Wi-Fi 列表拉取超时: $e", isError: true);
         _isWifiTimeout = true;

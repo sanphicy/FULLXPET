@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 
 class HealthBarItem {
   final String label;
@@ -15,7 +15,7 @@ class HealthBarChart extends StatefulWidget {
   final String unit;
   final Color barColor;
 
-  const HealthBarChart({super.key, required this.items, required this.unit, this.barColor = AppTheme.primaryPurple});
+  const HealthBarChart({super.key, required this.items, required this.unit, this.barColor = AppColors.primary});
 
   @override
   State<HealthBarChart> createState() => _HealthBarChartState();
@@ -45,7 +45,7 @@ class _HealthBarChartState extends State<HealthBarChart> {
       return SizedBox(
         height: 170,
         child: Center(
-          child: Text(s.noTrendData, style: const TextStyle(fontSize: 13, color: Color(0xFF999999))),
+          child: Text(s.noTrendData, style: const TextStyle(fontSize: 13, color: AppColors.textHint)),
         ),
       );
     }
@@ -112,7 +112,7 @@ class _HealthBarChartState extends State<HealthBarChart> {
                               style: TextStyle(
                                 fontSize: 9,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                color: isSelected ? widget.barColor : const Color(0xFF999999),
+                                color: isSelected ? widget.barColor : AppColors.textHint,
                               ),
                             ),
                           ),
@@ -124,7 +124,7 @@ class _HealthBarChartState extends State<HealthBarChart> {
                         height: item.value <= 0 ? 4 : (104 * ratio).clamp(6.0, 104.0),
                         decoration: BoxDecoration(
                           color: item.value <= 0
-                              ? const Color(0xFFEDEDF2)
+                              ? AppColors.disabledBg
                               : (isSelected ? widget.barColor : widget.barColor.withValues(alpha: 0.72)),
                           borderRadius: BorderRadius.circular(compact ? 3 : 6),
                         ),
@@ -140,7 +140,7 @@ class _HealthBarChartState extends State<HealthBarChart> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? widget.barColor : const Color(0xFF888888),
+                                    color: isSelected ? widget.barColor : AppColors.textMuted,
                                   ),
                                   maxLines: 1,
                                 ),

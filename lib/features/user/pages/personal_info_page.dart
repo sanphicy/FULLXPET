@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/user_dto.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_avatar.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
@@ -68,10 +68,6 @@ class _PersonalInfoView extends StatelessWidget {
     final vm = context.watch<UserViewModel>();
     final user = context.select<UserProvider, UserDto>((p) => p.user);
 
-    const Color textColor = Color(0xFF333333);
-    const Color valueColor = Color(0xFF888888);
-    const Color dividerColor = Color(0xFFEEEEEE);
-
     final String displayAccount = user.account.isNotEmpty ? user.account : s.notBound;
 
     String accountLabel = s.accountLabel;
@@ -82,8 +78,8 @@ class _PersonalInfoView extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppCommonAppBar(title: s.personalInfo, backgroundColor: Colors.white),
+      backgroundColor: AppColors.cardBg,
+      appBar: AppCommonAppBar(title: s.personalInfo, backgroundColor: AppColors.cardBg),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 500,
@@ -96,33 +92,24 @@ class _PersonalInfoView extends StatelessWidget {
                     // 1. 头像
                     _buildListItem(
                       title: s.avatar,
-                      textColor: textColor,
                       showArrow: true,
                       onTap: () => _showImagePicker(context, vm, s),
                       trailing: AppAvatar(avatarUrl: user.avatarUrl, radius: 22),
                     ),
-                    const Divider(height: 1, color: dividerColor),
+                    const Divider(height: 1, color: AppColors.dividerLight),
 
                     // 2. 昵称
                     _buildListItem(
                       title: s.nickname,
-                      textColor: textColor,
                       trailingText: user.nickname,
-                      valueColor: valueColor,
                       showArrow: true,
                       onTap: () => _handleEditNickname(context, vm, user.nickname, s),
                     ),
-                    const Divider(height: 1, color: dividerColor),
+                    const Divider(height: 1, color: AppColors.dividerLight),
 
                     // 3. 账号
-                    _buildListItem(
-                      title: accountLabel,
-                      textColor: textColor,
-                      trailingText: displayAccount,
-                      valueColor: valueColor,
-                      showArrow: false,
-                    ),
-                    const Divider(height: 1, color: dividerColor),
+                    _buildListItem(title: accountLabel, trailingText: displayAccount, showArrow: false),
+                    const Divider(height: 1, color: AppColors.dividerLight),
 
                     const Spacer(),
 
@@ -132,7 +119,7 @@ class _PersonalInfoView extends StatelessWidget {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF37474),
+                          backgroundColor: AppColors.danger,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
                         ),
@@ -151,7 +138,7 @@ class _PersonalInfoView extends StatelessWidget {
                       height: 48,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryPurple,
+                          backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                           elevation: 0,
                         ),
@@ -180,7 +167,7 @@ class _PersonalInfoView extends StatelessWidget {
               if (vm.isLoading)
                 Container(
                   color: Colors.black.withValues(alpha: 0.2),
-                  child: const Center(child: CircularProgressIndicator(color: AppTheme.primaryPurple)),
+                  child: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
                 ),
             ],
           ),
@@ -194,8 +181,6 @@ class _PersonalInfoView extends StatelessWidget {
     Widget? trailing,
     String? trailingText,
     bool showArrow = false,
-    required Color textColor,
-    Color? valueColor,
     VoidCallback? onTap,
   }) {
     return InkWell(
@@ -206,7 +191,7 @@ class _PersonalInfoView extends StatelessWidget {
           children: [
             Text(
               title,
-              style: TextStyle(fontSize: 16, color: textColor, fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: 16, color: AppColors.textMain, fontWeight: FontWeight.w500),
             ),
             const Spacer(),
             if (trailing != null) trailing,
@@ -214,7 +199,7 @@ class _PersonalInfoView extends StatelessWidget {
               Expanded(
                 child: Text(
                   trailingText,
-                  style: TextStyle(fontSize: 15, color: valueColor),
+                  style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
                   textAlign: TextAlign.end,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -222,7 +207,7 @@ class _PersonalInfoView extends StatelessWidget {
               ),
             if (showArrow) ...[
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_ios_rounded, color: Colors.grey, size: 14),
+              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
             ],
           ],
         ),

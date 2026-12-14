@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import '../device_add_provider.dart';
@@ -21,8 +21,6 @@ class ProvisionDiagnosticLogSheet {
 class _ProvisionDiagnosticLogBody extends StatelessWidget {
   const _ProvisionDiagnosticLogBody();
 
-  static const Color _primaryPurple = Color(0xFF917CEE);
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
@@ -39,13 +37,13 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
           children: [
             AppBottomSheet.buildDragHandle(),
             Padding(
-              padding: EdgeInsets.fromLTRB(18.w, 6.h, 10.w, 8.h),
+              padding: const EdgeInsets.fromLTRB(18, 6, 10, 8),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       s.provisionLogTitle(logs.length),
-                      style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: const Color(0xFF333333)),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textMain),
                     ),
                   ),
                   TextButton.icon(
@@ -59,10 +57,10 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
                             }
                           },
                     icon: const Icon(Icons.copy_rounded, size: 15),
-                    label: Text(s.copy, style: TextStyle(fontSize: 12.5.sp)),
+                    label: Text(s.copy, style: const TextStyle(fontSize: 12.5)),
                     style: TextButton.styleFrom(
-                      foregroundColor: _primaryPurple,
-                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
@@ -70,46 +68,44 @@ class _ProvisionDiagnosticLogBody extends StatelessWidget {
                   TextButton(
                     onPressed: logs.isEmpty ? null : () => provider.clearLogs(),
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.grey.shade600,
-                      padding: EdgeInsets.symmetric(horizontal: 8.w),
+                      foregroundColor: AppColors.textSecondary,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(s.clear, style: TextStyle(fontSize: 12.5.sp)),
+                    child: Text(s.clear, style: const TextStyle(fontSize: 12.5)),
                   ),
-                  IconButton(icon: const Icon(Icons.close_rounded, size: 20), onPressed: () => Navigator.pop(context)),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, color: AppColors.divider),
             Expanded(
               child: logs.isEmpty
                   ? Center(
-                      child: Text(s.emptyLogs, style: const TextStyle(color: Colors.grey)),
+                      child: Text(s.emptyLogs, style: const TextStyle(color: AppColors.textHint)),
                     )
                   : SelectionArea(
                       child: ListView.builder(
                         controller: scrollCtrl,
-                        padding: EdgeInsets.all(14.w),
+                        padding: const EdgeInsets.all(14),
                         itemCount: logs.length,
                         itemBuilder: (_, index) {
                           final rawLog = logs[index];
-                          Color textColor = const Color(0xFF444444);
+                          Color textColor = AppColors.textSecondary;
                           if (rawLog.contains('❌')) {
-                            textColor = Colors.redAccent;
+                            textColor = AppColors.dangerBright;
                           } else if (rawLog.contains('🟢')) {
-                            textColor = _primaryPurple;
+                            textColor = AppColors.primary;
                           }
                           return Padding(
-                            padding: EdgeInsets.only(bottom: 6.h),
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
                               rawLog,
-                              style: TextStyle(
-                                fontSize: 11.5.sp,
-                                height: 1.4,
-                                fontFamily: 'monospace',
-                                color: textColor,
-                              ),
+                              style: TextStyle(fontSize: 11.5, height: 1.4, fontFamily: 'monospace', color: textColor),
                             ),
                           );
                         },

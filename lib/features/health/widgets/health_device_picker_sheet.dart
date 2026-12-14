@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/theme/app_theme.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
@@ -45,16 +46,6 @@ class HealthDevicePickerSheet extends StatefulWidget {
 }
 
 class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
-  static const Color _primaryPurple = AppTheme.primaryPurple;
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _onlineColor = Color(0xFF8CC152);
-  static const Color _offlineColor = Color(0xFFF39191);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF999999);
-
   String _filter = 'ALL';
 
   @override
@@ -85,20 +76,20 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
             children: [
               Text(
                 s.switchDevice,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _textMain),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textMain),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: _pillGray, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AppColors.pillGray, borderRadius: BorderRadius.circular(10)),
                 child: Text(
                   s.totalDevices(widget.devices.length),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                 ),
               ),
               const Spacer(),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 20, color: _textSub),
+                icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textSecondary),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -117,7 +108,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
               ],
             ),
           ),
-        const Divider(height: 1, color: _pillGray),
+        const Divider(height: 1, color: AppColors.divider),
         Flexible(
           child: ListView.separated(
             shrinkWrap: true,
@@ -138,13 +129,16 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: selected ? _primaryPurple : _bgPage, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.pageBg,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : _textSub,
+            color: selected ? Colors.white : AppColors.textSecondary,
           ),
         ),
       ),
@@ -167,30 +161,24 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: isSelected ? _primaryLight : Colors.white,
+          color: isSelected ? AppColors.primaryLight : AppColors.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isSelected ? _primaryPurple : _pillGray, width: isSelected ? 1.4 : 1),
+          border: Border.all(color: isSelected ? AppColors.primary : AppColors.pillGray, width: isSelected ? 1.4 : 1),
         ),
         child: Opacity(
           opacity: (dev.online || isSelected) ? 1.0 : 0.72,
           child: Row(
             children: [
-              Container(
+              AppDeviceImage(
+                imageUrl: imageUrl,
                 width: 44,
                 height: 44,
+                borderRadius: 12,
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white : _bgPage,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.devices_other_rounded, size: 20, color: _textMuted),
-                      )
-                    : const Icon(Icons.devices_other_rounded, size: 20, color: _textMuted),
+                backgroundColor: isSelected ? AppColors.cardBg : AppColors.pageBg,
+                placeholderIcon: Icons.devices_other_rounded,
+                placeholderColor: AppColors.textHint,
+                placeholderIconSize: 20,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -205,7 +193,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: isSelected ? _primaryPurple : _textMain,
+                              color: isSelected ? AppColors.primary : AppColors.textMain,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -215,7 +203,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                            decoration: BoxDecoration(color: _primaryPurple, borderRadius: BorderRadius.circular(6)),
+                            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(6)),
                             child: Text(
                               s.current,
                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white),
@@ -227,7 +215,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: const TextStyle(fontSize: 11.5, color: _textMuted),
+                      style: const TextStyle(fontSize: 11.5, color: AppColors.textHint),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -238,7 +226,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: dev.online ? const Color(0xFFEFF8E6) : const Color(0xFFFFEFEF),
+                  color: dev.online ? AppColors.onlineBg : AppColors.dangerBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -248,7 +236,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                       width: 5,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: dev.online ? _onlineColor : _offlineColor,
+                        color: dev.online ? AppColors.online : AppColors.offline,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -258,7 +246,7 @@ class _HealthDevicePickerSheetState extends State<HealthDevicePickerSheet> {
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: dev.online ? _onlineColor : _offlineColor,
+                        color: dev.online ? AppColors.online : AppColors.offline,
                       ),
                     ),
                   ],

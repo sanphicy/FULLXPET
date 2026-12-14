@@ -3,6 +3,7 @@ import 'package:fullxpet/routes/app_router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/widgets/device_setting_scaffold.dart';
 import '../viewmodels/feeder_viewmodel.dart';
@@ -22,8 +23,6 @@ class FeederSettingPage extends StatelessWidget {
 class _FeederSettingView extends StatelessWidget {
   final String deviceId;
   const _FeederSettingView({required this.deviceId});
-
-  static const Color primaryPurple = Color(0xFF917CEE);
 
   /// 弹窗提示用户：定时仅在敞开模式下生效，同意后同时下发定时=true、敞开=true
   Future<void> _handleTimerModeTap(
@@ -78,24 +77,24 @@ class _FeederSettingView extends StatelessWidget {
           children: [
             DeviceSettingTile(
               icon: Icons.flip_camera_android_rounded,
-              iconColor: primaryPurple,
+              iconColor: AppColors.primary,
               title: s.videoFlip,
               showDivider: true,
               trailingWidget: Switch(
                 value: vm.isVideoFlipped,
-                activeThumbColor: primaryPurple,
+                activeThumbColor: AppColors.primary,
                 onChanged: (_) => vm.toggleVideoFlip(),
               ),
               onTap: () => vm.toggleVideoFlip(),
             ),
             DeviceSettingTile(
               icon: Icons.access_time_rounded,
-              iconColor: const Color(0xFF3B9EBA),
+              iconColor: AppColors.accentTeal,
               title: s.timeWatermark,
               showDivider: false,
               trailingWidget: Switch(
                 value: vm.isTimeWatermarkEnabled,
-                activeThumbColor: primaryPurple,
+                activeThumbColor: AppColors.primary,
                 onChanged: (_) => vm.toggleTimeWatermark(),
               ),
               onTap: () => vm.toggleTimeWatermark(),
@@ -107,13 +106,13 @@ class _FeederSettingView extends StatelessWidget {
           children: [
             DeviceSettingTile(
               icon: Icons.schedule_rounded,
-              iconColor: primaryPurple,
+              iconColor: AppColors.primary,
               title: s.timerModeLabel,
               subtitle: vm.isTimerEnabled ? s.timerEnabledHint : s.timerOnlyOpenMode,
               showDivider: true,
               trailingWidget: Switch(
                 value: vm.isTimerEnabled,
-                activeThumbColor: primaryPurple,
+                activeThumbColor: AppColors.primary,
                 onChanged: (val) async {
                   if (val) {
                     await _handleTimerModeTap(context, vm, openScheduleAfterAgree: false);
@@ -126,7 +125,7 @@ class _FeederSettingView extends StatelessWidget {
             ),
             DeviceSettingTile(
               icon: Icons.timer_outlined,
-              iconColor: const Color(0xFF3B9EBA),
+              iconColor: AppColors.accentTeal,
               title: s.feedingTimerRange,
               trailingText: vm.singleTimerRange != null
                   ? '${vm.singleTimerRange!.start}-${vm.singleTimerRange!.end}'
@@ -136,7 +135,7 @@ class _FeederSettingView extends StatelessWidget {
             ),
             DeviceSettingTile(
               icon: Icons.record_voice_over_outlined,
-              iconColor: primaryPurple,
+              iconColor: AppColors.primary,
               title: s.callRecording,
               showDivider: false,
               onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
