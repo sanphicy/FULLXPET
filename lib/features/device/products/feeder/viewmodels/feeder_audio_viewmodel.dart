@@ -9,7 +9,7 @@ import '../repositories/feeder_audio_repository.dart';
 
 class FeederAudioViewModel extends BaseProvider {
   final String deviceId;
-  final FeederAudioRepository _repo = FeederAudioRepository();
+  final FeederAudioRepository _repo = locator<FeederAudioRepository>();
   final AudioPlayer _player = AudioPlayer();
 
   List<FeederAudioItemDto> _items = [];
@@ -23,7 +23,7 @@ class FeederAudioViewModel extends BaseProvider {
 
   final Map<String, Timer> _pollTimers = {};
   final Map<String, int> _pollAttempts = {};
-  StreamSubscription? _playerCompleteSub;
+  StreamSubscription<void>? _playerCompleteSub;
 
   static const int _maxPollAttempts = 15;
   static const Duration _pollInterval = Duration(seconds: 2);
@@ -69,14 +69,22 @@ class FeederAudioViewModel extends BaseProvider {
   }
 
   /// 完整上传 + 新增下发流程
-  Future<bool> uploadAndCreateAudio({required String filePath, required int durationMs, required String name}) async {
+  Future<bool> uploadAndCreateAudio({
+    required String filePath,
+    required int durationMs,
+    required String name,
+  }) async {
     if (_isUploading) return false;
     _isUploading = true;
     clearError();
     notifyListeners();
 
     try {
-      final uploaded = await _repo.uploadAudioFile(deviceId: deviceId, filePath: filePath, durationMs: durationMs);
+      final uploaded = await _repo.uploadAudioFile(
+        deviceId: deviceId,
+        filePath: filePath,
+        durationMs: durationMs,
+      );
       if (isDisposed) return false;
 
       final created = await _repo.createDeviceAudio(
@@ -109,9 +117,17 @@ class FeederAudioViewModel extends BaseProvider {
     if (trimmed.isEmpty) return false;
     clearError();
     try {
-      final confirmedName = await _repo.renameAudio(deviceId: deviceId, audioId: audioId, newName: trimmed);
+      final confirmedName = await _repo.renameAudio(
+        deviceId: deviceId,
+        audioId: audioId,
+        newName: trimmed,
+      );
       if (isDisposed) return false;
-      _items = _items.map((e) => e.audioId == audioId ? e.copyWith(name: confirmedName) : e).toList();
+      _items = _items
+          .map(
+            (e) => e.audioId == audioId ? e.copyWith(name: confirmedName) : e,
+          )
+          .toList();
       notifyListeners();
       return true;
     } catch (e) {
@@ -128,7 +144,11 @@ class FeederAudioViewModel extends BaseProvider {
     try {
       await _repo.deleteAudio(deviceId: deviceId, audioId: audioId);
       if (isDisposed) return false;
-      _items = _items.map((e) => e.audioId == audioId ? e.copyWith(syncStatus: 'syncing') : e).toList();
+      _items = _items
+          .map(
+            (e) => e.audioId == audioId ? e.copyWith(syncStatus: 'syncing') : e,
+          )
+          .toList();
       notifyListeners();
       _startPolling(audioId, isDeleteOp: true);
       return true;
@@ -179,7 +199,10 @@ class FeederAudioViewModel extends BaseProvider {
       _pollAttempts[audioId] = attempts;
 
       try {
-        final status = await _repo.fetchSyncStatus(deviceId: deviceId, audioId: audioId);
+        final status = await _repo.fetchSyncStatus(
+          deviceId: deviceId,
+          audioId: audioId,
+        );
         if (isDisposed) return;
 
         if (status.deleted || (isDeleteOp && status.isSynced)) {

@@ -1,9 +1,9 @@
-import 'dart:async';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
+import 'package:fullxpet/common/repositories/home_repository.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/features/device/models/product_dto.dart';
@@ -17,9 +17,7 @@ typedef JsonMap = Map<String, dynamic>;
 class DeviceAddRepository {
   final Dio _dio = locator<ApiClient>().dio;
   final DeviceRepository _deviceRepo = locator<DeviceRepository>();
-
-  String? _cachedHomeId;
-  String? _cachedRoomId;
+  final HomeRepository _homeRepo = locator<HomeRepository>();
 
   /// 直接读取全局 DeviceRepository 的底表 1 (产品缓存表)
   ProductDtoList get cachedProducts => _deviceRepo.cachedProducts;
@@ -35,10 +33,12 @@ class DeviceAddRepository {
   }
 
   /// 2. 复用底表 1：拿骏云广播 2 字节短 ID (productShortId) 查找产品 DTO
-  ProductDto? findProductByShortId(String shortId) => _deviceRepo.findProductByShortId(shortId);
+  ProductDto? findProductByShortId(String shortId) =>
+      _deviceRepo.findProductByShortId(shortId);
 
   /// 3. 复用底表 1：拿完整 productId 查找产品 DTO
-  ProductDto? findProductByFullId(String productId) => _deviceRepo.getProduct(productId);
+  ProductDto? findProductByFullId(String productId) =>
+      _deviceRepo.getProduct(productId);
 
   /// 4. 构建扫描列表设备：区分 junvine 与 hooget 配网方式
   DiscoveredDevice buildDiscoveredDevice({
@@ -62,7 +62,10 @@ class DeviceAddRepository {
         shortPid: parsedShortPid,
         pid: resolvedPid,
         iconUrl: matchedProduct?.thumbnailUrl,
-        fallbackAsset: HoogetProductCatalog.resolveFallbackAsset(name, resolvedPid),
+        fallbackAsset: HoogetProductCatalog.resolveFallbackAsset(
+          name,
+          resolvedPid,
+        ),
         provisionMode: ProvisionMode.junvine,
       );
     }
@@ -79,7 +82,10 @@ class DeviceAddRepository {
       shortPid: '',
       pid: hardcodedPid,
       iconUrl: matchedProduct?.thumbnailUrl,
-      fallbackAsset: HoogetProductCatalog.resolveFallbackAsset(name, hardcodedPid),
+      fallbackAsset: HoogetProductCatalog.resolveFallbackAsset(
+        name,
+        hardcodedPid,
+      ),
       provisionMode: ProvisionMode.hooget,
     );
   }
@@ -89,10 +95,14 @@ class DeviceAddRepository {
     final String countryCode = locator<UserProvider>().user.countryCode;
     try {
       final payload = {"countryCode": countryCode, "clientAppId": "fullxpet"};
-      final response = await _dio.get(ApiEndpoints.mqttUri, queryParameters: payload);
+      final response = await _dio.get(
+        ApiEndpoints.mqttUri,
+        queryParameters: payload,
+      );
       final data = response.data;
       if (data is Map) {
-        if (data['deviceMqttEndpoint'] != null && data['deviceMqttPort'] != null) {
+        if (data['deviceMqttEndpoint'] != null &&
+            data['deviceMqttPort'] != null) {
           final endpoint = data['deviceMqttEndpoint'];
           final port = data['deviceMqttPort'];
           if (mode == ProvisionMode.hooget) {
@@ -120,8 +130,14 @@ class DeviceAddRepository {
       if (lastByte != null) {
         for (final int delta in [-2, -1, 1, 2]) {
           final int derived = (lastByte + delta) & 0xFF;
-          final String derivedHex = derived.toRadixString(16).padLeft(2, '0').toUpperCase();
-          final String withColons = [...parts.sublist(0, 5), derivedHex].join(':');
+          final String derivedHex = derived
+              .toRadixString(16)
+              .padLeft(2, '0')
+              .toUpperCase();
+          final String withColons = [
+            ...parts.sublist(0, 5),
+            derivedHex,
+          ].join(':');
           candidates.add(withColons);
           candidates.add(withColons.replaceAll(':', ''));
         }
@@ -165,31 +181,17 @@ class DeviceAddRepository {
     }
 
     try {
-      if (_cachedHomeId == null || _cachedHomeId!.isEmpty) {
-        final homeListRes = await _dio.get(ApiEndpoints.homeList);
-        if (cancelled()) return (success: false, deviceId: null);
-        final listData = homeListRes.data;
-        final items = (listData is Map) ? listData['items'] as List? : null;
-        if (items == null || items.isEmpty) return (success: false, deviceId: null);
+      final homeAndRoom = await _homeRepo.getDefaultHomeAndRoom();
+      if (cancelled()) return (success: false, deviceId: null);
 
-        _cachedHomeId = items[0]['id']?.toString() ?? '';
-        final homeInfo = await _dio.get(ApiEndpoints.homeInfo(_cachedHomeId!));
-        if (cancelled()) return (success: false, deviceId: null);
+      final String homeId = homeAndRoom.homeId;
+      final String roomId = homeAndRoom.roomId;
+      if (homeId.isEmpty || cancelled())
+        return (success: false, deviceId: null);
 
-        final infoData = homeInfo.data;
-        if (infoData is Map && infoData['rooms'] is List) {
-          final List rooms = infoData['rooms'];
-          if (rooms.isNotEmpty) {
-            _cachedRoomId = rooms[0]['id']?.toString() ?? '';
-          }
-        }
-      }
-
-      final String homeId = _cachedHomeId ?? '';
-      final String roomId = _cachedRoomId ?? '';
-      if (homeId.isEmpty || cancelled()) return (success: false, deviceId: null);
-
-      final String effectiveNickname = nickname.isNotEmpty ? nickname : DiscoveredDevice.kUnifiedBrandPrefix;
+      final String effectiveNickname = nickname.isNotEmpty
+          ? nickname
+          : DiscoveredDevice.kUnifiedBrandPrefix;
 
       if (mode == ProvisionMode.hooget) {
         final JsonMap bindPayload = {
@@ -205,7 +207,10 @@ class DeviceAddRepository {
         while (DateTime.now().isBefore(endTime)) {
           if (cancelled()) return (success: false, deviceId: null);
           try {
-            final res = await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
+            final res = await _dio.post(
+              ApiEndpoints.deviceBind(homeId),
+              data: bindPayload,
+            );
             final cloudId = _extractCloudDeviceId(res.data);
             return (success: !cancelled(), deviceId: cloudId);
           } catch (_) {}
@@ -235,9 +240,14 @@ class DeviceAddRepository {
             "locallyBound": false,
           };
 
-          final res = await _dio.post(ApiEndpoints.deviceBind(homeId), data: bindPayload);
+          final res = await _dio.post(
+            ApiEndpoints.deviceBind(homeId),
+            data: bindPayload,
+          );
           final cloudId = _extractCloudDeviceId(res.data);
-          debugPrint("【绑定成功】生效 hardwareId: $currentMac, productId: $cleanPid, cloudDeviceId: $cloudId");
+          debugPrint(
+            "【绑定成功】生效 hardwareId: $currentMac, productId: $cleanPid, cloudDeviceId: $cloudId",
+          );
           return (success: !cancelled(), deviceId: cloudId);
         } catch (_) {}
 

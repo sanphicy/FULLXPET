@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
+import 'package:fullxpet/common/repositories/home_repository.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
@@ -9,17 +10,13 @@ import '../models/feeder_audio_dto.dart';
 class FeederAudioRepository {
   final Dio _dio = locator<ApiClient>().dio;
   final DeviceRepository _deviceRepo = locator<DeviceRepository>();
+  final HomeRepository _homeRepo = locator<HomeRepository>();
 
-  /// 优先从底表 2 拿 homeId，缺失时回退查询家庭列表
+  /// 优先从底表 2 拿 homeId，缺失时统一回退至全局 HomeRepository
   Future<String> _resolveHomeId(String deviceId) async {
     String homeId = _deviceRepo.getDeviceBasic(deviceId)?.homeId ?? '';
-    if (homeId.isNotEmpty) return homeId;
-
-    final res = await _dio.get(ApiEndpoints.homeList);
-    final data = _unwrapMap(res.data);
-    final items = data['items'];
-    if (items is List && items.isNotEmpty) {
-      homeId = items.first['id']?.toString() ?? '';
+    if (homeId.isEmpty) {
+      homeId = await _homeRepo.getDefaultHomeId();
     }
     if (homeId.isEmpty) {
       throw Exception(locator<LocaleProvider>().l10n.homeInfoFailed);
@@ -91,26 +88,44 @@ class FeederAudioRepository {
     final data = _unwrapMap(res.data);
     final items = data['items'];
     if (items is! List) return const [];
-    return items.whereType<Map>().map((e) => FeederAudioItemDto.fromJson(Map<String, dynamic>.from(e))).toList();
+    return items
+        .whereType<Map>()
+        .map((e) => FeederAudioItemDto.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   /// 4. 查询单条音频同步状态 (GET .../audios/{audioId}/sync-status)
-  Future<FeederAudioSyncStatusDto> fetchSyncStatus({required String deviceId, required String audioId}) async {
+  Future<FeederAudioSyncStatusDto> fetchSyncStatus({
+    required String deviceId,
+    required String audioId,
+  }) async {
     final homeId = await _resolveHomeId(deviceId);
-    final res = await _dio.get(ApiEndpoints.deviceAudioSyncStatus(homeId, deviceId, audioId));
+    final res = await _dio.get(
+      ApiEndpoints.deviceAudioSyncStatus(homeId, deviceId, audioId),
+    );
     return FeederAudioSyncStatusDto.fromJson(_unwrapMap(res.data));
   }
 
   /// 5. 修改设备音频名称 (PATCH .../audios/{audioId})
-  Future<String> renameAudio({required String deviceId, required String audioId, required String newName}) async {
+  Future<String> renameAudio({
+    required String deviceId,
+    required String audioId,
+    required String newName,
+  }) async {
     final homeId = await _resolveHomeId(deviceId);
-    final res = await _dio.patch(ApiEndpoints.deviceAudioItem(homeId, deviceId, audioId), data: {'name': newName});
+    final res = await _dio.patch(
+      ApiEndpoints.deviceAudioItem(homeId, deviceId, audioId),
+      data: {'name': newName},
+    );
     final data = _unwrapMap(res.data);
     return data['name']?.toString() ?? newName;
   }
 
   /// 6. 删除设备音频 (DELETE .../audios/{audioId})
-  Future<void> deleteAudio({required String deviceId, required String audioId}) async {
+  Future<void> deleteAudio({
+    required String deviceId,
+    required String audioId,
+  }) async {
     final homeId = await _resolveHomeId(deviceId);
     await _dio.delete(ApiEndpoints.deviceAudioItem(homeId, deviceId, audioId));
   }

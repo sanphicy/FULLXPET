@@ -43,7 +43,9 @@ class MqttCredentials {
     if (expiresIn == null || expiresIn! <= Duration.zero) {
       return maxLead;
     }
-    final proportional = Duration(milliseconds: (expiresIn!.inMilliseconds * 0.2).round());
+    final proportional = Duration(
+      milliseconds: (expiresIn!.inMilliseconds * 0.2).round(),
+    );
     return proportional < maxLead ? proportional : maxLead;
   }
 
@@ -76,10 +78,12 @@ class MqttManager with WidgetsBindingObserver {
   Timer? _reconnectTimer;
 
   // 广播流：所有的 Provider / Repository 都可以同时监听这个流来获取实时数据
-  final StreamController _messageController = StreamController.broadcast();
-  Stream get messageStream => _messageController.stream;
+  final StreamController<Map<String, dynamic>> _messageController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get messageStream => _messageController.stream;
 
-  bool get isConnected => _client?.connectionStatus?.state == MqttConnectionState.connected;
+  bool get isConnected =>
+      _client?.connectionStatus?.state == MqttConnectionState.connected;
 
   String get currentClientId => _currentCreds?.clientId ?? '';
 
@@ -94,7 +98,10 @@ class MqttManager with WidgetsBindingObserver {
     _shouldMaintainConnection = true;
     _ensureObserverRegistered();
 
-    if (!forceRefresh && isConnected && _currentCreds != null && !_currentCreds!.needsRefresh()) {
+    if (!forceRefresh &&
+        isConnected &&
+        _currentCreds != null &&
+        !_currentCreds!.needsRefresh()) {
       return true;
     }
 
@@ -175,7 +182,11 @@ class MqttManager with WidgetsBindingObserver {
     _teardownClient();
     if (!_shouldMaintainConnection || epoch != _sessionEpoch) return false;
 
-    final client = MqttServerClient.withPort(creds.endpoint, creds.clientId, creds.port);
+    final client = MqttServerClient.withPort(
+      creds.endpoint,
+      creds.clientId,
+      creds.port,
+    );
     client.logging(on: false);
     client.keepAlivePeriod = 30;
     client.secure = creds.useTls;
@@ -193,14 +204,20 @@ class MqttManager with WidgetsBindingObserver {
     };
 
     try {
-      debugPrint('🌐 [MQTT] 正在连接 ${creds.endpoint}:${creds.port} (clientId: ${creds.clientId})...');
+      debugPrint(
+        '🌐 [MQTT] 正在连接 ${creds.endpoint}:${creds.port} (clientId: ${creds.clientId})...',
+      );
       await client.connect(creds.username, creds.password);
     } on NoConnectionException catch (e) {
-      debugPrint('❌ [MQTT] 连接异常: $e, returnCode=${client.connectionStatus?.returnCode}');
+      debugPrint(
+        '❌ [MQTT] 连接异常: $e, returnCode=${client.connectionStatus?.returnCode}',
+      );
       _handleConnectFailure(client, epoch);
       return false;
     } catch (e) {
-      debugPrint('❌ [MQTT] 未知异常: $e, returnCode=${client.connectionStatus?.returnCode}');
+      debugPrint(
+        '❌ [MQTT] 未知异常: $e, returnCode=${client.connectionStatus?.returnCode}',
+      );
       _handleConnectFailure(client, epoch);
       return false;
     }
@@ -230,7 +247,9 @@ class MqttManager with WidgetsBindingObserver {
         for (final msg in messages) {
           final payloadMsg = msg.payload;
           if (payloadMsg is! MqttPublishMessage) continue;
-          final String payload = MqttPublishPayload.bytesToStringAsString(payloadMsg.payload.message);
+          final String payload = MqttPublishPayload.bytesToStringAsString(
+            payloadMsg.payload.message,
+          );
           try {
             final decoded = jsonDecode(payload);
             if (decoded is Map<String, dynamic>) {
@@ -293,19 +312,29 @@ class MqttManager with WidgetsBindingObserver {
     _refreshTimer?.cancel();
     if (creds.expiresAt == null) return;
 
-    Duration delay = creds.expiresAt!.difference(DateTime.now()) - creds.effectiveRefreshLeadTime;
+    Duration delay =
+        creds.expiresAt!.difference(DateTime.now()) -
+        creds.effectiveRefreshLeadTime;
     // 防御极端时间异常导致的 0ms 紧循环刷新
     if (delay < const Duration(seconds: 5)) {
       delay = const Duration(seconds: 5);
     }
 
-    debugPrint('⏰ [MQTT] 已安排凭证自动刷新，距今 ${delay.inMinutes} 分钟 (${delay.inSeconds}s)');
+    debugPrint(
+      '⏰ [MQTT] 已安排凭证自动刷新，距今 ${delay.inMinutes} 分钟 (${delay.inSeconds}s)',
+    );
     _refreshTimer = Timer(delay, () {
       if (!_shouldMaintainConnection || epoch != _sessionEpoch) return;
       final fetcher = _credentialFetcher;
       if (fetcher == null) return;
       debugPrint('🔄 [MQTT] 凭证临近过期，主动刷新并平滑重连...');
-      unawaited(ensureConnected(credentialFetcher: fetcher, onConnected: _onConnectedCallback, forceRefresh: true));
+      unawaited(
+        ensureConnected(
+          credentialFetcher: fetcher,
+          onConnected: _onConnectedCallback,
+          forceRefresh: true,
+        ),
+      );
     });
   }
 
@@ -316,7 +345,9 @@ class MqttManager with WidgetsBindingObserver {
     // 指数退避：2s -> 4s -> 8s -> 16s -> 30s 封顶
     final int exponent = math.min(_consecutiveFailures, 4);
     final int delaySec = math.min(30, 2 * (1 << exponent));
-    debugPrint('🔄 [MQTT] 将在 ${delaySec}s 后重连 (连续失败: $_consecutiveFailures, 强制换凭证: $_forceRefreshNextConnect)');
+    debugPrint(
+      '🔄 [MQTT] 将在 ${delaySec}s 后重连 (连续失败: $_consecutiveFailures, 强制换凭证: $_forceRefreshNextConnect)',
+    );
 
     _reconnectTimer = Timer(Duration(seconds: delaySec), () {
       if (!_shouldMaintainConnection || epoch != _sessionEpoch) return;
@@ -337,9 +368,12 @@ class MqttManager with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) return;
     if (!_shouldMaintainConnection || _credentialFetcher == null) return;
 
-    final bool credsNeedRefresh = _currentCreds == null || _currentCreds!.needsRefresh();
+    final bool credsNeedRefresh =
+        _currentCreds == null || _currentCreds!.needsRefresh();
     if (!isConnected || credsNeedRefresh) {
-      debugPrint('📱 [MQTT] 回到前台自检: isConnected=$isConnected, credsNeedRefresh=$credsNeedRefresh，触发恢复连接');
+      debugPrint(
+        '📱 [MQTT] 回到前台自检: isConnected=$isConnected, credsNeedRefresh=$credsNeedRefresh，触发恢复连接',
+      );
       _consecutiveFailures = 0;
       unawaited(
         ensureConnected(
@@ -361,7 +395,10 @@ class MqttManager with WidgetsBindingObserver {
     }
   }
 
-  void _disposeClientQuietly(MqttServerClient client, {bool callDisconnect = true}) {
+  void _disposeClientQuietly(
+    MqttServerClient client, {
+    bool callDisconnect = true,
+  }) {
     client.onConnected = null;
     client.onDisconnected = null;
     if (!callDisconnect) return;

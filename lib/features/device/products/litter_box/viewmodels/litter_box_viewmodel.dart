@@ -28,7 +28,7 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   /// Wi-Fi 信号良好阈值（与项目内 WifiPickerSheet 的 -75dBm 分档保持一致）
   static const int _goodWifiRssiThresholdDbm = -75;
 
-  final DeviceRepository _deviceRepo = locator.get();
+  final DeviceRepository _deviceRepo = locator<DeviceRepository>();
 
   String _deviceId = '';
   String get deviceId => _deviceId;
@@ -86,11 +86,14 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   /// 解析当前有效的 Wi-Fi 信号强度（dBm）；未上报或为 0 时返回 null
   int? get wifiRssiDbm {
-    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
+    final dpVal =
+        _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
     final hwVal = hardwareInfo.rssi.trim();
     final raw = (dpVal.isNotEmpty && dpVal != '0') ? dpVal : hwVal;
     if (raw.isEmpty || raw == '0') return null;
-    final cleaned = raw.replaceFirst(RegExp(r'dBm$', caseSensitive: false), '').trim();
+    final cleaned = raw
+        .replaceFirst(RegExp(r'dBm$', caseSensitive: false), '')
+        .trim();
     final parsed = int.tryParse(cleaned);
     if (parsed == null || parsed == 0) return null;
     return parsed;
@@ -106,8 +109,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   final StringList autoModeOptions = const ['1', '2', '3', '4', '5'];
 
-  StreamSubscription? _repoSub;
-  StreamSubscription? _dpidSub;
+  StreamSubscription<String>? _repoSub;
+  StreamSubscription<({String deviceId, Set<String> dpids})>? _dpidSub;
   StreamSubscription<MqttAttrReportDto>? _mqttReportSub;
   Timer? _optimisticResetTimer;
   final Set<String> _pendingOptimisticDpids = {};
@@ -123,7 +126,9 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     );
     _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
       if (isDisposed) return;
-      if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
+      if (_deviceId.isNotEmpty &&
+          event.deviceId == _deviceId &&
+          _optimisticOverrides.isNotEmpty) {
         for (final dpid in event.dpids) {
           _optimisticOverrides.remove(dpid);
           _pendingOptimisticDpids.remove(dpid);
@@ -138,7 +143,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     _mqttReportSub = _deviceRepo.onMqttAttrReport.listen(_handleMqttLogReport);
     _repoSub = _deviceRepo.onDeviceUpdated.listen((updatedId) {
       if (isDisposed) return;
-      if (_deviceId.isNotEmpty && (updatedId == _deviceId || updatedId == 'ALL')) {
+      if (_deviceId.isNotEmpty &&
+          (updatedId == _deviceId || updatedId == 'ALL')) {
         notifyListeners();
       }
     });
@@ -181,9 +187,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   ProductDto? get productInfo => _deviceRepo.getProduct(productId);
 
-  DeviceHardwareInfo get hardwareInfo => _deviceRepo.getDeviceHardwareInfo(_deviceId);
+  DeviceHardwareInfo get hardwareInfo =>
+      _deviceRepo.getDeviceHardwareInfo(_deviceId);
 
-  String get deviceName => basicInfo?.nickname.isNotEmpty == true ? basicInfo!.nickname : 'FULLXPET';
+  String get deviceName =>
+      basicInfo?.nickname.isNotEmpty == true ? basicInfo!.nickname : 'FULLXPET';
   String get productName => productInfo?.name ?? '';
   String get displayId => DeviceBatchHelper().getDisplayBatchNo(_deviceId);
   bool get isOnline => basicInfo?.online ?? false;
@@ -210,7 +218,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   String get wifiRssi {
     final rssi = wifiRssiDbm;
     if (rssi != null) return '${rssi}dBm';
-    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
+    final dpVal =
+        _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
     if (dpVal.isNotEmpty && dpVal != '0') {
       return dpVal.endsWith('dBm') ? dpVal : '${dpVal}dBm';
     }
@@ -233,30 +242,51 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     return _deviceRepo.getDpidValue(_deviceId, model.dpid);
   }
 
-  int get todayTimes => int.tryParse(_getDpid(DeviceThingModel.excretionTimesDay)?.toString() ?? '0') ?? 0;
-  int get averageSeconds => int.tryParse(_getDpid(DeviceThingModel.excretionTimeDay)?.toString() ?? '0') ?? 0;
+  int get todayTimes =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.excretionTimesDay)?.toString() ?? '0',
+      ) ??
+      0;
+  int get averageSeconds =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.excretionTimeDay)?.toString() ?? '0',
+      ) ??
+      0;
 
   static const int litterRecommendedMinGrams = 2500;
   static const int litterRecommendedMaxGrams = 3500;
 
-  int get litterWeightGrams => int.tryParse(_getDpid(DeviceThingModel.litterWeight)?.toString() ?? '0') ?? 0;
-  double get litterPercent => (litterWeightGrams / litterRecommendedMaxGrams).clamp(0.0, 1.0);
+  int get litterWeightGrams =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.litterWeight)?.toString() ?? '0',
+      ) ??
+      0;
+  double get litterPercent =>
+      (litterWeightGrams / litterRecommendedMaxGrams).clamp(0.0, 1.0);
 
-  int get shitWeightGrams => int.tryParse(_getDpid(DeviceThingModel.shitWeight)?.toString() ?? '0') ?? 0;
+  int get shitWeightGrams =>
+      int.tryParse(_getDpid(DeviceThingModel.shitWeight)?.toString() ?? '0') ??
+      0;
 
   ExecuteAction get currentAction {
     if (!isOnline) return ExecuteAction.idle;
-    final rawExec = int.tryParse(_getDpid(DeviceThingModel.deviceExecute)?.toString() ?? '') ?? 0;
+    final rawExec =
+        int.tryParse(
+          _getDpid(DeviceThingModel.deviceExecute)?.toString() ?? '',
+        ) ??
+        0;
     return ExecuteAction.fromValue(rawExec);
   }
 
-  String get deviceStatusCode => _getDpid(DeviceThingModel.deviceStatus)?.toString().trim() ?? '0';
+  String get deviceStatusCode =>
+      _getDpid(DeviceThingModel.deviceStatus)?.toString().trim() ?? '0';
 
   bool get isPaused => isOnline && deviceStatusCode == '2';
 
   bool get isOperating {
     if (!isOnline) return false;
-    final exec = _getDpid(DeviceThingModel.deviceExecute)?.toString().trim() ?? '0';
+    final exec =
+        _getDpid(DeviceThingModel.deviceExecute)?.toString().trim() ?? '0';
     return deviceStatusCode != '0' || exec != '0';
   }
 
@@ -304,7 +334,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   int get autoDelayMinutes {
-    final sec = int.tryParse(_getDpid(DeviceThingModel.autoModeDelay)?.toString() ?? '60') ?? 60;
+    final sec =
+        int.tryParse(
+          _getDpid(DeviceThingModel.autoModeDelay)?.toString() ?? '60',
+        ) ??
+        60;
     return (sec ~/ 60).clamp(1, 30);
   }
 
@@ -319,19 +353,26 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     String end = '06:00';
     if (val != null) {
       try {
-        final Map map = jsonDecode(val.toString()) as Map;
-        if (map.containsKey('TimerStart')) {
-          start = TimeUtils.secondsToTime(int.parse(map['TimerStart'].toString()));
-        }
-        if (map.containsKey('TimerEnd')) {
-          end = TimeUtils.secondsToTime(int.parse(map['TimerEnd'].toString()));
+        final decoded = jsonDecode(val.toString());
+        if (decoded is Map) {
+          if (decoded.containsKey('TimerStart')) {
+            start = TimeUtils.secondsToTime(
+              int.parse(decoded['TimerStart'].toString()),
+            );
+          }
+          if (decoded.containsKey('TimerEnd')) {
+            end = TimeUtils.secondsToTime(
+              int.parse(decoded['TimerEnd'].toString()),
+            );
+          }
         }
       } catch (_) {}
     }
     return {'start': start, 'end': end};
   }
 
-  String get dndRangeText => '${dndTimeRange['start']} - ${dndTimeRange['end']}';
+  String get dndRangeText =>
+      '${dndTimeRange['start']} - ${dndTimeRange['end']}';
 
   IntMap get plasmaSchedule {
     final val = _getDpid(DeviceThingModel.plasmaSchedule);
@@ -358,9 +399,10 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     final val = _getDpid(DeviceThingModel.timerModeSchedule);
     if (val == null) return [];
     try {
-      final List tList = jsonDecode(val.toString()) as List;
+      final decoded = jsonDecode(val.toString());
+      if (decoded is! List) return [];
       final StringList result = [];
-      for (final t in tList) {
+      for (final t in decoded) {
         final int seconds = int.parse(t.toString());
         result.add(TimeUtils.secondsToTime(seconds));
       }
@@ -422,7 +464,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     try {
       await _deviceRepo.ensureDeviceBasicLoaded(id);
       if (isDisposed || _deviceId != id) return;
-      await Future.wait([_deviceRepo.fetchDeviceProperties(id), fetchTodayLogs(), checkFirmwareUpdate()]);
+      await Future.wait([
+        _deviceRepo.fetchDeviceProperties(id),
+        fetchTodayLogs(),
+        checkFirmwareUpdate(),
+      ]);
     } catch (e) {
       if (!isDisposed && _deviceId == id) {
         setError(e.toString());
@@ -458,17 +504,21 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   }) async {
     clearError();
     final String targetDeviceId = _deviceId;
-    final Map previousOverrides = Map.from(_optimisticOverrides);
+    final DpidValueMap previousOverrides = DpidValueMap.from(
+      _optimisticOverrides,
+    );
     optimisticChanges.forEach((k, v) => _optimisticOverrides[k] = v);
     notifyListeners();
 
-    final bool success = await _executeWithTimeout(() => _deviceRepo.sendDeviceCommand(targetDeviceId, commandPayload));
+    final bool success = await _executeWithTimeout(
+      () => _deviceRepo.sendDeviceCommand(targetDeviceId, commandPayload),
+    );
     if (isDisposed || _deviceId != targetDeviceId) return false;
 
     if (!success) {
       _optimisticOverrides
         ..clear()
-        ..addAll(previousOverrides.cast());
+        ..addAll(previousOverrides);
       setError(errorMsg ?? _s.operationFailed);
       notifyListeners();
       return false;
@@ -497,16 +547,28 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     if (workMode == mode && !isDndEnabled) return;
 
     final CommandAttrList payload = [
-      {'dpid': DeviceThingModel.deviceMode.dpid, 'value': mode.value.toString()},
+      {
+        'dpid': DeviceThingModel.deviceMode.dpid,
+        'value': mode.value.toString(),
+      },
     ];
-    final DpidValueMap optimistic = {DeviceThingModel.deviceMode.dpid: mode.value};
+    final DpidValueMap optimistic = {
+      DeviceThingModel.deviceMode.dpid: mode.value,
+    };
 
     if ((mode == WorkMode.timer || mode == WorkMode.manual) && isDndEnabled) {
-      payload.add({'dpid': DeviceThingModel.notdisturbModeStatus.dpid, 'value': false});
+      payload.add({
+        'dpid': DeviceThingModel.notdisturbModeStatus.dpid,
+        'value': false,
+      });
       optimistic[DeviceThingModel.notdisturbModeStatus.dpid] = false;
     }
 
-    await _executeOptimistic(optimisticChanges: optimistic, commandPayload: payload, errorMsg: _s.operationFailed);
+    await _executeOptimistic(
+      optimisticChanges: optimistic,
+      commandPayload: payload,
+      errorMsg: _s.operationFailed,
+    );
   }
 
   Future<void> toggleDnd() async {
@@ -577,7 +639,10 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     await _executeOptimistic(
       optimisticChanges: {DeviceThingModel.autoModeDelay.dpid: seconds},
       commandPayload: [
-        {'dpid': DeviceThingModel.autoModeDelay.dpid, 'value': seconds.toString()},
+        {
+          'dpid': DeviceThingModel.autoModeDelay.dpid,
+          'value': seconds.toString(),
+        },
       ],
       errorMsg: _s.operationFailed,
     );
@@ -587,12 +652,20 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     if (!_checkOnline()) return;
     final int startSec = TimeUtils.timeToSeconds(start);
     final int endSec = TimeUtils.timeToSeconds(end);
-    final newJsonStr = jsonEncode({'TimerStart': startSec.toString(), 'TimerEnd': endSec.toString()});
+    final newJsonStr = jsonEncode({
+      'TimerStart': startSec.toString(),
+      'TimerEnd': endSec.toString(),
+    });
 
     await _executeOptimistic(
-      optimisticChanges: {DeviceThingModel.notdisturbModeSchedule.dpid: newJsonStr},
+      optimisticChanges: {
+        DeviceThingModel.notdisturbModeSchedule.dpid: newJsonStr,
+      },
       commandPayload: [
-        {'dpid': DeviceThingModel.notdisturbModeSchedule.dpid, 'value': newJsonStr},
+        {
+          'dpid': DeviceThingModel.notdisturbModeSchedule.dpid,
+          'value': newJsonStr,
+        },
       ],
       errorMsg: _s.operationFailed,
     );
@@ -602,7 +675,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     return (offset.inMinutes / 60.0).toString();
   }
 
-  Future<bool> setTimeZone({required String tzId, required String offsetStr, required Duration offset}) async {
+  Future<bool> setTimeZone({
+    required String tzId,
+    required String offsetStr,
+    required Duration offset,
+  }) async {
     if (!_checkOnline()) return false;
 
     final dpValue = _formatTimeZoneDpValue(offset);
@@ -627,12 +704,19 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
   Future<bool> submitTimers(StringList timers) async {
     if (!_checkOnline()) return false;
     final sorted = timers.toSet().toList()..sort();
-    final timersJsonString = jsonEncode(sorted.map((time) => TimeUtils.timeToSeconds(time).toString()).toList());
+    final timersJsonString = jsonEncode(
+      sorted.map((time) => TimeUtils.timeToSeconds(time).toString()).toList(),
+    );
 
     return await _executeOptimistic(
-      optimisticChanges: {DeviceThingModel.timerModeSchedule.dpid: timersJsonString},
+      optimisticChanges: {
+        DeviceThingModel.timerModeSchedule.dpid: timersJsonString,
+      },
       commandPayload: [
-        {'dpid': DeviceThingModel.timerModeSchedule.dpid, 'value': timersJsonString},
+        {
+          'dpid': DeviceThingModel.timerModeSchedule.dpid,
+          'value': timersJsonString,
+        },
       ],
       errorMsg: _s.operationFailed,
     );
@@ -691,14 +775,20 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     return success;
   }
 
-  Future<void> setPlasmaSchedule({required int runSeconds, required int outSeconds}) async {
+  Future<void> setPlasmaSchedule({
+    required int runSeconds,
+    required int outSeconds,
+  }) async {
     if (!_checkOnline()) return;
     int safeRun = runSeconds.clamp(0, 7200);
     int safeOut = outSeconds.clamp(0, 21600);
     if (safeRun == 0 && safeOut != 0) safeRun = 60;
     if (safeOut == 0 && safeRun != 0) safeOut = 60;
 
-    final newJsonStr = jsonEncode({'runTime': safeRun.toString(), 'outTime': safeOut.toString()});
+    final newJsonStr = jsonEncode({
+      'runTime': safeRun.toString(),
+      'outTime': safeOut.toString(),
+    });
 
     await _executeOptimistic(
       optimisticChanges: {DeviceThingModel.plasmaSchedule.dpid: newJsonStr},
@@ -709,7 +799,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     );
   }
 
-  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
+  Future<void> checkFirmwareUpdate() =>
+      _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
 
   Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
     clearError();
@@ -755,7 +846,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     DeviceThingModel.excretionTimeDay.dpid,
   ].join(',');
 
-  String _formatIsoUtc(DateTime dt) => '${dt.toUtc().toIso8601String().split('.').first}Z';
+  String _formatIsoUtc(DateTime dt) =>
+      '${dt.toUtc().toIso8601String().split('.').first}Z';
 
   bool _isTruthy(dynamic value) {
     if (value is bool) return value;
@@ -777,38 +869,67 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
     _isLoadingMoreLogs = false;
   }
 
-  ({DeviceLog log, String valKey})? _buildLogEntry(String dpid, dynamic rawVal, DateTime localTime) {
+  ({DeviceLog log, String valKey})? _buildLogEntry(
+    String dpid,
+    dynamic rawVal,
+    DateTime localTime,
+  ) {
     if (dpid == DeviceThingModel.deviceExecute.dpid) {
-      final act = ExecuteAction.fromValue(int.tryParse(rawVal?.toString() ?? '') ?? 0);
-      if (act == ExecuteAction.idle || act == ExecuteAction.resetting) return null;
+      final act = ExecuteAction.fromValue(
+        int.tryParse(rawVal?.toString() ?? '') ?? 0,
+      );
+      if (act == ExecuteAction.idle || act == ExecuteAction.resetting)
+        return null;
       return (
-        log: DeviceLog(time: localTime, type: DeviceLogType.executeAction, content: act.name),
+        log: DeviceLog(
+          time: localTime,
+          type: DeviceLogType.executeAction,
+          content: act.name,
+        ),
         valKey: '${act.value}',
       );
     }
     if (dpid == DeviceThingModel.excretionTimeDay.dpid) {
       final sec = int.tryParse(rawVal?.toString() ?? '') ?? 0;
       if (sec <= 0) return null;
-      return (log: DeviceLog(time: localTime, type: DeviceLogType.catToilet, content: sec.toString()), valKey: '$sec');
+      return (
+        log: DeviceLog(
+          time: localTime,
+          type: DeviceLogType.catToilet,
+          content: sec.toString(),
+        ),
+        valKey: '$sec',
+      );
     }
     if (dpid == DeviceThingModel.catEntry.dpid) {
       if (!_isTruthy(rawVal)) return null;
-      return (log: DeviceLog(time: localTime, type: DeviceLogType.catEntry), valKey: 'true');
+      return (
+        log: DeviceLog(time: localTime, type: DeviceLogType.catEntry),
+        valKey: 'true',
+      );
     }
     if (dpid == DeviceThingModel.calibration.dpid) {
       if (!_isTruthy(rawVal)) return null;
-      return (log: DeviceLog(time: localTime, type: DeviceLogType.calibration), valKey: 'true');
+      return (
+        log: DeviceLog(time: localTime, type: DeviceLogType.calibration),
+        valKey: 'true',
+      );
     }
     if (dpid == DeviceThingModel.resetWlan.dpid) {
       if (!_isTruthy(rawVal)) return null;
-      return (log: DeviceLog(time: localTime, type: DeviceLogType.resetWifi), valKey: 'true');
+      return (
+        log: DeviceLog(time: localTime, type: DeviceLogType.resetWifi),
+        valKey: 'true',
+      );
     }
     return null;
   }
 
   void _handleMqttLogReport(MqttAttrReportDto report) {
     if (isDisposed || _deviceId.isEmpty || report.deviceId != _deviceId) return;
-    final changes = report.changedAttributes.isNotEmpty ? report.changedAttributes : report.functionalAttributes;
+    final changes = report.changedAttributes.isNotEmpty
+        ? report.changedAttributes
+        : report.functionalAttributes;
     if (changes.isEmpty) return;
 
     final eventTimeUtc = (report.at != null && report.at! > 0)
@@ -849,7 +970,8 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
         final built = _buildLogEntry(valObj.dpid, valObj.value, localTime);
         if (built == null) continue;
         final key = '$tsMs|${valObj.dpid}|${built.valKey}';
-        if (batchKeys.contains(key) || (existingKeys?.contains(key) ?? false)) continue;
+        if (batchKeys.contains(key) || (existingKeys?.contains(key) ?? false))
+          continue;
 
         batchKeys.add(key);
         parsed.add(built.log);
@@ -899,7 +1021,11 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
         loaded.addAll(_parseLogItems(page.items, batchKeys: seenKeys));
 
         nextToken = page.nextPageToken;
-        hasMore = page.hasMore && nextToken != null && nextToken.isNotEmpty && !seenTokens.contains(nextToken);
+        hasMore =
+            page.hasMore &&
+            nextToken != null &&
+            nextToken.isNotEmpty &&
+            !seenTokens.contains(nextToken);
 
         if (!hasMore || loaded.isNotEmpty) break;
         currentToken = nextToken;
@@ -930,14 +1056,21 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
 
   /// 上拉触底无感加载今日下一页日志
   Future<void> loadMoreTodayLogs() async {
-    if (isDisposed || _deviceId.isEmpty || _isLoadingLogs || _isLoadingMoreLogs || !_hasMoreLogs) {
+    if (isDisposed ||
+        _deviceId.isEmpty ||
+        _isLoadingLogs ||
+        _isLoadingMoreLogs ||
+        !_hasMoreLogs) {
       return;
     }
 
     final fromIso = _logsWindowFromIso;
     final toIso = _logsWindowToIso;
     String? currentToken = _nextLogPageToken;
-    if (fromIso == null || toIso == null || currentToken == null || currentToken.isEmpty) {
+    if (fromIso == null ||
+        toIso == null ||
+        currentToken == null ||
+        currentToken.isEmpty) {
       _hasMoreLogs = false;
       notifyListeners();
       return;
@@ -976,7 +1109,13 @@ class LitterBoxViewModel extends BaseProvider with WidgetsBindingObserver {
         if (isDisposed || seq != _logsRequestSeq) return;
 
         batchTokens.add(currentToken);
-        added.addAll(_parseLogItems(page.items, batchKeys: batchKeys, existingKeys: _seenLogKeys));
+        added.addAll(
+          _parseLogItems(
+            page.items,
+            batchKeys: batchKeys,
+            existingKeys: _seenLogKeys,
+          ),
+        );
 
         nextToken = page.nextPageToken;
         hasMore =

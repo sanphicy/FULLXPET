@@ -1,17 +1,21 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
-import 'package:fullxpet/common/providers/locale_provider.dart';
-import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
-import 'package:fullxpet/locator.dart';
 
 class ApiClient {
   late final Dio dio;
+  final Future<void> Function()? _onUnauthorized;
+  final String Function()? _fallbackErrorMessage;
   bool _isHandling401 = false;
 
-  ApiClient({required String baseUrl}) {
+  ApiClient({
+    required String baseUrl,
+    Future<void> Function()? onUnauthorized,
+    String Function()? fallbackErrorMessage,
+  }) : _onUnauthorized = onUnauthorized,
+       _fallbackErrorMessage = fallbackErrorMessage {
     dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -21,7 +25,13 @@ class ApiClient {
         headers: {'X-Client-App': 'fullxpet'},
       ),
     );
-    dio.interceptors.add(InterceptorsWrapper(onRequest: _onRequest, onResponse: _onResponse, onError: _onError));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: _onRequest,
+        onResponse: _onResponse,
+        onError: _onError,
+      ),
+    );
   }
 
   // 切换节点数据
@@ -31,9 +41,13 @@ class ApiClient {
     }
   }
 
-  bool _isUnauthorizedCode(int? code) => code != null && code.toString().startsWith('401');
+  bool _isUnauthorizedCode(int? code) =>
+      code != null && code.toString().startsWith('401');
 
-  Future<void> _onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  Future<void> _onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     final token = await TokenManager.getAccessToken();
     if (token != null && token.isNotEmpty) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -42,7 +56,8 @@ class ApiClient {
       debugPrint('\n================== API 请求 ==================');
       debugPrint('URL    : ${options.uri}');
       debugPrint('METHOD : ${options.method}');
-      if (options.queryParameters.isNotEmpty) debugPrint('QUERY  : ${options.queryParameters}');
+      if (options.queryParameters.isNotEmpty)
+        debugPrint('QUERY  : ${options.queryParameters}');
       if (options.data != null) debugPrint('BODY   : ${options.data}');
       debugPrint('=================================================');
     }
@@ -61,7 +76,9 @@ class ApiClient {
     final resData = response.data;
     if (resData is Map<String, dynamic> && resData.containsKey('code')) {
       final rawCode = resData['code'];
-      final int? code = rawCode is int ? rawCode : int.tryParse(rawCode?.toString() ?? '');
+      final int? code = rawCode is int
+          ? rawCode
+          : int.tryParse(rawCode?.toString() ?? '');
 
       if (code == 0 || code == 200) {
         response.data = resData['data'];
@@ -70,12 +87,19 @@ class ApiClient {
       }
 
       if (_isUnauthorizedCode(code)) {
-        unawaited(_handleUnauthorized(requestToken: _extractBearerToken(response.requestOptions)));
+        unawaited(
+          _handleUnauthorized(
+            requestToken: _extractBearerToken(response.requestOptions),
+          ),
+        );
       }
 
       final apiError = ApiException(
         code: code,
-        message: resData['message']?.toString() ?? locator<LocaleProvider>().l10n.requestFailed,
+        message:
+            resData['message']?.toString() ??
+            _fallbackErrorMessage?.call() ??
+            'Request failed',
         requestId: resData['requestId']?.toString(),
       );
 
@@ -104,10 +128,17 @@ class ApiClient {
     }
 
     final apiException = ApiException.from(e);
-    if (e.response?.statusCode == 401 || _isUnauthorizedCode(apiException.code)) {
-      unawaited(_handleUnauthorized(requestToken: _extractBearerToken(e.requestOptions)));
+    if (e.response?.statusCode == 401 ||
+        _isUnauthorizedCode(apiException.code)) {
+      unawaited(
+        _handleUnauthorized(
+          requestToken: _extractBearerToken(e.requestOptions),
+        ),
+      );
     }
-    handler.next(e.copyWith(error: apiException, message: apiException.message));
+    handler.next(
+      e.copyWith(error: apiException, message: apiException.message),
+    );
   }
 
   Future<void> _handleUnauthorized({String? requestToken}) async {
@@ -121,7 +152,7 @@ class ApiClient {
       if (currentToken.isEmpty || requestToken != currentToken) {
         return;
       }
-      await locator<UserProvider>().clearSession();
+      await _onUnauthorized?.call();
     } finally {
       _isHandling401 = false;
     }

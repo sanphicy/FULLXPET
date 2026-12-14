@@ -20,7 +20,11 @@ class DeviceFilterTab {
   final String label;
   final int count;
 
-  const DeviceFilterTab({required this.key, required this.label, required this.count});
+  const DeviceFilterTab({
+    required this.key,
+    required this.label,
+    required this.count,
+  });
 }
 
 /// 卡片底部动态数据微摘要徽章
@@ -29,7 +33,11 @@ class DeviceCardBadge {
   final String text;
   final bool isHighlight;
 
-  const DeviceCardBadge({required this.icon, required this.text, this.isHighlight = false});
+  const DeviceCardBadge({
+    required this.icon,
+    required this.text,
+    this.isHighlight = false,
+  });
 }
 
 typedef FilterTabList = List<DeviceFilterTab>;
@@ -38,12 +46,12 @@ typedef StringList = List<String>;
 typedef StringSet = Set<String>;
 
 class DeviceProvider extends BaseProvider {
-  final DeviceRepository _deviceRepo = locator.get();
+  final DeviceRepository _deviceRepo = locator<DeviceRepository>();
 
   String _selectedCategoryKey = 'ALL';
   String _selectedProductId = 'ALL';
   bool _isGridView = false;
-  StreamSubscription? _repoSub;
+  StreamSubscription<String>? _repoSub;
   static const int _maxPrefetchConcurrency = 3;
   int _prefetchEpoch = 0;
 
@@ -100,17 +108,22 @@ class DeviceProvider extends BaseProvider {
     final all = devices;
     if (all.isEmpty) return const [];
 
-    final Map countMap = {};
-    final Map namesInGroup = {};
+    final Map<String, int> countMap = {};
+    final Map<String, StringList> namesInGroup = {};
 
     for (final dev in all) {
       final String catCode = resolveCategoryCode(dev);
-      countMap[catCode] = (countMap[catCode] as int? ?? 0) + 1;
+      countMap[catCode] = (countMap[catCode] ?? 0) + 1;
 
       final prod = _deviceRepo.getProduct(dev.productId);
-      final String prodName = (prod != null && prod.name.trim().isNotEmpty) ? prod.name.trim() : dev.nickname.trim();
+      final String prodName = (prod != null && prod.name.trim().isNotEmpty)
+          ? prod.name.trim()
+          : dev.nickname.trim();
 
-      final StringList list = namesInGroup.putIfAbsent(catCode, () => <String>[]) as StringList;
+      final StringList list = namesInGroup.putIfAbsent(
+        catCode,
+        () => <String>[],
+      );
       if (prodName.isNotEmpty && !list.contains(prodName)) {
         list.add(prodName);
       }
@@ -119,20 +132,21 @@ class DeviceProvider extends BaseProvider {
     for (final prod in _deviceRepo.cachedProducts) {
       final code = prod.categoryCode.trim().toLowerCase();
       if (namesInGroup.containsKey(code) && prod.name.trim().isNotEmpty) {
-        final StringList list = namesInGroup[code] as StringList;
+        final StringList list = namesInGroup[code]!;
         if (!list.contains(prod.name.trim())) {
           list.add(prod.name.trim());
         }
       }
     }
 
-    final FilterTabList tabs = [DeviceFilterTab(key: 'ALL', label: _s.categoryAll, count: all.length)];
+    final FilterTabList tabs = [
+      DeviceFilterTab(key: 'ALL', label: _s.categoryAll, count: all.length),
+    ];
 
-    countMap.forEach((key, count) {
-      final String catCode = key.toString();
-      final StringList candidateNames = (namesInGroup[catCode] as StringList?) ?? const [];
+    countMap.forEach((catCode, count) {
+      final StringList candidateNames = namesInGroup[catCode] ?? const [];
       final String label = _computeCategoryLabel(candidateNames, catCode);
-      tabs.add(DeviceFilterTab(key: catCode, label: label, count: count as int));
+      tabs.add(DeviceFilterTab(key: catCode, label: label, count: count));
     });
 
     return tabs;
@@ -141,33 +155,43 @@ class DeviceProvider extends BaseProvider {
   FilterTabList get subProductTabs {
     if (_selectedCategoryKey == 'ALL') return const [];
 
-    final categoryDevices = devices.where((d) => resolveCategoryCode(d) == _selectedCategoryKey).toList();
+    final categoryDevices = devices
+        .where((d) => resolveCategoryCode(d) == _selectedCategoryKey)
+        .toList();
     if (categoryDevices.length <= 1) return const [];
 
-    final Map countByPid = {};
-    final Map labelByPid = {};
+    final Map<String, int> countByPid = {};
+    final Map<String, String> labelByPid = {};
 
     for (final dev in categoryDevices) {
       final pid = dev.productId.trim();
       if (pid.isEmpty) continue;
-      countByPid[pid] = (countByPid[pid] as int? ?? 0) + 1;
+      countByPid[pid] = (countByPid[pid] ?? 0) + 1;
 
       final prod = _deviceRepo.getProduct(pid);
       labelByPid.putIfAbsent(
         pid,
         () => (prod != null && prod.name.trim().isNotEmpty)
             ? prod.name.trim()
-            : (prod != null && prod.modelCode.isNotEmpty ? prod.modelCode : dev.nickname),
+            : (prod != null && prod.modelCode.isNotEmpty
+                  ? prod.modelCode
+                  : dev.nickname),
       );
     }
 
     if (countByPid.length < 2) return const [];
 
-    final FilterTabList subTabs = [DeviceFilterTab(key: 'ALL', label: _s.subProductAll, count: categoryDevices.length)];
+    final FilterTabList subTabs = [
+      DeviceFilterTab(
+        key: 'ALL',
+        label: _s.subProductAll,
+        count: categoryDevices.length,
+      ),
+    ];
 
     countByPid.forEach((pid, count) {
       subTabs.add(
-        DeviceFilterTab(key: pid.toString(), label: labelByPid[pid]?.toString() ?? pid.toString(), count: count as int),
+        DeviceFilterTab(key: pid, label: labelByPid[pid] ?? pid, count: count),
       );
     });
 
@@ -187,7 +211,8 @@ class DeviceProvider extends BaseProvider {
   }
 
   void selectCategory(String categoryKey) {
-    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL') return;
+    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL')
+      return;
     _selectedCategoryKey = categoryKey;
     _selectedProductId = 'ALL';
     notifyListeners();
@@ -223,12 +248,15 @@ class DeviceProvider extends BaseProvider {
   String _longestCommonSubstring(String s1, String s2) {
     int maxLen = 0;
     int endIndex = 0;
-    final List dp = List.generate(s1.length + 1, (_) => List.filled(s2.length + 1, 0));
+    final List<List<int>> dp = List.generate(
+      s1.length + 1,
+      (_) => List<int>.filled(s2.length + 1, 0),
+    );
 
     for (int i = 1; i <= s1.length; i++) {
       for (int j = 1; j <= s2.length; j++) {
         if (s1[i - 1] == s2[j - 1]) {
-          final int prev = dp[i - 1][j - 1] as int;
+          final int prev = dp[i - 1][j - 1];
           final int cur = prev + 1;
           dp[i][j] = cur;
           if (cur > maxLen) {
@@ -253,7 +281,13 @@ class DeviceProvider extends BaseProvider {
       final rawTimes = dpidMap[FeederThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(DeviceCardBadge(icon: Icons.restaurant_rounded, text: _s.todayFeedTimes(times), isHighlight: true));
+        badges.add(
+          DeviceCardBadge(
+            icon: Icons.restaurant_rounded,
+            text: _s.todayFeedTimes(times),
+            isHighlight: true,
+          ),
+        );
       }
 
       String modeText = '';
@@ -275,7 +309,13 @@ class DeviceProvider extends BaseProvider {
       final rawTimes = dpidMap[DeviceThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(DeviceCardBadge(icon: Icons.pets_rounded, text: _s.todayTimesCount(times), isHighlight: true));
+        badges.add(
+          DeviceCardBadge(
+            icon: Icons.pets_rounded,
+            text: _s.todayTimesCount(times),
+            isHighlight: true,
+          ),
+        );
       }
 
       // 严格通过 productId 判断是否为 V4
@@ -286,8 +326,15 @@ class DeviceProvider extends BaseProvider {
         if (rawLitterWeight != null) {
           final int grams = int.tryParse(rawLitterWeight.toString()) ?? -1;
           if (grams >= 0) {
-            final String weightStr = grams >= 1000 ? '${(grams / 1000.0).toStringAsFixed(1)}kg' : '${grams}g';
-            badges.add(DeviceCardBadge(icon: Icons.scale_rounded, text: _s.remainingLitter(weightStr)));
+            final String weightStr = grams >= 1000
+                ? '${(grams / 1000.0).toStringAsFixed(1)}kg'
+                : '${grams}g';
+            badges.add(
+              DeviceCardBadge(
+                icon: Icons.scale_rounded,
+                text: _s.remainingLitter(weightStr),
+              ),
+            );
           }
         }
 
@@ -295,19 +342,31 @@ class DeviceProvider extends BaseProvider {
         if (rawShitWeight != null) {
           final int shitGrams = int.tryParse(rawShitWeight.toString()) ?? -1;
           if (shitGrams >= 0) {
-            badges.add(DeviceCardBadge(icon: Icons.delete_outline_rounded, text: _s.wasteBinGrams(shitGrams)));
+            badges.add(
+              DeviceCardBadge(
+                icon: Icons.delete_outline_rounded,
+                text: _s.wasteBinGrams(shitGrams),
+              ),
+            );
           }
         }
       }
 
-      if (badges.length < 3 && dpidMap.containsKey(DeviceThingModel.deviceMode.dpid)) {
-        final int modeVal = int.tryParse(dpidMap[DeviceThingModel.deviceMode.dpid].toString()) ?? 0;
+      if (badges.length < 3 &&
+          dpidMap.containsKey(DeviceThingModel.deviceMode.dpid)) {
+        final int modeVal =
+            int.tryParse(
+              dpidMap[DeviceThingModel.deviceMode.dpid].toString(),
+            ) ??
+            0;
         final String modeLabel = switch (modeVal) {
           1 => _s.modeTimerLabel,
           2 => _s.modeManualLabel,
           _ => _s.modeAutoLabel,
         };
-        badges.add(DeviceCardBadge(icon: Icons.autorenew_rounded, text: modeLabel));
+        badges.add(
+          DeviceCardBadge(icon: Icons.autorenew_rounded, text: modeLabel),
+        );
       }
 
       return badges;
@@ -350,7 +409,9 @@ class DeviceProvider extends BaseProvider {
     if (queue.isEmpty) return;
 
     final int workerCount = math.min(_maxPrefetchConcurrency, queue.length);
-    debugPrint('📦 [首页预拉取] epoch=$epoch | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount');
+    debugPrint(
+      '📦 [首页预拉取] epoch=$epoch | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount',
+    );
 
     int nextIndex = 0;
     Future<void> runWorker() async {
@@ -429,7 +490,8 @@ class DeviceProvider extends BaseProvider {
     return '';
   }
 
-  String resolveDisplayId(DeviceItemDto item) => DeviceBatchHelper().getDisplayBatchNo(item.deviceId);
+  String resolveDisplayId(DeviceItemDto item) =>
+      DeviceBatchHelper().getDisplayBatchNo(item.deviceId);
 
   /// 清空筛选状态并终止进行中的属性预拉取（退出登录 / 注销账号 / 401 强退时调用）
   void reset() {
