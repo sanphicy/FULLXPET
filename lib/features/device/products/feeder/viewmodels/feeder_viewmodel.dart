@@ -1,20 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
-import 'package:fullxpet/common/providers/base_provider.dart';
-import 'package:fullxpet/common/l10n/app_localizations.dart';
-import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
-import 'package:fullxpet/core/utils/device_batch_helper.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
-import 'package:fullxpet/features/device/device_ota_controller.dart';
-import 'package:fullxpet/features/device/models/device_hardware_info.dart';
-import 'package:fullxpet/features/device/models/device_item_dto.dart';
-import 'package:fullxpet/features/device/models/product_dto.dart';
+import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
 import 'package:fullxpet/features/device/products/feeder/models/feeder_thing_model.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
-import 'package:fullxpet/locator.dart';
+import 'package:fullxpet/features/device/shared/base_device_viewmodel.dart';
 
 /// 定时区间实体
 class FeederTimeRange {
@@ -27,17 +19,7 @@ class FeederTimeRange {
   int get endSeconds => TimeUtils.timeToSeconds(end);
 }
 
-class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
-  final DeviceRepository _deviceRepo = locator.get();
-
-  S get _s => locator<LocaleProvider>().l10n;
-
-  String _deviceId = '';
-  String get deviceId => _deviceId;
-
-  /// 乐观更新覆盖层
-  final DpidValueMap _optimisticOverrides = {};
-
+class FeederViewModel extends BaseDeviceViewModel {
   FeederLiveInfo? _liveInfo;
   FeederLiveInfo? get liveInfo => _liveInfo;
 
@@ -49,106 +31,38 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
 
   int _liveRequestSeq = 0;
 
-  // --- OTA 升级控制器 ---
-  late final DeviceOtaController _otaController;
+  @override
+  ProductCapability get defaultCapability => ProductConstants.resolveCapability(ProductConstants.pidFeeder);
 
-  bool get hasNewFirmware => _otaController.hasNewFirmware;
-  String get newFirmwareVersion => _otaController.newFirmwareVersion;
-  bool get isOtaUpdating => _otaController.isOtaUpdating;
-  String get firmwareType => _otaController.firmwareType;
-  String get releaseNote => _otaController.releaseNote;
-  StreamSubscription? _repoSub;
-  StreamSubscription? _dpidSub;
-  Timer? _optimisticResetTimer;
-  final Set<String> _pendingOptimisticDpids = {};
+  @override
+  String get deviceVersionDpid => FeederThingModel.deviceVersion.dpid;
 
-  FeederViewModel() {
-    _otaController = DeviceOtaController(
-      deviceRepo: _deviceRepo,
-      getDeviceId: () => _deviceId,
-      getCurrentFirmwareVersion: () => firmwareVersion,
-      onStateChanged: notifyListeners,
-      onError: setError,
-      setLoading: setLoading,
-    );
-    _dpidSub = _deviceRepo.onDpidUpdated.listen((event) {
-      if (isDisposed) return;
-      if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
-        for (final dpid in event.dpids) {
-          _optimisticOverrides.remove(dpid);
-          _pendingOptimisticDpids.remove(dpid);
-        }
+  @override
+  String get deviceSsidDpid => FeederThingModel.deviceSsid.dpid;
+
+  @override
+  String get renameErrorMessage => s.renameFailed;
+
+  @override
+  void onDeviceDataUpdated(String updatedId) {
+    if (!isOnline) {
+      if (_liveInfo != null || _isLiveLoading || _liveErrorMsg.isNotEmpty) {
+        _clearLiveState();
       }
-    });
-    _repoSub = _deviceRepo.onDeviceUpdated.listen((updatedId) {
-      if (isDisposed) return;
-      if (_deviceId.isNotEmpty && (updatedId == _deviceId || updatedId == 'ALL')) {
-        if (!isOnline) {
-          if (_liveInfo != null || _isLiveLoading || _liveErrorMsg.isNotEmpty) {
-            _clearLiveState();
-          }
-        } else if (_liveInfo == null && !_isLiveLoading && _liveErrorMsg.isEmpty) {
-          unawaited(fetchLiveStreamInfo());
-        }
-        notifyListeners();
-      }
-    });
-    WidgetsBinding.instance.addObserver(this);
+    } else if (_liveInfo == null && !_isLiveLoading && _liveErrorMsg.isEmpty) {
+      unawaited(fetchLiveStreamInfo());
+    }
   }
 
   @override
   void dispose() {
     _liveRequestSeq++;
-    _optimisticResetTimer?.cancel();
-    _otaController.dispose();
-    WidgetsBinding.instance.removeObserver(this);
-    _dpidSub?.cancel();
-    _repoSub?.cancel();
     super.dispose();
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed && _deviceId.isNotEmpty) {
-      _deviceRepo.fetchDeviceProperties(_deviceId);
-    }
-  }
+  // ================= 1. 喂食器特有物模型属性与硬件信息读取 =================
 
-  // ================= 1. 从底表 1、底表 2、硬件表读取基础信息 =================
-
-  DeviceItemDto? get basicInfo => _deviceRepo.getDeviceBasic(_deviceId);
-
-  ProductDto? get productInfo {
-    final pid = basicInfo?.productId ?? '';
-    return _deviceRepo.getProduct(pid);
-  }
-
-  DeviceHardwareInfo get hardwareInfo => _deviceRepo.getDeviceHardwareInfo(_deviceId);
-
-  String get deviceName => basicInfo?.nickname.isNotEmpty == true ? basicInfo!.nickname : 'FULLXPET';
-
-  String get productName => productInfo?.name ?? '';
-
-  String get displayId => DeviceBatchHelper().getDisplayBatchNo(_deviceId);
-
-  bool get isOnline => basicInfo?.online ?? false;
-
-  /// 设备网络图片（优先取设备 iconUrl，其次取产品表 thumbnailUrl）
-  String get imageUrl {
-    final icon = basicInfo?.iconUrl ?? '';
-    if (icon.isNotEmpty) return icon;
-    return productInfo?.thumbnailUrl ?? '';
-  }
-
-  // ================= 2. 从底表 3 (_deviceDpidCache) 读取实时物模型属性 =================
-
-  dynamic _getDpid(FeederThingModel model) {
-    if (_optimisticOverrides.containsKey(model.dpid)) {
-      return _optimisticOverrides[model.dpid];
-    }
-    return _deviceRepo.getDpidValue(_deviceId, model.dpid);
-  }
+  dynamic _getDpid(FeederThingModel model) => getDpidValue(model.dpid);
 
   /// 当前工作模式（优先根据各模式布尔 DP 判断，兜底使用 deviceMode）
   FeederMode get currentMode {
@@ -207,18 +121,6 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     return int.tryParse(val?.toString() ?? '') ?? 0;
   }
 
-  // --- 优先从硬件表读取固件版本与 Wi-Fi 信息，回退读取 DP 属性 ---
-  String get firmwareVersion {
-    if (hardwareInfo.mcuVersion.isNotEmpty) return hardwareInfo.mcuVersion;
-    if (hardwareInfo.wifiVersion.isNotEmpty) return hardwareInfo.wifiVersion;
-    return _getDpid(FeederThingModel.deviceVersion)?.toString() ?? '';
-  }
-
-  String get wifiSsid {
-    if (hardwareInfo.ssid.isNotEmpty) return hardwareInfo.ssid;
-    return _getDpid(FeederThingModel.deviceSsid)?.toString() ?? '';
-  }
-
   String get wifiRssi {
     final dpVal = _getDpid(FeederThingModel.deviceRssi)?.toString() ?? '';
     if (dpVal.isNotEmpty && dpVal != '0') {
@@ -246,17 +148,17 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     final val = _getDpid(FeederThingModel.timerModeSchedule);
     if (val == null || val.toString().isEmpty) return null;
     try {
-      final Map rawMap = jsonDecode(val.toString()) as Map;
-      if (rawMap.containsKey('TimerStart') && rawMap.containsKey('TimerEnd')) {
-        final startSec = int.tryParse(rawMap['TimerStart'].toString()) ?? 0;
-        final endSec = int.tryParse(rawMap['TimerEnd'].toString()) ?? 0;
+      final decoded = jsonDecode(val.toString());
+      if (decoded is Map && decoded.containsKey('TimerStart') && decoded.containsKey('TimerEnd')) {
+        final startSec = int.tryParse(decoded['TimerStart'].toString()) ?? 0;
+        final endSec = int.tryParse(decoded['TimerEnd'].toString()) ?? 0;
         return FeederTimeRange(start: TimeUtils.secondsToTime(startSec), end: TimeUtils.secondsToTime(endSec));
       }
     } catch (_) {}
     return null;
   }
 
-  // ================= 3. 初始化与控制指令下发 =================
+  // ================= 2. 初始化与控制指令下发 =================
 
   void _clearLiveState() {
     _liveRequestSeq++;
@@ -266,16 +168,8 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
   }
 
   Future<void> initDevice(String id) async {
-    final bool isSwitchingDevice = _deviceId.isNotEmpty && _deviceId != id;
-    _deviceId = id;
-    _optimisticResetTimer?.cancel();
-    _optimisticOverrides.clear();
-    _pendingOptimisticDpids.clear();
-    if (isSwitchingDevice) {
-      _otaController.reset();
-    }
+    beginDeviceSession(id);
     _clearLiveState();
-    clearError();
     notifyListeners();
 
     // 仅当已知在线时提前并行拉流；离线禁止发无效拉流请求
@@ -283,16 +177,19 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       unawaited(fetchLiveStreamInfo());
     }
 
-    final bool hasCache = _deviceRepo.getDeviceDpidMap(id).isNotEmpty;
+    final bool hasCache = deviceRepo.getDeviceDpidMap(id).isNotEmpty;
     if (!hasCache) setLoading(true);
 
     try {
-      await _deviceRepo.ensureDeviceBasicLoaded(id);
-      await Future.wait([_deviceRepo.fetchDeviceProperties(id), checkFirmwareUpdate()]);
+      await deviceRepo.ensureDeviceBasicLoaded(id);
+      if (isDisposed || deviceId != id) return;
+      await Future.wait([deviceRepo.fetchDeviceProperties(id), checkFirmwareUpdate()]);
     } catch (e) {
-      setError(e.toString());
+      if (!isDisposed && deviceId == id) {
+        setError(e.toString());
+      }
     } finally {
-      if (!isDisposed) {
+      if (!isDisposed && deviceId == id) {
         if (isLoading) setLoading(false);
         if (isOnline && _liveInfo == null && !_isLiveLoading) {
           unawaited(fetchLiveStreamInfo());
@@ -304,64 +201,22 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     }
   }
 
-  bool _checkOnline() {
-    if (!isOnline) {
-      setError(_s.deviceOfflineError);
-      return false;
-    }
-    return true;
-  }
-
-  Future<bool> _executeOptimistic({
+  Future<bool> _sendFeederOptimistic({
     required DpidValueMap optimisticChanges,
     required CommandAttrList commandPayload,
     required String errorMsg,
-  }) async {
-    clearError();
-    if (!_checkOnline()) return false;
-
-    final Map prev = Map.from(_optimisticOverrides);
-    optimisticChanges.forEach((k, v) => _optimisticOverrides[k] = v);
-    notifyListeners();
-
-    bool success = false;
-    try {
-      success = await _deviceRepo.sendDeviceCommand(_deviceId, commandPayload).timeout(const Duration(seconds: 3));
-    } catch (_) {
-      success = false;
-    }
-    if (isDisposed) return false;
-
-    if (!success) {
-      _optimisticOverrides
-        ..clear()
-        ..addAll(prev.cast());
-      await _deviceRepo.fetchDeviceProperties(_deviceId);
-      setError(errorMsg);
-      notifyListeners();
-      return false;
-    }
-
-    _pendingOptimisticDpids.addAll(optimisticChanges.keys);
-    _optimisticResetTimer?.cancel();
-    _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
-      if (isDisposed || _deviceId.isEmpty) return;
-      bool removed = false;
-      for (final key in _pendingOptimisticDpids) {
-        if (_optimisticOverrides.remove(key) != null) removed = true;
-      }
-      _pendingOptimisticDpids.clear();
-      if (removed) {
-        _deviceRepo.fetchDeviceProperties(_deviceId);
-        notifyListeners();
-      }
-    });
-    return true;
+  }) {
+    return executeOptimistic(
+      optimisticChanges: optimisticChanges,
+      commandPayload: commandPayload,
+      errorMsg: errorMsg,
+      refreshPropertiesOnFailure: true,
+    );
   }
 
   /// 切换模式（敞开 / 红外(半自动) / 猫脸识别(自动)），同时将其他模式（含定时）置为 false
   Future<bool> switchMode(FeederMode mode) async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
     if (currentMode == mode && !isTimerEnabled) return true;
 
     final bool isAuto = mode == FeederMode.faceAi;
@@ -375,7 +230,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       {'dpid': FeederThingModel.semiautomode.dpid, 'type': 1, 'value': isSemiAuto},
     ];
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {
         FeederThingModel.autoMode.dpid: isAuto,
         FeederThingModel.delayMode.dpid: false,
@@ -384,13 +239,13 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         FeederThingModel.deviceMode.dpid: mode.value,
       },
       commandPayload: commandPayload,
-      errorMsg: _s.switchModeFailed,
+      errorMsg: s.switchModeFailed,
     );
   }
 
   /// 开启定时模式：同时将定时(delayMode)与敞开(gapingMode)设为 true，自动与半自动设为 false
   Future<bool> enableTimerWithOpenMode() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
 
     final CommandAttrList commandPayload = [
       {'dpid': FeederThingModel.autoMode.dpid, 'type': 1, 'value': false},
@@ -399,7 +254,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
       {'dpid': FeederThingModel.semiautomode.dpid, 'type': 1, 'value': false},
     ];
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {
         FeederThingModel.autoMode.dpid: false,
         FeederThingModel.delayMode.dpid: true,
@@ -408,125 +263,127 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         FeederThingModel.deviceMode.dpid: FeederMode.open.value,
       },
       commandPayload: commandPayload,
-      errorMsg: _s.enableTimerFailed,
+      errorMsg: s.enableTimerFailed,
     );
   }
 
   /// 关闭定时模式
   Future<bool> disableTimerMode() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.delayMode.dpid: false},
       commandPayload: [
         {'dpid': FeederThingModel.delayMode.dpid, 'type': 1, 'value': false},
       ],
-      errorMsg: _s.disableTimerFailed,
+      errorMsg: s.disableTimerFailed,
     );
   }
 
   /// 敞开模式下手动控制出粮推杆开关 (DP 9)
   Future<bool> toggleFeedSwitch() async {
-    if (_deviceId.isEmpty || currentMode != FeederMode.open) return false;
+    if (deviceId.isEmpty || currentMode != FeederMode.open) return false;
     final targetState = !isDoorDispensed;
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.gapingState.dpid: targetState},
       commandPayload: [
         {'dpid': FeederThingModel.gapingState.dpid, 'value': targetState},
       ],
-      errorMsg: _s.controlRodFailed,
+      errorMsg: s.controlRodFailed,
     );
   }
 
   /// 切换童锁 (DP 6)
   Future<bool> toggleChildLock() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
     final targetState = !isChildLock;
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.childLockSwitch.dpid: targetState},
       commandPayload: [
         {'dpid': FeederThingModel.childLockSwitch.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: _s.setChildLockFailed,
+      errorMsg: s.setChildLockFailed,
     );
   }
 
   /// 切换时间水印 (DP 103)
   Future<bool> toggleTimeWatermark() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
     final targetState = !isTimeWatermarkEnabled;
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.basicOsd.dpid: targetState},
       commandPayload: [
         {'dpid': FeederThingModel.basicOsd.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: _s.setWatermarkFailed,
+      errorMsg: s.setWatermarkFailed,
     );
   }
 
   /// 切换画面翻转 (DP 106)
   Future<bool> toggleVideoFlip() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
     final targetState = !isVideoFlipped;
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.basicFlip.dpid: targetState},
       commandPayload: [
         {'dpid': FeederThingModel.basicFlip.dpid, 'type': 1, 'value': targetState},
       ],
-      errorMsg: _s.setFlipFailed,
+      errorMsg: s.setFlipFailed,
     );
   }
 
   /// 单次定时范围设置 (DP 15)
   Future<bool> setSingleTimerRange(String start, String end) async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
 
     final startSec = TimeUtils.timeToSeconds(start);
     final endSec = TimeUtils.timeToSeconds(end);
     final jsonStr = jsonEncode({'TimerStart': startSec.toString(), 'TimerEnd': endSec.toString()});
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.timerModeSchedule.dpid: jsonStr},
       commandPayload: [
         {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
       ],
-      errorMsg: _s.setTimerRangeFailed,
+      errorMsg: s.setTimerRangeFailed,
     );
   }
 
   /// 清空定时范围 (DP 15)
   Future<bool> removeTimerRange() async {
-    if (_deviceId.isEmpty) return false;
+    if (deviceId.isEmpty) return false;
     const jsonStr = '';
 
-    return await _executeOptimistic(
+    return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.timerModeSchedule.dpid: jsonStr},
       commandPayload: [
         {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
       ],
-      errorMsg: _s.clearTimerFailed,
+      errorMsg: s.clearTimerFailed,
     );
   }
 
   /// 重置设备网络 (DP 1)
   Future<bool> resetWifi() async {
     clearError();
-    if (!_checkOnline() || _deviceId.isEmpty) return false;
-    final ok = await _deviceRepo.sendDeviceCommand(_deviceId, [
+    if (!checkOnline() || deviceId.isEmpty) return false;
+    final String targetDeviceId = deviceId;
+    final ok = await deviceRepo.sendDeviceCommand(targetDeviceId, [
       {'dpid': FeederThingModel.resetWlan.dpid, 'value': true},
     ]);
-    if (!ok) setError(_s.resetWifiFailed);
+    if (isDisposed || deviceId != targetDeviceId) return false;
+    if (!ok) setError(s.resetWifiFailed);
     return ok;
   }
 
-  // ================= 4. 直播流、OTA、改名、解绑删除 =================
+  // ================= 3. 直播流拉取 =================
 
   Future<void> fetchLiveStreamInfo({int camera = 0, int resolution = 0, int retryCount = 1}) async {
-    if (isDisposed || _deviceId.isEmpty) return;
+    if (isDisposed || deviceId.isEmpty) return;
     if (!isOnline) {
       _clearLiveState();
       notifyListeners();
@@ -550,7 +407,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
     if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
     try {
-      final info = await _deviceRepo.fetchLiveInfo(_deviceId, camera: camera, resolution: resolution);
+      final info = await deviceRepo.fetchLiveInfo(deviceId, camera: camera, resolution: resolution);
       if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
       if (info.isValid) {
@@ -565,7 +422,7 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount - 1);
       } else {
         _isLiveLoading = false;
-        _liveErrorMsg = _s.liveParamFailed;
+        _liveErrorMsg = s.liveParamFailed;
         notifyListeners();
       }
     } catch (e) {
@@ -579,39 +436,5 @@ class FeederViewModel extends BaseProvider with WidgetsBindingObserver {
         notifyListeners();
       }
     }
-  }
-
-  Future<void> checkFirmwareUpdate() => _otaController.checkFirmwareUpdate(fallbackVersion: _s.latestVersion);
-
-  Future<bool> startFirmwareUpgrade({int timeoutSeconds = 120}) async {
-    clearError();
-    if (!_checkOnline()) return false;
-    return _otaController.startFirmwareUpgrade(
-      timeoutSeconds: timeoutSeconds,
-      emptyRecordError: _s.noFirmwareToUpgrade,
-      dispatchFailedError: _s.firmwareDispatchFailed,
-      timeoutError: _s.upgradeTimeout,
-    );
-  }
-
-  void stopOtaPolling() => _otaController.stopPolling();
-
-  /// 重命名设备（直接更新底表 2）
-  Future<bool> updateDeviceName(String newName) async {
-    if (_deviceId.isEmpty) return false;
-    setLoading(true);
-    final success = await _deviceRepo.renameDevice(_deviceId, newName);
-    setLoading(false);
-    if (!success) setError(_s.renameFailed);
-    return success;
-  }
-
-  /// 解绑并删除设备（直接清理底表 2 & 底表 3）
-  Future<bool> deleteCurrentDevice() async {
-    if (_deviceId.isEmpty) return false;
-    setLoading(true);
-    final ok = await _deviceRepo.deleteDevice(_deviceId);
-    setLoading(false);
-    return ok;
   }
 }

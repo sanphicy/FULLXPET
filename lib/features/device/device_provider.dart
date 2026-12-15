@@ -5,7 +5,7 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
-import 'package:fullxpet/core/utils/device_batch_helper.dart';
+import 'package:fullxpet/features/device/utils/device_batch_helper.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/models/product_dto.dart';
@@ -20,11 +20,7 @@ class DeviceFilterTab {
   final String label;
   final int count;
 
-  const DeviceFilterTab({
-    required this.key,
-    required this.label,
-    required this.count,
-  });
+  const DeviceFilterTab({required this.key, required this.label, required this.count});
 }
 
 /// 卡片底部动态数据微摘要徽章
@@ -33,11 +29,7 @@ class DeviceCardBadge {
   final String text;
   final bool isHighlight;
 
-  const DeviceCardBadge({
-    required this.icon,
-    required this.text,
-    this.isHighlight = false,
-  });
+  const DeviceCardBadge({required this.icon, required this.text, this.isHighlight = false});
 }
 
 typedef FilterTabList = List<DeviceFilterTab>;
@@ -116,14 +108,9 @@ class DeviceProvider extends BaseProvider {
       countMap[catCode] = (countMap[catCode] ?? 0) + 1;
 
       final prod = _deviceRepo.getProduct(dev.productId);
-      final String prodName = (prod != null && prod.name.trim().isNotEmpty)
-          ? prod.name.trim()
-          : dev.nickname.trim();
+      final String prodName = (prod != null && prod.name.trim().isNotEmpty) ? prod.name.trim() : dev.nickname.trim();
 
-      final StringList list = namesInGroup.putIfAbsent(
-        catCode,
-        () => <String>[],
-      );
+      final StringList list = namesInGroup.putIfAbsent(catCode, () => <String>[]);
       if (prodName.isNotEmpty && !list.contains(prodName)) {
         list.add(prodName);
       }
@@ -139,9 +126,7 @@ class DeviceProvider extends BaseProvider {
       }
     }
 
-    final FilterTabList tabs = [
-      DeviceFilterTab(key: 'ALL', label: _s.categoryAll, count: all.length),
-    ];
+    final FilterTabList tabs = [DeviceFilterTab(key: 'ALL', label: _s.categoryAll, count: all.length)];
 
     countMap.forEach((catCode, count) {
       final StringList candidateNames = namesInGroup[catCode] ?? const [];
@@ -155,9 +140,7 @@ class DeviceProvider extends BaseProvider {
   FilterTabList get subProductTabs {
     if (_selectedCategoryKey == 'ALL') return const [];
 
-    final categoryDevices = devices
-        .where((d) => resolveCategoryCode(d) == _selectedCategoryKey)
-        .toList();
+    final categoryDevices = devices.where((d) => resolveCategoryCode(d) == _selectedCategoryKey).toList();
     if (categoryDevices.length <= 1) return const [];
 
     final Map<String, int> countByPid = {};
@@ -173,26 +156,16 @@ class DeviceProvider extends BaseProvider {
         pid,
         () => (prod != null && prod.name.trim().isNotEmpty)
             ? prod.name.trim()
-            : (prod != null && prod.modelCode.isNotEmpty
-                  ? prod.modelCode
-                  : dev.nickname),
+            : (prod != null && prod.modelCode.isNotEmpty ? prod.modelCode : dev.nickname),
       );
     }
 
     if (countByPid.length < 2) return const [];
 
-    final FilterTabList subTabs = [
-      DeviceFilterTab(
-        key: 'ALL',
-        label: _s.subProductAll,
-        count: categoryDevices.length,
-      ),
-    ];
+    final FilterTabList subTabs = [DeviceFilterTab(key: 'ALL', label: _s.subProductAll, count: categoryDevices.length)];
 
     countByPid.forEach((pid, count) {
-      subTabs.add(
-        DeviceFilterTab(key: pid, label: labelByPid[pid] ?? pid, count: count),
-      );
+      subTabs.add(DeviceFilterTab(key: pid, label: labelByPid[pid] ?? pid, count: count));
     });
 
     return subTabs;
@@ -211,8 +184,7 @@ class DeviceProvider extends BaseProvider {
   }
 
   void selectCategory(String categoryKey) {
-    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL')
-      return;
+    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL') return;
     _selectedCategoryKey = categoryKey;
     _selectedProductId = 'ALL';
     notifyListeners();
@@ -248,10 +220,7 @@ class DeviceProvider extends BaseProvider {
   String _longestCommonSubstring(String s1, String s2) {
     int maxLen = 0;
     int endIndex = 0;
-    final List<List<int>> dp = List.generate(
-      s1.length + 1,
-      (_) => List<int>.filled(s2.length + 1, 0),
-    );
+    final List<List<int>> dp = List.generate(s1.length + 1, (_) => List<int>.filled(s2.length + 1, 0));
 
     for (int i = 1; i <= s1.length; i++) {
       for (int j = 1; j <= s2.length; j++) {
@@ -275,19 +244,12 @@ class DeviceProvider extends BaseProvider {
     if (dpidMap.isEmpty) return const [];
 
     final CardBadgeList badges = [];
-    final bool isFeeder = ProductConstants.isFeeder(item.productId);
-    final bool isLitterBox = ProductConstants.isLitterBox(item.productId);
-    if (isFeeder) {
+    final ProductCapability capability = ProductConstants.resolveCapability(item.productId);
+    if (capability.category == DeviceCategory.feeder) {
       final rawTimes = dpidMap[FeederThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(
-          DeviceCardBadge(
-            icon: Icons.restaurant_rounded,
-            text: _s.todayFeedTimes(times),
-            isHighlight: true,
-          ),
-        );
+        badges.add(DeviceCardBadge(icon: Icons.restaurant_rounded, text: _s.todayFeedTimes(times), isHighlight: true));
       }
 
       String modeText = '';
@@ -305,36 +267,21 @@ class DeviceProvider extends BaseProvider {
       return badges;
     }
 
-    if (isLitterBox) {
+    if (capability.category == DeviceCategory.litterBox) {
       final rawTimes = dpidMap[DeviceThingModel.excretionTimesDay.dpid];
       if (rawTimes != null) {
         final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(
-          DeviceCardBadge(
-            icon: Icons.pets_rounded,
-            text: _s.todayTimesCount(times),
-            isHighlight: true,
-          ),
-        );
+        badges.add(DeviceCardBadge(icon: Icons.pets_rounded, text: _s.todayTimesCount(times), isHighlight: true));
       }
 
-      // 严格通过 productId 判断是否为 V4
-      final bool isV4Model = item.productId == ProductConstants.pidLitterBoxV4;
-
-      if (!isV4Model) {
+      // 依据产品能力注册表判断是否展示余砂与集便仓称重徽章
+      if (capability.supportWeighing) {
         final rawLitterWeight = dpidMap[DeviceThingModel.litterWeight.dpid];
         if (rawLitterWeight != null) {
           final int grams = int.tryParse(rawLitterWeight.toString()) ?? -1;
           if (grams >= 0) {
-            final String weightStr = grams >= 1000
-                ? '${(grams / 1000.0).toStringAsFixed(1)}kg'
-                : '${grams}g';
-            badges.add(
-              DeviceCardBadge(
-                icon: Icons.scale_rounded,
-                text: _s.remainingLitter(weightStr),
-              ),
-            );
+            final String weightStr = grams >= 1000 ? '${(grams / 1000.0).toStringAsFixed(1)}kg' : '${grams}g';
+            badges.add(DeviceCardBadge(icon: Icons.scale_rounded, text: _s.remainingLitter(weightStr)));
           }
         }
 
@@ -342,31 +289,19 @@ class DeviceProvider extends BaseProvider {
         if (rawShitWeight != null) {
           final int shitGrams = int.tryParse(rawShitWeight.toString()) ?? -1;
           if (shitGrams >= 0) {
-            badges.add(
-              DeviceCardBadge(
-                icon: Icons.delete_outline_rounded,
-                text: _s.wasteBinGrams(shitGrams),
-              ),
-            );
+            badges.add(DeviceCardBadge(icon: Icons.delete_outline_rounded, text: _s.wasteBinGrams(shitGrams)));
           }
         }
       }
 
-      if (badges.length < 3 &&
-          dpidMap.containsKey(DeviceThingModel.deviceMode.dpid)) {
-        final int modeVal =
-            int.tryParse(
-              dpidMap[DeviceThingModel.deviceMode.dpid].toString(),
-            ) ??
-            0;
+      if (badges.length < 3 && dpidMap.containsKey(DeviceThingModel.deviceMode.dpid)) {
+        final int modeVal = int.tryParse(dpidMap[DeviceThingModel.deviceMode.dpid].toString()) ?? 0;
         final String modeLabel = switch (modeVal) {
           1 => _s.modeTimerLabel,
           2 => _s.modeManualLabel,
           _ => _s.modeAutoLabel,
         };
-        badges.add(
-          DeviceCardBadge(icon: Icons.autorenew_rounded, text: modeLabel),
-        );
+        badges.add(DeviceCardBadge(icon: Icons.autorenew_rounded, text: modeLabel));
       }
 
       return badges;
@@ -409,9 +344,7 @@ class DeviceProvider extends BaseProvider {
     if (queue.isEmpty) return;
 
     final int workerCount = math.min(_maxPrefetchConcurrency, queue.length);
-    debugPrint(
-      '📦 [首页预拉取] epoch=$epoch | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount',
-    );
+    debugPrint('📦 [首页预拉取] epoch=$epoch | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount');
 
     int nextIndex = 0;
     Future<void> runWorker() async {
@@ -490,8 +423,7 @@ class DeviceProvider extends BaseProvider {
     return '';
   }
 
-  String resolveDisplayId(DeviceItemDto item) =>
-      DeviceBatchHelper().getDisplayBatchNo(item.deviceId);
+  String resolveDisplayId(DeviceItemDto item) => DeviceBatchHelper().getDisplayBatchNo(item.deviceId);
 
   /// 清空筛选状态并终止进行中的属性预拉取（退出登录 / 注销账号 / 401 强退时调用）
   void reset() {

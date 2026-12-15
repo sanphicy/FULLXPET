@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
-import 'package:fullxpet/features/device/widgets/device_detail_app_bar.dart';
+import 'package:fullxpet/features/device/shared/widgets/device_detail_app_bar.dart';
 import 'package:fullxpet/routes/app_router.dart';
 import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
@@ -30,13 +32,6 @@ class _FeederManagerView extends StatefulWidget {
 }
 
 class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware {
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _bg = Color(0xFFF9F9FC);
-  static const Color _cardBg = Colors.white;
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF888888);
-  static const Color _online = Color(0xFF8CC152);
-
   PageRoute<dynamic>? _subscribedRoute;
   bool _isLivePaused = false;
 
@@ -87,10 +82,10 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
     final vm = context.watch<FeederViewModel>();
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppColors.pageBg,
       appBar: DeviceDetailAppBar(
         title: vm.deviceName,
-        modelBadge: 'AI',
+        modelBadge: vm.modelBadge,
         subtitle: 'ID: ${vm.displayId}',
         onSettingTap: () {
           if (vm.deviceId.isNotEmpty) {
@@ -125,14 +120,11 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
   }
 
   Widget _buildMediaViewport(FeederViewModel vm) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 6)),
-        ],
-      ),
+    return AppCard(
+      borderRadius: 16,
+      boxShadow: [
+        BoxShadow(color: AppColors.shadow.withValues(alpha: 0.05), blurRadius: 18, offset: const Offset(0, 6)),
+      ],
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: AgoraVideoWidget(
@@ -151,22 +143,19 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
     final bool isDispensed = vm.isDoorDispensed;
     final bool canManualControl = vm.currentMode == FeederMode.open;
 
-    return Container(
+    return AppCard(
+      borderRadius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 14, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Row(
         children: [
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: _primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.door_sliding_outlined, color: _primary, size: 21),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.door_sliding_outlined, color: AppColors.primary, size: 21),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -175,7 +164,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
               children: [
                 Text(
                   s.pushRod,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textMain),
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -184,7 +173,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
                       width: 6,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: isDispensed ? _online : const Color(0xFFB4B4BF),
+                        color: isDispensed ? AppColors.online : AppColors.textDisabled,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -194,7 +183,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isDispensed ? _online : _textSub,
+                        color: isDispensed ? AppColors.online : AppColors.textMuted,
                       ),
                     ),
                   ],
@@ -203,7 +192,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
             ),
           ),
           if (canManualControl)
-            Switch(value: isDispensed, activeThumbColor: _primary, onChanged: (_) => vm.toggleFeedSwitch())
+            Switch(value: isDispensed, activeThumbColor: AppColors.primary, onChanged: (_) => vm.toggleFeedSwitch())
           else
             GestureDetector(
               onTap: () {
@@ -212,7 +201,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
               child: Opacity(
                 opacity: 0.42,
                 child: AbsorbPointer(
-                  child: Switch(value: isDispensed, activeThumbColor: _primary, onChanged: (_) {}),
+                  child: Switch(value: isDispensed, activeThumbColor: AppColors.primary, onChanged: (_) {}),
                 ),
               ),
             ),
@@ -222,22 +211,23 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
   }
 
   Widget _buildChildLockCard(S s, FeederViewModel vm) {
-    return Container(
+    return AppCard(
+      borderRadius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: _cardBg,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF181828).withValues(alpha: 0.03), blurRadius: 14, offset: const Offset(0, 4)),
-        ],
-      ),
       child: Row(
         children: [
           Container(
             width: 38,
             height: 38,
-            decoration: BoxDecoration(color: _primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-            child: Icon(vm.isChildLock ? Icons.lock_rounded : Icons.lock_open_rounded, color: _primary, size: 19),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              vm.isChildLock ? Icons.lock_rounded : Icons.lock_open_rounded,
+              color: AppColors.primary,
+              size: 19,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -246,14 +236,14 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
               children: [
                 Text(
                   s.childLockProtection,
-                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: _textMain),
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textMain),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   s.childLockSubtitle,
-                  style: const TextStyle(fontSize: 11.5, color: _textSub),
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -261,7 +251,7 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
             ),
           ),
           const SizedBox(width: 12),
-          Switch(value: vm.isChildLock, activeThumbColor: _primary, onChanged: (_) => vm.toggleChildLock()),
+          Switch(value: vm.isChildLock, activeThumbColor: AppColors.primary, onChanged: (_) => vm.toggleChildLock()),
         ],
       ),
     );

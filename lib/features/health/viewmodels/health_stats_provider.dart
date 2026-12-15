@@ -45,9 +45,7 @@ class HealthStatsProvider extends BaseProvider {
   }
 
   void _syncFromDeviceProvider({required bool initial}) {
-    final supported = _deviceProvider.devices
-        .where((d) => ProductConstants.isLitterBox(d.productId) || ProductConstants.isFeeder(d.productId))
-        .toList();
+    final supported = _deviceProvider.devices.where((d) => ProductConstants.supportsHealthStats(d.productId)).toList();
     syncDevices(supported, notify: !initial);
   }
 

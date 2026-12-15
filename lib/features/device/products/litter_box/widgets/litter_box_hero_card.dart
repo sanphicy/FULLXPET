@@ -1,20 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
+import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
 class LitterBoxHeroCard extends StatelessWidget {
   final bool showPlasmaBadge;
   const LitterBoxHeroCard({super.key, this.showPlasmaBadge = false});
-
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _online = Color(0xFF8CC152);
-  static const Color _offline = Color(0xFFF39191);
-  static const Color _danger = Color(0xFFF37474);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
 
   @override
   Widget build(BuildContext context) {
@@ -25,19 +19,9 @@ class LitterBoxHeroCard extends StatelessWidget {
     final bool? buckleFastened = vm.isBuckleFastened;
     final bool isBuckleLoose = buckleFastened == false;
 
-    return Container(
+    return AppCard(
+      borderRadius: 24,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF181828).withValues(alpha: 0.035),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -49,18 +33,16 @@ class LitterBoxHeroCard extends StatelessWidget {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Container(
+                    AppDeviceImage(
+                      imageUrl: vm.imageUrl,
                       width: 84,
                       height: 84,
+                      borderRadius: 20,
                       padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: _bgPage, borderRadius: BorderRadius.circular(20)),
-                      child: vm.imageUrl.isNotEmpty
-                          ? Image.network(
-                              vm.imageUrl,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => const Icon(Icons.pets_rounded, size: 40, color: _primary),
-                            )
-                          : const Icon(Icons.pets_rounded, size: 40, color: _primary),
+                      backgroundColor: AppColors.pageBg,
+                      placeholderIcon: Icons.pets_rounded,
+                      placeholderColor: AppColors.primary,
+                      placeholderIconSize: 40,
                     ),
                     if (showPlasmaBadge && isOnline && vm.isPlasmaEnabled)
                       Positioned(
@@ -69,7 +51,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [_primary, Color(0xFF6366F1)]),
+                            gradient: const LinearGradient(colors: [AppColors.primary, AppColors.accentBlue]),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
@@ -91,7 +73,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3.5),
                   decoration: BoxDecoration(
-                    color: isOnline ? _primaryLight : Colors.grey.shade100,
+                    color: isOnline ? AppColors.primaryLight : AppColors.pillGray,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
@@ -100,14 +82,17 @@ class LitterBoxHeroCard extends StatelessWidget {
                       Container(
                         width: 6,
                         height: 6,
-                        decoration: BoxDecoration(color: isOnline ? _online : _offline, shape: BoxShape.circle),
+                        decoration: BoxDecoration(
+                          color: isOnline ? AppColors.online : AppColors.offline,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
                           statusText,
                           style: TextStyle(
-                            color: isOnline ? _primary : _textSub,
+                            color: isOnline ? AppColors.primary : AppColors.textSecondary,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
                           ),
@@ -131,11 +116,11 @@ class LitterBoxHeroCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         decoration: BoxDecoration(
-                          color: _primary,
+                          color: AppColors.primary,
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: [
                             BoxShadow(
-                              color: _primary.withValues(alpha: 0.25),
+                              color: AppColors.primary.withValues(alpha: 0.25),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -192,9 +177,9 @@ class LitterBoxHeroCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                         decoration: BoxDecoration(
-                          color: _bgPage,
+                          color: AppColors.pageBg,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: const Color(0xFFF0EFF5)),
+                          border: Border.all(color: AppColors.divider),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +189,11 @@ class LitterBoxHeroCard extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 s.averageDuration,
-                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _textSub),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
                                 maxLines: 1,
                               ),
                             ),
@@ -219,7 +208,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: 26,
                                     fontWeight: FontWeight.w800,
-                                    color: _textMain,
+                                    color: AppColors.textMain,
                                     height: 1,
                                   ),
                                 ),
@@ -227,7 +216,7 @@ class LitterBoxHeroCard extends StatelessWidget {
                                 Flexible(
                                   child: Text(
                                     s.secondsUnit,
-                                    style: const TextStyle(fontSize: 11, color: _textSub),
+                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -244,22 +233,25 @@ class LitterBoxHeroCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   decoration: BoxDecoration(
-                    color: isBuckleLoose ? const Color(0xFFFEF2F2) : _bgPage,
+                    color: isBuckleLoose ? AppColors.dangerBgSoft : AppColors.pageBg,
                     borderRadius: BorderRadius.circular(12),
-                    border: isBuckleLoose ? Border.all(color: const Color(0xFFFECACA)) : null,
+                    border: isBuckleLoose ? Border.all(color: AppColors.dangerBorder) : null,
                   ),
                   child: Row(
                     children: [
                       Icon(
                         isBuckleLoose ? Icons.warning_amber_rounded : Icons.lock_outline_rounded,
                         size: 13,
-                        color: isBuckleLoose ? _danger : _primary,
+                        color: isBuckleLoose ? AppColors.danger : AppColors.primary,
                       ),
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
                           s.buckleStatus,
-                          style: TextStyle(fontSize: 11, color: isBuckleLoose ? const Color(0xFFB91C1C) : _textSub),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isBuckleLoose ? AppColors.dangerBright : AppColors.textSecondary,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -273,7 +265,9 @@ class LitterBoxHeroCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: buckleFastened == null ? _textSub : (buckleFastened ? _online : _danger),
+                            color: buckleFastened == null
+                                ? AppColors.textSecondary
+                                : (buckleFastened ? AppColors.online : AppColors.danger),
                           ),
                         ),
                       ),

@@ -10,6 +10,7 @@ import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
+import 'package:fullxpet/features/auth/utils/auth_validators.dart';
 import 'package:fullxpet/features/auth/viewmodels/login_view_model.dart';
 import 'package:fullxpet/features/auth/widgets/country_picker_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
@@ -64,7 +65,7 @@ class _LoginPageState extends State<LoginPage> {
       context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
       return;
     }
-    final bool isEmail = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(account);
+    final bool isEmail = AuthValidators.isValidEmail(account);
 
     _isSubmitting.value = true;
     final success = await viewModel.login(account, password, isEmail: isEmail);

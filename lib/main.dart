@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
-import 'package:fullxpet/core/utils/device_batch_helper.dart';
+import 'package:fullxpet/features/device/utils/device_batch_helper.dart';
 import 'package:fullxpet/locator.dart';
 import 'package:fullxpet/app.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 
 void main() async {
-  //确保引擎已绑定
+  // 确保引擎已绑定
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   // 保持原生启动图
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);

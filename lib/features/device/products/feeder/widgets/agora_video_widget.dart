@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
 
@@ -31,9 +32,8 @@ class AgoraVideoWidget extends StatefulWidget {
 }
 
 class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _divider = Color(0xFFF0EFF5);
+  /// 视频离线静默底色（深色播放器专用）
+  static const Color _offlineSurfaceBg = Color(0xFF1C1D24);
 
   RtcEngine? _engine;
   int? _remoteUid;
@@ -385,7 +385,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     // 1. 设备离线：不拉流，显示深灰静默离线态
     if (!widget.isOnline) {
       return Container(
-        color: const Color(0xFF1C1D24),
+        color: _offlineSurfaceBg,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -413,7 +413,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     if (widget.isLoading || _isInitializing) {
       return Container(
         color: Colors.black,
-        child: const Center(child: CircularProgressIndicator(color: _primary)),
+        child: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
@@ -468,7 +468,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
   /// 视频下方一体式纯白快捷条（静音 / 截图）
   Widget _buildActionBar(S s, bool enabled) {
     return Container(
-      color: Colors.white,
+      color: AppColors.cardBg,
       height: 50,
       child: Row(
         children: [
@@ -481,7 +481,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
               onTap: _toggleMute,
             ),
           ),
-          Container(width: 1, height: 20, color: _divider),
+          Container(width: 1, height: 20, color: AppColors.divider),
           Expanded(
             child: _buildActionItem(
               icon: Icons.camera_alt_outlined,
@@ -504,7 +504,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
     bool active = false,
     bool loading = false,
   }) {
-    final Color color = !enabled ? const Color(0xFFC4C4CE) : (active ? _primary : _textMain);
+    final Color color = !enabled ? AppColors.textDisabled : (active ? AppColors.primary : AppColors.textMain);
 
     return InkWell(
       onTap: enabled ? onTap : null,
@@ -513,7 +513,11 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (loading)
-              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 1.8, color: _primary))
+              const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 1.8, color: AppColors.primary),
+              )
             else
               Icon(icon, size: 18, color: color),
             const SizedBox(width: 6),

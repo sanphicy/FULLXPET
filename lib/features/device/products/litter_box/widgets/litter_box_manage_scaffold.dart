@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/models/device_log.dart';
 import 'package:fullxpet/features/device/products/litter_box/models/device_thing_model.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
-import 'package:fullxpet/features/device/widgets/device_detail_app_bar.dart';
+import 'package:fullxpet/features/device/shared/widgets/device_detail_app_bar.dart';
 import 'package:fullxpet/routes/app_router.dart';
 import 'litter_box_control_panel.dart';
 import 'litter_box_hero_card.dart';
@@ -36,16 +38,6 @@ class LitterBoxManageScaffold extends StatefulWidget {
 }
 
 class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _online = Color(0xFF8CC152);
-  static const Color _offline = Color(0xFFF39191);
-  static const Color _danger = Color(0xFFF37474);
-  static const Color _bgPage = Color(0xFFF9F9FC);
-  static const Color _textMain = Color(0xFF333333);
-  static const Color _textSub = Color(0xFF666666);
-  static const Color _textMuted = Color(0xFF8E8E9A);
-
   bool _showStickyBar = false;
 
   bool _handleScrollNotification(ScrollNotification notification, LitterBoxViewModel vm) {
@@ -104,7 +96,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
     final logs = vm.logs;
 
     return Scaffold(
-      backgroundColor: _bgPage,
+      backgroundColor: AppColors.pageBg,
       appBar: DeviceDetailAppBar(
         title: vm.deviceName,
         modelBadge: widget.modelBadge,
@@ -148,7 +140,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                       sliver: SliverToBoxAdapter(
                         child: Text(
                           s.todayLogs,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _textMain),
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textMain),
                         ),
                       ),
                     ),
@@ -162,7 +154,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                             child: SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: _primary),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
                             ),
                           ),
                         ),
@@ -171,15 +163,13 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         sliver: SliverToBoxAdapter(
-                          child: Container(
+                          child: AppCard(
+                            borderRadius: 18,
                             padding: const EdgeInsets.symmetric(vertical: 28),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: const Color(0xFFF0EFF5)),
-                            ),
+                            borderColor: AppColors.divider,
+                            showShadow: false,
                             child: Center(
-                              child: Text(s.noLogs, style: const TextStyle(fontSize: 12, color: _textMuted)),
+                              child: Text(s.noLogs, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                             ),
                           ),
                         ),
@@ -228,8 +218,8 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
-        border: const Border(bottom: BorderSide(color: Color(0xFFEEEEF5))),
+        color: AppColors.cardBg.withValues(alpha: 0.96),
+        border: const Border(bottom: BorderSide(color: AppColors.borderLight)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8, offset: const Offset(0, 3))],
       ),
       child: Row(
@@ -237,7 +227,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: isOnline ? _primaryLight : Colors.grey.shade100,
+              color: isOnline ? AppColors.primaryLight : AppColors.pillGray,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -246,12 +236,19 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: BoxDecoration(color: isOnline ? _online : _offline, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: isOnline ? AppColors.online : AppColors.offline,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 5),
                 Text(
                   vm.resolveStatusLabel(s),
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isOnline ? _primary : _textSub),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isOnline ? AppColors.primary : AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -261,19 +258,23 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: buckleFastened ? const Color(0xFFF3F8EE) : const Color(0xFFFEF2F2),
+                color: buckleFastened ? AppColors.onlineBg : AppColors.dangerBgSoft,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 buckleFastened ? s.buckleFastened : s.buckleLoose,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: buckleFastened ? _online : _danger),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: buckleFastened ? AppColors.online : AppColors.danger,
+                ),
               ),
             ),
           ],
           const Spacer(),
           Text(
             '${s.todayToilet} ${vm.todayTimes}${s.timesUnit}',
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _textSub),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -281,7 +282,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
   }
 
   Widget _buildLogTimelineItem(BuildContext context, DeviceLog log, S s) {
-    final Color barColor = log.isCatEvent ? _primary : _online;
+    final Color barColor = log.isCatEvent ? AppColors.primary : AppColors.online;
     final String timeStr = _formatLogTime(context, log.time);
     final String content = _resolveLogContent(log, s);
 
@@ -292,25 +293,15 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
           width: 62,
           child: Text(
             timeStr,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: _textMuted),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColors.textMuted),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Container(
+          child: AppCard(
+            borderRadius: 16,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFF0EFF5)),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF181828).withValues(alpha: 0.025),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
+            borderColor: AppColors.divider,
             child: Row(
               children: [
                 Container(
@@ -322,7 +313,7 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
                 Expanded(
                   child: Text(
                     content,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _textMain),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textMain),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -340,7 +331,11 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
       return const Padding(
         padding: EdgeInsets.fromLTRB(0, 16, 0, 28),
         child: Center(
-          child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: _primary)),
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+          ),
         ),
       );
     }
@@ -352,8 +347,8 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
           child: GestureDetector(
             onTap: vm.loadMoreTodayLogs,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Text(s.loadMore, style: TextStyle(fontSize: 12, color: _textMuted)),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text(s.loadMore, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
             ),
           ),
         ),
@@ -362,9 +357,9 @@ class _LitterBoxManageScaffoldState extends State<LitterBoxManageScaffold> {
 
     if (vm.logs.isNotEmpty) {
       return Padding(
-        padding: EdgeInsets.fromLTRB(0, 14, 0, 28),
+        padding: const EdgeInsets.fromLTRB(0, 14, 0, 28),
         child: Center(
-          child: Text(s.allLogsShown, style: TextStyle(fontSize: 11, color: Color(0xFFB4B4BF))),
+          child: Text(s.allLogsShown, style: const TextStyle(fontSize: 11, color: AppColors.textDisabled)),
         ),
       );
     }

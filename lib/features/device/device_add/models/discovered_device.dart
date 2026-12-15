@@ -28,20 +28,24 @@ class HoogetProductCatalog {
     return '';
   }
 
-  /// 本地内置保底图标（仅用于列表 UI 在查不到网络图或网卡时兜底显示）
+  /// 本地内置保底图标（优先读取 ProductConstants 能力注册表，未匹配 PID 时再按广播名关键字回退）
   static String resolveFallbackAsset(String deviceName, String pid) {
-    final upper = deviceName.trim().toUpperCase();
-    if (pid == ProductConstants.pidFeeder || upper.contains('FULLXPETFEED') || upper.contains('FEED')) {
-      return 'assets/images/product-feeder.png';
+    final registeredAsset = ProductConstants.resolveFallbackAsset(pid);
+    if (registeredAsset.isNotEmpty) {
+      return registeredAsset;
     }
-    if (pid == ProductConstants.pidLitterBoxV4 || upper.contains('FULLXPET-V4') || upper.contains('V4')) {
-      return 'assets/images/product-v4.png';
+    final upper = deviceName.trim().toUpperCase();
+    if (upper.contains('FULLXPETFEED') || upper.contains('FEED')) {
+      return ProductConstants.assetFeeder;
+    }
+    if (upper.contains('FULLXPET-V4') || upper.contains('V4')) {
+      return ProductConstants.assetLitterBoxV4;
     }
     if (upper.contains('FULLXPET-V3') ||
         upper.contains('V3') ||
         upper.contains('PETLUX') ||
         upper.contains('FULLXPET')) {
-      return 'assets/images/product-pic.png';
+      return ProductConstants.assetLitterBoxV3;
     }
     return '';
   }

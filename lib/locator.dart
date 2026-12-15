@@ -4,11 +4,11 @@ import 'package:fullxpet/common/config/app_config.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/providers/user_provider.dart';
 import 'package:fullxpet/common/repositories/home_repository.dart';
+import 'package:fullxpet/common/services/region_service.dart';
 import 'package:fullxpet/core/hardware/bluetooth_manager.dart';
 import 'package:fullxpet/core/hardware/mqtt_manager.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/services/nav_service.dart';
-import 'package:fullxpet/core/services/region_service.dart';
 import 'package:fullxpet/core/services/session_manager.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
 import 'package:fullxpet/features/auth/repositories/auth_repository.dart';
@@ -16,10 +16,10 @@ import 'package:fullxpet/features/device/device_add/repositories/device_add_repo
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/products/feeder/repositories/feeder_audio_repository.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
+import 'package:fullxpet/features/feedback/repositories/feedback_repository.dart';
 import 'package:fullxpet/features/health/repositories/health_repository.dart';
 import 'package:fullxpet/features/pet/pet_provider.dart';
 import 'package:fullxpet/features/pet/repositories/pet_repository.dart';
-import 'package:fullxpet/features/user/repositories/feedback_repository.dart';
 import 'package:fullxpet/features/user/repositories/user_repository.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
@@ -35,9 +35,7 @@ void setupLocator({AppConfig? config}) {
 
   // 统一会话管理器：集中注册各模块登出清理钩子，彻底解除 UserProvider 对业务模块的反向依赖
   locator.registerLazySingleton<SessionManager>(() {
-    final manager = SessionManager(
-      onSessionCleared: () => NavService.go(AppRoutes.login),
-    );
+    final manager = SessionManager(onSessionCleared: () => NavService.go(AppRoutes.login));
     manager.registerCleanup(() => locator<HomeRepository>().clearCache());
     manager.registerCleanup(() => locator<DeviceRepository>().clearPool());
     manager.registerCleanup(() => locator<DeviceProvider>().reset());
@@ -57,9 +55,7 @@ void setupLocator({AppConfig? config}) {
   );
 
   // 硬件通信服务
-  locator.registerLazySingleton<BluetoothManager>(
-    () => BluetoothManager()..init(),
-  );
+  locator.registerLazySingleton<BluetoothManager>(() => BluetoothManager()..init());
   locator.registerLazySingleton<MqttManager>(() => MqttManager());
 
   // 区域与数据中心服务
@@ -69,12 +65,8 @@ void setupLocator({AppConfig? config}) {
   locator.registerLazySingleton<HomeRepository>(() => HomeRepository());
   locator.registerLazySingleton<AuthRepository>(() => AuthRepository());
   locator.registerLazySingleton<DeviceRepository>(() => DeviceRepository());
-  locator.registerLazySingleton<DeviceAddRepository>(
-    () => DeviceAddRepository(),
-  );
-  locator.registerLazySingleton<FeederAudioRepository>(
-    () => FeederAudioRepository(),
-  );
+  locator.registerLazySingleton<DeviceAddRepository>(() => DeviceAddRepository());
+  locator.registerLazySingleton<FeederAudioRepository>(() => FeederAudioRepository());
   locator.registerLazySingleton<UserRepository>(() => UserRepository());
   locator.registerLazySingleton<FeedbackRepository>(() => FeedbackRepository());
   locator.registerLazySingleton<PetRepository>(() => PetRepository());

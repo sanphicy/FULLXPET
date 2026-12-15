@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
-import 'package:fullxpet/common/widgets/app_avatar.dart';
-import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
-import 'package:fullxpet/common/widgets/app_device_image.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
-import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
@@ -21,6 +16,9 @@ import 'package:fullxpet/routes/app_router.dart';
 import '../models/pet_dto.dart';
 import '../pet_provider.dart';
 import '../widgets/breed_picker_sheet.dart';
+import '../widgets/pet_avatar_section.dart';
+import '../widgets/pet_bound_devices_card.dart';
+import '../widgets/pet_device_multi_picker_sheet.dart';
 import '../widgets/pet_photo_guide_sheet.dart';
 import '../widgets/pet_photo_section.dart';
 
@@ -62,17 +60,17 @@ class _PetEditPageState extends State<PetEditPage> {
     return !_selectedDeviceIds.containsAll(_initialDeviceIds);
   }
 
-  /// 判断单台设备是否属于需要 AI 视觉识别的设备（优先匹配 linkType，再匹配 productId）
+  /// 判断单台设备是否属于需要 AI 视觉识别的设备（优先匹配 linkType，再查询产品能力注册表）
   bool _isAiRecognitionDevice(String deviceId, List<DeviceItemDto> allDevices) {
     for (final linked in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[]) {
       if (linked.deviceId == deviceId) {
         if (linked.linkType.trim().toLowerCase() == 'feeder') return true;
-        if (ProductConstants.isFeeder(linked.productId.trim().toLowerCase())) return true;
+        if (ProductConstants.supportsAiRecognition(linked.productId)) return true;
       }
     }
     for (final device in allDevices) {
       if (device.deviceId == deviceId) {
-        if (ProductConstants.isFeeder(device.productId.trim().toLowerCase())) return true;
+        if (ProductConstants.supportsAiRecognition(device.productId)) return true;
       }
     }
     return false;
@@ -238,214 +236,35 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  String _resolveDeviceImageUrl(DeviceProvider deviceProvider, {DeviceItemDto? deviceItem, String productId = ''}) {
-    if (deviceItem != null) {
-      return deviceProvider.resolveImageUrl(deviceItem);
-    }
-    if (productId.isNotEmpty) {
-      return locator<DeviceRepository>().getProduct(productId)?.thumbnailUrl ?? '';
-    }
-    return '';
-  }
-
   /// 多选设备弹窗（新增与编辑共用；新关联喂食器时联动提示照片数量）
-  void _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) {
+  Future<void> _showDeviceMultiPickerDialog(BuildContext context, List<DeviceItemDto> devices) async {
     final s = S.of(context)!;
     final deviceProvider = context.read<DeviceProvider>();
-    final Set<String> tempSelected = Set<String>.from(_selectedDeviceIds);
     final bool wasAiDevice = _hasAiRecognitionDevice(devices);
 
-    AppBottomSheet.show<void>(
+    final picked = await PetDeviceMultiPickerSheet.show(
       context,
-      maxHeightFactor: 0.7,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (sheetCtx, setSheetState) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              s.selectBoundDevices,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              s.multiDeviceSubtitle,
-                              style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close_rounded, size: 20, color: AppColors.textHint),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1, color: AppColors.divider),
-                Flexible(
-                  child: devices.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 36),
-                          child: Center(
-                            child: Text(
-                              s.noBindableDevice,
-                              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          shrinkWrap: true,
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                          itemCount: devices.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (_, index) {
-                            final d = devices[index];
-                            final isSelected = tempSelected.contains(d.deviceId);
-                            final displayId = deviceProvider.resolveDisplayId(d);
-
-                            return _buildDevicePickerOption(
-                              title: d.nickname.isNotEmpty ? d.nickname : displayId,
-                              subtitle: 'ID: $displayId',
-                              imageUrl: _resolveDeviceImageUrl(deviceProvider, deviceItem: d),
-                              isSelected: isSelected,
-                              onTap: () {
-                                setSheetState(() {
-                                  if (isSelected) {
-                                    tempSelected.remove(d.deviceId);
-                                  } else {
-                                    tempSelected.add(d.deviceId);
-                                  }
-                                });
-                              },
-                            );
-                          },
-                        ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _selectedDeviceIds
-                            ..clear()
-                            ..addAll(tempSelected);
-                        });
-                        Navigator.pop(ctx);
-
-                        // 若本次新勾选了 AI 识别设备，根据当前照片状态给予轻量提示
-                        final isNowAiDevice = _hasAiRecognitionDevice(devices);
-                        if (!wasAiDevice && isNowAiDevice && mounted) {
-                          if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
-                            context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
-                          } else if (_avatarPath.isEmpty || _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
-                            context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
-                          }
-                        }
-                      },
-                      child: Text(
-                        tempSelected.isEmpty ? s.confirmNoBind : s.confirmSelectedDevices(tempSelected.length),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      devices: devices,
+      initialSelectedIds: _selectedDeviceIds,
+      deviceProvider: deviceProvider,
     );
-  }
+    if (picked == null || !mounted) return;
 
-  Widget _buildDevicePickerOption({
-    required String title,
-    required String subtitle,
-    required String imageUrl,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surfaceGray,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              AppDeviceImage(
-                imageUrl: imageUrl,
-                width: 38,
-                height: 38,
-                borderRadius: 11,
-                padding: const EdgeInsets.all(4),
-                backgroundColor: AppColors.cardBg,
-                placeholderIcon: Icons.devices_rounded,
-                placeholderColor: isSelected ? AppColors.primary : AppColors.textMuted,
-                placeholderIconSize: 19,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected ? AppColors.primary : AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                size: 21,
-                color: isSelected ? AppColors.primary : AppColors.textDisabled,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    setState(() {
+      _selectedDeviceIds
+        ..clear()
+        ..addAll(picked);
+    });
+
+    // 若本次新勾选了 AI 识别设备，根据当前照片状态给予轻量提示
+    final isNowAiDevice = _hasAiRecognitionDevice(devices);
+    if (!wasAiDevice && isNowAiDevice && mounted) {
+      if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
+        context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
+      } else if (_avatarPath.isEmpty || _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
+        context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
+      }
+    }
   }
 
   Future<void> _pickBirthDate() async {
@@ -643,88 +462,12 @@ class _PetEditPageState extends State<PetEditPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 头像区：有图时点头像预览大图，点相机图标直接更换
-                  Center(
+                  PetAvatarSection(
                     key: _avatarSectionKey,
-                    child: Column(
-                      children: [
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                if (_avatarDisplay.isNotEmpty) {
-                                  AppImagePreview.showSingle(
-                                    context,
-                                    imageUrl: _avatarDisplay,
-                                    title: s.petAvatar,
-                                    actionLabel: s.replaceAvatar,
-                                    actionIcon: Icons.photo_camera_outlined,
-                                    onAction: () => _showImagePicker(isAvatar: true),
-                                  );
-                                } else {
-                                  _showImagePicker(isAvatar: true);
-                                }
-                              },
-                              child: AppAvatar(avatarUrl: _avatarDisplay, radius: 46),
-                            ),
-                            if (_isUploadingAvatar)
-                              Container(
-                                width: 92,
-                                height: 92,
-                                decoration: const BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
-                                child: const Center(
-                                  child: SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              right: 0,
-                              bottom: 0,
-                              child: GestureDetector(
-                                onTap: () => _showImagePicker(isAvatar: true),
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                                  child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        GestureDetector(
-                          onTap: () => _showImagePicker(isAvatar: true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.center_focus_weak_rounded, size: 13.5, color: AppColors.primary),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    isAiDevice ? s.aiAvatarHint : s.avatarHint,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    avatarDisplay: _avatarDisplay,
+                    isUploading: _isUploadingAvatar,
+                    isAiDevice: isAiDevice,
+                    onPickAvatar: () => _showImagePicker(isAvatar: true),
                   ),
                   const SizedBox(height: 20),
 
@@ -823,7 +566,14 @@ class _PetEditPageState extends State<PetEditPage> {
                   const SizedBox(height: 16),
 
                   // 绑定设备卡片（新增与编辑共用，支持多选与改绑）
-                  _buildBoundDevicesCard(context, deviceProvider),
+                  PetBoundDevicesCard(
+                    selectedDeviceIds: _selectedDeviceIds,
+                    initialDeviceIds: _initialDeviceIds,
+                    isEditMode: _isEditMode,
+                    initialLinkedDevices: widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[],
+                    deviceProvider: deviceProvider,
+                    onEditBindingTap: () => _showDeviceMultiPickerDialog(context, deviceProvider.devices),
+                  ),
                   const SizedBox(height: 16),
 
                   // 宠物照片墙（根据是否绑定喂食器自动切换 5 张 / 2 张模式 + 大图预览）
@@ -982,239 +732,6 @@ class _PetEditPageState extends State<PetEditPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// 绑定设备统一卡片（展示已选设备 + 支持点击多选/改绑）
-  Widget _buildBoundDevicesCard(BuildContext context, DeviceProvider deviceProvider) {
-    final s = S.of(context)!;
-    final allDevices = deviceProvider.devices;
-    final linkedMap = <String, LinkedDeviceDto>{
-      for (final d in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[])
-        if (d.deviceId.isNotEmpty) d.deviceId: d,
-    };
-    final deviceMap = <String, DeviceItemDto>{
-      for (final d in allDevices)
-        if (d.deviceId.isNotEmpty) d.deviceId: d,
-    };
-
-    final selectedList = _selectedDeviceIds.toList();
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          s.boundDevices,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (selectedList.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Text(
-                          s.deviceUnit(selectedList.length),
-                          style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: () => _showDeviceMultiPickerDialog(context, allDevices),
-                  icon: Icon(
-                    selectedList.isEmpty ? Icons.add_link_rounded : Icons.tune_rounded,
-                    size: 15,
-                    color: AppColors.primary,
-                  ),
-                  label: Text(
-                    selectedList.isEmpty ? s.selectDevice : s.modifyBinding,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.primary, fontWeight: FontWeight.w600),
-                  ),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (selectedList.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: GestureDetector(
-                onTap: () => _showDeviceMultiPickerDialog(context, allDevices),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  decoration: BoxDecoration(color: AppColors.surfaceGray, borderRadius: BorderRadius.circular(14)),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.link_off_rounded, size: 18, color: AppColors.textDisabled),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(s.noBoundDevice, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
-                      ),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: AppColors.textDisabled),
-                    ],
-                  ),
-                ),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                children: List.generate(selectedList.length, (index) {
-                  final id = selectedList[index];
-                  final linked = linkedMap[id];
-                  final deviceItem = deviceMap[id];
-
-                  final productId = (deviceItem?.productId.isNotEmpty == true)
-                      ? deviceItem!.productId
-                      : (linked?.productId ?? '');
-                  final displayName = (deviceItem?.nickname.isNotEmpty == true)
-                      ? deviceItem!.nickname
-                      : ((linked?.nickname.isNotEmpty == true) ? linked!.nickname : id);
-                  final displayId = deviceItem != null ? deviceProvider.resolveDisplayId(deviceItem) : id;
-                  final linkedDateStr = (linked != null && linked.linkedAt > 0)
-                      ? _formatDateFromTimestamp(linked.linkedAt)
-                      : '';
-                  final isNewlyAdded = _isEditMode && !_initialDeviceIds.contains(id);
-
-                  return Padding(
-                    padding: EdgeInsets.only(top: index == 0 ? 0 : 10),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: AppColors.surfaceGray, borderRadius: BorderRadius.circular(14)),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          AppDeviceImage(
-                            imageUrl: _resolveDeviceImageUrl(
-                              deviceProvider,
-                              deviceItem: deviceItem,
-                              productId: productId,
-                            ),
-                            width: 40,
-                            height: 40,
-                            borderRadius: 12,
-                            padding: const EdgeInsets.all(4),
-                            backgroundColor: AppColors.cardBg,
-                            placeholderIcon: Icons.devices_rounded,
-                            placeholderColor: AppColors.primary,
-                            placeholderIconSize: 20,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      displayName,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textMain,
-                                      ),
-                                    ),
-                                    if (isNewlyAdded)
-                                      _buildDeviceTag(
-                                        label: s.pendingSave,
-                                        bgColor: AppColors.warningBg,
-                                        textColor: AppColors.warningAmber,
-                                      ),
-                                    if (linked?.isPrimary == true)
-                                      _buildDeviceTag(
-                                        label: s.primaryDevice,
-                                        bgColor: AppColors.primary.withValues(alpha: 0.12),
-                                        textColor: AppColors.primary,
-                                      ),
-                                    if (linked?.isDefaultOnDevice == true)
-                                      _buildDeviceTag(
-                                        label: s.defaultPet,
-                                        bgColor: AppColors.successBgSoft,
-                                        textColor: AppColors.successDark,
-                                      ),
-                                  ],
-                                ),
-                                if (linkedDateStr.isNotEmpty) ...[
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    s.boundOn(linkedDateStr),
-                                    style: const TextStyle(fontSize: 11.5, color: AppColors.textMuted),
-                                  ),
-                                ],
-                                if (displayId.isNotEmpty) ...[
-                                  const SizedBox(height: 3),
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () async {
-                                      await Clipboard.setData(ClipboardData(text: displayId));
-                                      if (mounted) {
-                                        context.showAppToast(message: s.deviceIdCopied, type: AppToastType.success);
-                                      }
-                                    },
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            'ID: $displayId',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 11, color: AppColors.textHint),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        const Icon(Icons.copy_rounded, size: 12, color: AppColors.textHint),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDeviceTag({required String label, required Color bgColor, required Color textColor}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(6)),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 10, color: textColor, fontWeight: FontWeight.w600),
       ),
     );
   }

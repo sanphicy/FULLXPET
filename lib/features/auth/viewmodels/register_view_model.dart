@@ -1,11 +1,11 @@
+import 'package:fullxpet/common/models/country_dto.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
-import 'package:fullxpet/core/services/region_service.dart';
+import 'package:fullxpet/common/services/region_service.dart';
 import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
 import 'package:fullxpet/features/auth/repositories/auth_repository.dart';
 import 'package:fullxpet/locator.dart';
-import 'package:fullxpet/common/models/country_dto.dart';
 
 class RegisterViewModel extends BaseProvider {
   final AuthRepository _authRepo = locator<AuthRepository>();

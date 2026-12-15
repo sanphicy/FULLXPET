@@ -7,8 +7,8 @@ import 'package:provider/provider.dart';
 
 import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/pages/web_view_page.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
-import 'package:fullxpet/common/widgets/web_view_page.dart';
 import 'package:fullxpet/core/services/nav_service.dart';
 
 // Splash
@@ -16,9 +16,9 @@ import 'package:fullxpet/features/splash/pages/splash_page.dart';
 import 'package:fullxpet/features/splash/pages/welcome_page.dart';
 
 // Auth
-import 'package:fullxpet/features/auth/page/forgot_password_page.dart';
-import 'package:fullxpet/features/auth/page/login_page.dart';
-import 'package:fullxpet/features/auth/page/register_page.dart';
+import 'package:fullxpet/features/auth/pages/forgot_password_page.dart';
+import 'package:fullxpet/features/auth/pages/login_page.dart';
+import 'package:fullxpet/features/auth/pages/register_page.dart';
 import 'package:fullxpet/features/auth/viewmodels/forgot_password_view_model.dart';
 import 'package:fullxpet/features/auth/viewmodels/login_view_model.dart';
 import 'package:fullxpet/features/auth/viewmodels/register_view_model.dart';
@@ -48,14 +48,16 @@ import 'package:fullxpet/features/device/products/feeder/pages/feeder_audio_page
 
 // User
 import 'package:fullxpet/features/user/pages/about_us_page.dart';
-import 'package:fullxpet/features/user/pages/feedback_page.dart';
 import 'package:fullxpet/features/user/pages/personal_info_page.dart';
-import 'package:fullxpet/features/user/pages/feedback_detail_page.dart';
-import 'package:fullxpet/features/user/pages/feedback_list_page.dart';
+
+// Feedback
+import 'package:fullxpet/features/feedback/pages/feedback_detail_page.dart';
+import 'package:fullxpet/features/feedback/pages/feedback_list_page.dart';
+import 'package:fullxpet/features/feedback/pages/feedback_page.dart';
 
 // 统计
 import 'package:fullxpet/features/health/pages/health_stats_page.dart';
-import 'package:fullxpet/features/health/providers/health_stats_provider.dart';
+import 'package:fullxpet/features/health/viewmodels/health_stats_provider.dart';
 
 class AppRoutes {
   // Splash & Auth

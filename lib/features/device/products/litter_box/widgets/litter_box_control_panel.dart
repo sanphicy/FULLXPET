@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
+import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/features/device/products/litter_box/models/device_thing_model.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
 
@@ -10,10 +12,9 @@ class LitterBoxControlPanel extends StatelessWidget {
 
   const LitterBoxControlPanel({super.key, this.showPlasmaAction = false, this.showEmptyAction = true});
 
-  static const Color _primary = Color(0xFF917CEE);
-  static const Color _primaryLight = Color(0xFFF3F0FF);
-  static const Color _pillGray = Color(0xFFF0EFF5);
-  static const Color _textSub = Color(0xFF666666);
+  /// 深紫底栏激活态强调色（高对比度浅黄高亮）
+  static const Color _dockHighlightBorder = Color(0xFFFCD34D);
+  static const Color _dockHighlightText = Color(0xFFFDE68A);
 
   @override
   Widget build(BuildContext context) {
@@ -21,19 +22,9 @@ class LitterBoxControlPanel extends StatelessWidget {
     final vm = context.watch<LitterBoxViewModel>();
     final isBusy = vm.isLoading || vm.isOperating;
 
-    return Container(
+    return AppCard(
+      borderRadius: 24,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF181828).withValues(alpha: 0.035),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -42,18 +33,18 @@ class LitterBoxControlPanel extends StatelessWidget {
             children: [
               Text(
                 s.workMode,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: _textSub),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
               ),
               const SizedBox(width: 8),
               Flexible(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(color: _primaryLight, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
                   child: Text(
                     vm.modeSubParamText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: _primary),
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
                   ),
                 ),
               ),
@@ -95,10 +86,10 @@ class LitterBoxControlPanel extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             decoration: BoxDecoration(
-              color: _primary,
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
-                BoxShadow(color: _primary.withValues(alpha: 0.24), blurRadius: 12, offset: const Offset(0, 4)),
+                BoxShadow(color: AppColors.primary.withValues(alpha: 0.24), blurRadius: 12, offset: const Offset(0, 4)),
               ],
             ),
             child: Row(
@@ -160,10 +151,16 @@ class LitterBoxControlPanel extends StatelessWidget {
           height: 104,
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: isActive ? _primary : _pillGray,
+            color: isActive ? AppColors.primary : AppColors.pillGray,
             borderRadius: BorderRadius.circular(28),
             boxShadow: isActive
-                ? [BoxShadow(color: _primary.withValues(alpha: 0.26), blurRadius: 12, offset: const Offset(0, 4))]
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.26),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
                 : null,
           ),
           child: Column(
@@ -172,8 +169,8 @@ class LitterBoxControlPanel extends StatelessWidget {
               Container(
                 width: 44,
                 height: 44,
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(icon, color: isActive ? _primary : Colors.grey.shade400, size: 22),
+                decoration: const BoxDecoration(color: AppColors.cardBg, shape: BoxShape.circle),
+                child: Icon(icon, color: isActive ? AppColors.primary : AppColors.textDisabled, size: 22),
               ),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -181,7 +178,7 @@ class LitterBoxControlPanel extends StatelessWidget {
                   title,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: isActive ? Colors.white : _textSub,
+                    color: isActive ? Colors.white : AppColors.textSecondary,
                     fontSize: 11,
                     height: 1.15,
                     fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
@@ -219,11 +216,11 @@ class LitterBoxControlPanel extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.cardBg,
                     shape: BoxShape.circle,
-                    border: isHighlighted ? Border.all(color: const Color(0xFFFCD34D), width: 2) : null,
+                    border: isHighlighted ? Border.all(color: _dockHighlightBorder, width: 2) : null,
                   ),
-                  child: Icon(icon, color: _primary, size: 20),
+                  child: Icon(icon, color: AppColors.primary, size: 20),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -232,7 +229,7 @@ class LitterBoxControlPanel extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: isHighlighted ? const Color(0xFFFDE68A) : Colors.white,
+                    color: isHighlighted ? _dockHighlightText : Colors.white,
                     fontSize: 10.5,
                     height: 1.15,
                     fontWeight: FontWeight.bold,

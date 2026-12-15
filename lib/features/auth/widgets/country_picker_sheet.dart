@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
+import 'package:fullxpet/common/services/region_service.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
-import 'package:fullxpet/core/services/region_service.dart';
 import 'package:fullxpet/locator.dart';
 
 class CountryPickerSheet {

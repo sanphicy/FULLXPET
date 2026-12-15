@@ -1,8 +1,8 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/verify_code_countdown_button.dart';
 import 'package:fullxpet/features/user/viewmodels/user_view_model.dart';
 
 class DeleteAccountDialog extends StatefulWidget {
@@ -25,44 +25,12 @@ class DeleteAccountDialog extends StatefulWidget {
 
 class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   final TextEditingController _codeController = TextEditingController();
-  Timer? _timer;
-  int _countdown = 0;
-  bool _isSending = false;
   bool _isSubmitting = false;
 
   @override
   void dispose() {
-    _timer?.cancel();
     _codeController.dispose();
     super.dispose();
-  }
-
-  void _startCountdown(int seconds) {
-    _timer?.cancel();
-    setState(() => _countdown = seconds);
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      if (_countdown > 1) {
-        setState(() => _countdown--);
-      } else {
-        t.cancel();
-        setState(() => _countdown = 0);
-      }
-    });
-  }
-
-  Future<void> _handleSendCode() async {
-    setState(() => _isSending = true);
-    final cd = await widget.vm.sendDeleteAccountCode();
-    if (!mounted) return;
-    setState(() => _isSending = false);
-
-    if (cd > 0) {
-      _startCountdown(cd);
-    }
   }
 
   Future<void> _handleSubmit(S s) async {
@@ -79,7 +47,6 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     setState(() => _isSubmitting = false);
 
     if (ok) {
-      _timer?.cancel();
       Navigator.pop(context);
     }
   }
@@ -133,22 +100,10 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: (_countdown > 0 || _isSending || _isSubmitting) ? null : _handleSendCode,
-                    child: _isSending
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                          )
-                        : Text(
-                            _countdown > 0 ? '${_countdown}s' : s.sendCode,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: _countdown > 0 ? AppColors.textHint : AppColors.primary,
-                            ),
-                          ),
+                  VerifyCodeCountdownButton(
+                    style: VerifyCodeButtonStyle.text,
+                    enabled: !_isSubmitting,
+                    onSendCode: widget.vm.sendDeleteAccountCode,
                   ),
                 ],
               ),

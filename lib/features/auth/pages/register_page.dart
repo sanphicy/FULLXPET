@@ -1,38 +1,41 @@
-import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:fullxpet/common/config/app_constants.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/models/country_dto.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
+import 'package:fullxpet/common/widgets/privacy_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/responsive_layout.dart';
-import 'package:fullxpet/features/auth/viewmodels/forgot_password_view_model.dart';
+import 'package:fullxpet/common/widgets/verify_code_countdown_button.dart';
+import 'package:fullxpet/features/auth/utils/auth_validators.dart';
+import 'package:fullxpet/features/auth/viewmodels/register_view_model.dart';
 import 'package:fullxpet/features/auth/widgets/auth_tab_bar.dart';
 import 'package:fullxpet/features/auth/widgets/auth_underlined_field.dart';
 import 'package:fullxpet/features/auth/widgets/country_picker_sheet.dart';
 import 'package:fullxpet/routes/app_router.dart';
 
-class ForgotPasswordPage extends StatefulWidget {
-  const ForgotPasswordPage({super.key});
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
 
   @override
-  State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
+  State<RegisterPage> createState() => _RegisterPageState();
 }
 
-class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
+class _RegisterPageState extends State<RegisterPage> {
   int _tabIndex = 0;
   final TextEditingController _accountCtrl = TextEditingController();
   final TextEditingController _codeCtrl = TextEditingController();
   final TextEditingController _passwordCtrl = TextEditingController();
   final TextEditingController _confirmPasswordCtrl = TextEditingController();
   final ValueNotifier<bool> _isSubmitting = ValueNotifier(false);
-  final ValueNotifier<bool> _isSendingCode = ValueNotifier(false);
+  final VerifyCodeCountdownController _countdownCtrl = VerifyCodeCountdownController();
+  bool _agreedToTerms = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  int _countdown = 0;
-  Timer? _countdownTimer;
 
   @override
   void initState() {
@@ -52,36 +55,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
     _isSubmitting.dispose();
-    _isSendingCode.dispose();
-    _countdownTimer?.cancel();
     super.dispose();
   }
 
-  void _startCountdown(int seconds) {
-    _countdownTimer?.cancel();
-    setState(() => _countdown = seconds);
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_countdown > 1) {
-        setState(() => _countdown--);
-      } else {
-        setState(() => _countdown = 0);
-        timer.cancel();
-      }
-    });
-  }
-
-  void _resetCountdown() {
-    _countdownTimer?.cancel();
-    if (_countdown != 0 && mounted) {
-      setState(() => _countdown = 0);
-    }
-  }
-
-  Future<void> _handleResetPassword(ForgotPasswordViewModel viewModel, S s) async {
+  Future<void> _handleRegister(RegisterViewModel viewModel, S s) async {
     final account = _accountCtrl.text.trim();
     final code = _codeCtrl.text.trim();
     final pwd = _passwordCtrl.text.trim();
@@ -93,18 +70,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     }
 
     final isPhoneMode = _tabIndex == 0;
-    if (isPhoneMode) {
-      final bool isPhone = RegExp(r'^\d{5,15}$').hasMatch(account);
-      if (!isPhone) {
-        context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
-        return;
-      }
-    } else {
-      final bool isEmail = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(account);
-      if (!isEmail) {
-        context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
-        return;
-      }
+    if (!AuthValidators.isValidAccount(account, isPhoneMode: isPhoneMode)) {
+      context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
+      return;
     }
 
     if (pwd != confirmPwd) {
@@ -112,28 +80,32 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       return;
     }
 
+    if (!_agreedToTerms) {
+      final allowed = await PrivacyBottomSheet.show(context, AppColors.primary);
+      if (!mounted) return;
+      if (allowed) {
+        setState(() => _agreedToTerms = true);
+      } else {
+        return;
+      }
+    }
+
     FocusManager.instance.primaryFocus?.unfocus();
     _isSubmitting.value = true;
 
-    final success = await viewModel.resetPassword(
-      account: account,
-      newPassword: pwd,
-      code: code,
-      isPhoneMode: isPhoneMode,
-    );
+    final success = await viewModel.register(account: account, password: pwd, code: code, isPhoneMode: isPhoneMode);
     if (!mounted) return;
     _isSubmitting.value = false;
 
     if (success) {
-      context.showAppToast(message: s.resetPasswordSuccess, type: AppToastType.success);
-      context.go(AppRoutes.login);
+      context.go(AppRoutes.home);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    final viewModel = context.read<ForgotPasswordViewModel>();
+    final viewModel = context.read<RegisterViewModel>();
     final isPhoneMode = _tabIndex == 0;
 
     return Scaffold(
@@ -159,13 +131,12 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 const SizedBox(height: 16),
                 Center(
                   child: Text(
-                    s.forgotPassword,
+                    s.createAccount,
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
                   ),
                 ),
                 const SizedBox(height: 20),
 
-                // 手机号 / 邮箱 切换 Tab
                 AuthTabBar(
                   selectedIndex: _tabIndex,
                   onTabChanged: (index) {
@@ -174,14 +145,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         _tabIndex = index;
                         _accountCtrl.clear();
                       });
-                      _resetCountdown();
+                      _countdownCtrl.reset();
                     }
                   },
                 ),
                 const SizedBox(height: 24),
 
-                // 统一国家选择行（手机模式带区号，邮箱模式带国家名）
-                Selector<ForgotPasswordViewModel, CountryDto?>(
+                Selector<RegisterViewModel, CountryDto?>(
                   selector: (_, vm) => vm.currentCountry,
                   builder: (context, currentCountry, _) {
                     final String displayLabel = currentCountry != null
@@ -220,7 +190,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   },
                 ),
 
-                // 账号输入框
                 AuthUnderlinedField(
                   controller: _accountCtrl,
                   hintText: isPhoneMode ? s.phoneLogin : s.emailLogin,
@@ -237,76 +206,38 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       : null,
                 ),
 
-                // 验证码输入框
                 AuthUnderlinedField(
                   controller: _codeCtrl,
                   hintText: s.enterCode,
                   icon: Icons.verified_user_outlined,
                   keyboardType: TextInputType.number,
-                  trailing: ValueListenableBuilder<bool>(
-                    valueListenable: _isSendingCode,
-                    builder: (context, isSending, child) {
-                      return SizedBox(
-                        height: 32,
-                        child: ElevatedButton(
-                          onPressed: (_countdown > 0 || isSending)
-                              ? null
-                              : () async {
-                                  final target = _accountCtrl.text.trim();
-                                  if (target.isEmpty) {
-                                    context.showAppToast(
-                                      message: isPhoneMode ? s.phoneLogin : s.emailLogin,
-                                      type: AppToastType.warning,
-                                    );
-                                    return;
-                                  }
-                                  FocusManager.instance.primaryFocus?.unfocus();
-                                  _isSendingCode.value = true;
-                                  final cooldown = await viewModel.sendVerifyCode(target, isPhoneMode);
-                                  if (!mounted) return;
-                                  _isSendingCode.value = false;
-                                  if (cooldown > 0) {
-                                    _startCountdown(cooldown);
-                                  }
-                                },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            disabledBackgroundColor: AppColors.border,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                          ),
-                          child: isSending
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              : Text(
-                                  _countdown > 0 ? '${_countdown}s' : s.sendCode,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
-                      );
+                  trailing: VerifyCodeCountdownButton(
+                    controller: _countdownCtrl,
+                    style: VerifyCodeButtonStyle.filled,
+                    onSendCode: () async {
+                      final target = _accountCtrl.text.trim();
+                      if (target.isEmpty) {
+                        context.showAppToast(
+                          message: isPhoneMode ? s.phoneLogin : s.emailLogin,
+                          type: AppToastType.warning,
+                        );
+                        return 0;
+                      }
+                      FocusManager.instance.primaryFocus?.unfocus();
+                      return viewModel.sendVerifyCode(target, isPhoneMode);
                     },
                   ),
                 ),
 
-                // 新密码输入框
                 AuthUnderlinedField(
                   controller: _passwordCtrl,
-                  hintText: s.newPasswordHint,
+                  hintText: s.passwordHint,
                   icon: Icons.lock_outline,
                   isPassword: true,
                   obscureText: _obscurePassword,
                   onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
                 ),
 
-                // 确认新密码输入框
                 AuthUnderlinedField(
                   controller: _confirmPasswordCtrl,
                   hintText: s.confirmPasswordHint,
@@ -317,7 +248,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 ),
                 const SizedBox(height: 32),
 
-                // 提交按钮
                 ValueListenableBuilder<bool>(
                   valueListenable: _isSubmitting,
                   builder: (context, isSubmitting, child) {
@@ -325,7 +255,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: isSubmitting ? null : () => _handleResetPassword(viewModel, s),
+                        onPressed: isSubmitting ? null : () => _handleRegister(viewModel, s),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -338,7 +268,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                               )
-                            : Text(s.confirm, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            : Text(s.register, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       ),
                     );
                   },
@@ -347,11 +277,60 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 Center(
                   child: TextButton(
                     onPressed: () => context.go(AppRoutes.login),
-                    child: Text(
-                      s.rememberPasswordGoLogin,
-                      style: const TextStyle(color: AppColors.textHint, fontSize: 13),
-                    ),
+                    child: Text(s.hasAccountGoLogin, style: const TextStyle(color: AppColors.textHint, fontSize: 13)),
                   ),
+                ),
+                const SizedBox(height: 24),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() => _agreedToTerms = !_agreedToTerms),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: _agreedToTerms ? AppColors.primary : AppColors.textHint, width: 1),
+                          color: _agreedToTerms ? AppColors.primary : Colors.transparent,
+                        ),
+                        child: _agreedToTerms ? const Icon(Icons.check, size: 12, color: Colors.white) : null,
+                      ),
+                    ),
+                    RichText(
+                      text: TextSpan(
+                        style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+                        children: [
+                          TextSpan(text: s.agreePrefix),
+                          TextSpan(
+                            text: s.userAgreement,
+                            style: const TextStyle(color: AppColors.primary),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () {
+                                context.push(
+                                  AppRoutes.webView,
+                                  extra: {'title': s.userAgreement, 'url': AppConstants.userAgreementUrl},
+                                );
+                              },
+                          ),
+                          TextSpan(text: s.andText),
+                          TextSpan(
+                            text: s.privacyPolicy,
+                            style: const TextStyle(color: AppColors.primary),
+                            recognizer: TapGestureRecognizer()
+                              ..onTap = () {
+                                context.push(
+                                  AppRoutes.webView,
+                                  extra: {'title': s.privacyPolicy, 'url': AppConstants.privacyPolicyUrl},
+                                );
+                              },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
               ],

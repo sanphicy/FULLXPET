@@ -1,5 +1,5 @@
 import 'package:fullxpet/common/providers/base_provider.dart';
-import 'package:fullxpet/core/services/region_service.dart';
+import 'package:fullxpet/common/services/region_service.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
 import 'package:fullxpet/locator.dart';
 

@@ -12,7 +12,7 @@ import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/health/models/health_stats_dto.dart';
-import 'package:fullxpet/features/health/providers/health_stats_provider.dart';
+import 'package:fullxpet/features/health/viewmodels/health_stats_provider.dart';
 import 'package:fullxpet/features/health/widgets/health_bar_chart.dart';
 import 'package:fullxpet/features/health/widgets/health_date_picker_sheet.dart';
 import 'package:fullxpet/features/health/widgets/health_device_picker_sheet.dart';
@@ -22,9 +22,7 @@ class HealthStatsPage extends StatelessWidget {
   const HealthStatsPage({super.key});
 
   List<DeviceItemDto> _supportedDevices(List<DeviceItemDto> all) {
-    return all
-        .where((d) => ProductConstants.isLitterBox(d.productId) || ProductConstants.isFeeder(d.productId))
-        .toList();
+    return all.where((d) => ProductConstants.supportsHealthStats(d.productId)).toList();
   }
 
   @override

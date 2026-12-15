@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
+import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_wheel_picker_sheet.dart';
 import 'package:fullxpet/core/utils/time_utils.dart';
 import 'package:fullxpet/features/device/products/litter_box/viewmodels/litter_box_viewmodel.dart';
-import 'package:fullxpet/features/device/widgets/device_setting_scaffold.dart';
+import 'package:fullxpet/features/device/shared/widgets/device_setting_scaffold.dart';
 import 'package:fullxpet/routes/app_router.dart';
 import 'plasma_schedule_sheet.dart';
 
@@ -20,8 +21,6 @@ class LitterBoxSettingView extends StatelessWidget {
     required this.showPlasmaOption,
     required this.showWeighingOption,
   });
-
-  static const Color _primaryPurple = Color(0xFF917CEE);
 
   Future<void> _pickDndTime(BuildContext context, LitterBoxViewModel vm) async {
     final currentRange = vm.dndTimeRange;
@@ -67,7 +66,7 @@ class LitterBoxSettingView extends StatelessWidget {
           children: [
             DeviceSettingTile(
               icon: Icons.autorenew_rounded,
-              iconColor: _primaryPurple,
+              iconColor: AppColors.primary,
               title: s.autoModeDelay,
               trailingText: '${vm.autoModeOptions[vm.autoModeIndex]} ${s.minutesUnit}',
               showDivider: true,
@@ -84,7 +83,7 @@ class LitterBoxSettingView extends StatelessWidget {
             if (showPlasmaOption)
               DeviceSettingTile(
                 icon: Icons.bubble_chart_rounded,
-                iconColor: _primaryPurple,
+                iconColor: AppColors.primary,
                 title: s.plasmaDeodorizeMode,
                 trailingText: vm.isPlasmaAlwaysOn ? s.alwaysOnMode : s.cycleMode,
                 showDivider: true,
@@ -92,7 +91,7 @@ class LitterBoxSettingView extends StatelessWidget {
               ),
             DeviceSettingTile(
               icon: Icons.nightlight_round,
-              iconColor: const Color(0xFF7C8CEE),
+              iconColor: AppColors.accentBlue,
               title: s.dndTimeRange,
               trailingText: vm.dndRangeText,
               showDivider: true,
@@ -100,7 +99,7 @@ class LitterBoxSettingView extends StatelessWidget {
             ),
             DeviceSettingTile(
               icon: Icons.timer_rounded,
-              iconColor: const Color(0xFF3B9EBA),
+              iconColor: AppColors.accentTeal,
               title: s.timerSchedule,
               trailingText: vm.timerList.isNotEmpty ? s.timerGroupsSet(vm.timerList.length) : null,
               showDivider: false,
@@ -119,7 +118,7 @@ class LitterBoxSettingView extends StatelessWidget {
         if (showWeighingOption)
           DeviceSettingTile(
             icon: Icons.monitor_weight_outlined,
-            iconColor: const Color(0xFFEEA27C),
+            iconColor: AppColors.accentPeach,
             title: s.weighingCalibration,
             showDivider: true,
             onTap: () => context.push(AppRoutes.deviceWeighingPath(deviceId)),

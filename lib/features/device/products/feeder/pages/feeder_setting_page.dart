@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
-import 'package:fullxpet/features/device/widgets/device_setting_scaffold.dart';
+import 'package:fullxpet/features/device/shared/widgets/device_setting_scaffold.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 import '../widgets/feeder_timer_sheet.dart';
 import '../widgets/feeder_wifi_sheet.dart';
