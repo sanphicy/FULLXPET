@@ -38,12 +38,21 @@ class ProvisionWifiFormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    final String displayName = targetDevice.displayName.isNotEmpty ? targetDevice.displayName : targetDevice.name;
+    final String displayName = targetDevice.displayName.isNotEmpty
+        ? targetDevice.displayName
+        : targetDevice.name;
 
-    final bool isHardDisconnected = provider.hasError && provider.errorMsg == DeviceAddProvider.kBleDisconnectedPrompt;
+    final bool isHardDisconnected =
+        provider.hasError &&
+        provider.errorMsg == DeviceAddProvider.kBleDisconnectedPrompt;
     final bool isSoftDisconnected =
-        provider.configStep == 0 && !provider.isFetchingWifi && !provider.isReconnecting && !provider.isBleConnected;
-    final bool isBusyConnecting = (provider.isFetchingWifi || provider.isReconnecting) && !isHardDisconnected;
+        provider.configStep == 0 &&
+        !provider.isFetchingWifi &&
+        !provider.isReconnecting &&
+        !provider.isBleConnected;
+    final bool isBusyConnecting =
+        (provider.isFetchingWifi || provider.isReconnecting) &&
+        !isHardDisconnected;
 
     String buttonText = s.startConfig;
     if (isHardDisconnected) {
@@ -87,10 +96,20 @@ class ProvisionWifiFormView extends StatelessWidget {
                       displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 3),
-                    Text(s.selectEnterWifiPassword, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                    Text(
+                      s.selectEnterWifiPassword,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -102,15 +121,26 @@ class ProvisionWifiFormView extends StatelessWidget {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(color: AppColors.dangerBgSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: AppColors.dangerBgSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, size: 16, color: AppColors.dangerBright),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: AppColors.dangerBright,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     provider.errorMsg,
-                    style: const TextStyle(fontSize: 12, color: AppColors.dangerBright, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.dangerBright,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -123,16 +153,26 @@ class ProvisionWifiFormView extends StatelessWidget {
         // SSID 输入框 + 设备扫描选择面板
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(
+            color: AppColors.inputBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
           child: Row(
             children: [
-              const Icon(Icons.wifi_rounded, size: 18, color: AppColors.primary),
+              const Icon(
+                Icons.wifi_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: TextField(
                   controller: ssidController,
                   onChanged: onSsidChanged,
-                  decoration: InputDecoration(hintText: s.wifiName, border: InputBorder.none),
+                  decoration: InputDecoration(
+                    hintText: s.wifiName,
+                    border: InputBorder.none,
+                  ),
                 ),
               ),
               if (provider.deviceWifiList.isNotEmpty)
@@ -145,20 +185,33 @@ class ProvisionWifiFormView extends StatelessWidget {
                       wifiList: provider.deviceWifiList,
                       currentSsid: ssidController.text,
                     );
-                    if (selected != null && selected.isNotEmpty && context.mounted) {
+                    if (selected != null &&
+                        selected.isNotEmpty &&
+                        context.mounted) {
                       await onWifiSelected(selected);
                     }
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           s.switchWifi,
-                          style: const TextStyle(fontSize: 12.5, color: AppColors.primary, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.primary),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
                       ],
                     ),
                   ),
@@ -168,17 +221,31 @@ class ProvisionWifiFormView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        PasswordTextField(controller: passwordController, themeColor: AppColors.primary, hintText: s.wifiPasswordHint),
+        PasswordTextField(
+          controller: passwordController,
+          themeColor: AppColors.primary,
+          hintText: s.wifiPasswordHint,
+        ),
 
         if (isAutoFilledPassword) ...[
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.check_circle_rounded, size: 13, color: AppColors.successDark),
+              const Icon(
+                Icons.check_circle_rounded,
+                size: 13,
+                color: AppColors.successDark,
+              ),
               const SizedBox(width: 4),
-              Text(
-                s.autoFilledPassword,
-                style: const TextStyle(fontSize: 11.5, color: AppColors.successDark, fontWeight: FontWeight.w500),
+              Expanded(
+                child: Text(
+                  s.autoFilledPassword,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.successDark,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ),
             ],
           ),
@@ -200,12 +267,22 @@ class ProvisionWifiFormView extends StatelessWidget {
                     value: rememberPassword,
                     activeColor: AppColors.primary,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                     onChanged: (v) => onRememberPasswordChanged(v ?? true),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(s.rememberWifiPassword, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                Expanded(
+                  child: Text(
+                    s.rememberWifiPassword,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -218,10 +295,14 @@ class ProvisionWifiFormView extends StatelessWidget {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.45),
+              disabledBackgroundColor: AppColors.primary.withValues(
+                alpha: 0.45,
+              ),
               foregroundColor: Colors.white,
               elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
             onPressed: isBusyConnecting
                 ? null
@@ -237,7 +318,10 @@ class ProvisionWifiFormView extends StatelessWidget {
                     final targetSsid = ssidController.text.trim();
                     final pwd = passwordController.text;
                     if (targetSsid.isEmpty || pwd.isEmpty) {
-                      context.showAppToast(message: s.enterWifiNamePassword, type: AppToastType.info);
+                      context.showAppToast(
+                        message: s.enterWifiNamePassword,
+                        type: AppToastType.info,
+                      );
                       return;
                     }
                     FocusManager.instance.primaryFocus?.unfocus();
@@ -255,13 +339,24 @@ class ProvisionWifiFormView extends StatelessWidget {
                   const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  buttonText,
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white),
+                Flexible(
+                  child: Text(
+                    buttonText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ],
             ),

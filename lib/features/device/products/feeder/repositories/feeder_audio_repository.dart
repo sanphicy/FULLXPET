@@ -3,6 +3,7 @@ import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/common/repositories/home_repository.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
+import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
 import 'package:fullxpet/locator.dart';
 import '../models/feeder_audio_dto.dart';
@@ -19,7 +20,9 @@ class FeederAudioRepository {
       homeId = await _homeRepo.getDefaultHomeId();
     }
     if (homeId.isEmpty) {
-      throw Exception(locator<LocaleProvider>().l10n.homeInfoFailed);
+      throw ApiException(
+        message: locator<LocaleProvider>().l10n.homeInfoFailed,
+      );
     }
     return homeId;
   }
@@ -38,7 +41,9 @@ class FeederAudioRepository {
       }
       return map;
     }
-    throw Exception(locator<LocaleProvider>().l10n.serverFormatError);
+    throw ApiException(
+      message: locator<LocaleProvider>().l10n.serverFormatError,
+    );
   }
 
   /// 1. 上传音频文件 (POST .../audios/files)
@@ -62,7 +67,9 @@ class FeederAudioRepository {
     );
     final dto = FeederAudioUploadDto.fromJson(_unwrapMap(res.data));
     if (dto.mediaAssetId.isEmpty) {
-      throw Exception(locator<LocaleProvider>().l10n.audioUploadFailed);
+      throw ApiException(
+        message: locator<LocaleProvider>().l10n.audioUploadFailed,
+      );
     }
     return dto;
   }

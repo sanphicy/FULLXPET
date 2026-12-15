@@ -14,8 +14,12 @@ class PetProvider extends BaseProvider {
   PetDto? _selectedPet;
   PetDto? get selectedPet => _selectedPet;
 
+  /// 会话代数：每次 reset() 递增，隔离退出/强退前发出的在途宠物请求回写
+  int _sessionEpoch = 0;
+
   /// 清空宠物列表与选中态（退出登录 / 注销账号 / 401 强退时调用）
   void reset() {
+    _sessionEpoch++;
     _pets = [];
     _selectedPet = null;
     clearError();
@@ -30,39 +34,58 @@ class PetProvider extends BaseProvider {
 
   /// 刷新宠物列表
   Future<void> fetchPets({String? locale}) async {
+    final int epoch = _sessionEpoch;
     setLoading(true);
     clearError();
     try {
-      _pets = await _petRepo.getPetList(locale: locale);
+      final list = await _petRepo.getPetList(locale: locale);
+      if (isDisposed || epoch != _sessionEpoch) return;
+      _pets = list;
       if (_selectedPet != null) {
         final idx = _pets.indexWhere((p) => p.id == _selectedPet!.id);
-        _selectedPet = idx != -1 ? _pets[idx] : (_pets.isNotEmpty ? _pets.first : null);
+        _selectedPet = idx != -1
+            ? _pets[idx]
+            : (_pets.isNotEmpty ? _pets.first : null);
       } else if (_pets.isNotEmpty) {
         _selectedPet = _pets.first;
       }
     } catch (e) {
+      if (isDisposed || epoch != _sessionEpoch) return;
       setError(ApiException.from(e).message);
     } finally {
-      setLoading(false);
-      notifyListeners();
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setLoading(false);
+        notifyListeners();
+      }
     }
   }
 
   /// 上传头像 / 照片
   Future<PetAvatarDto?> uploadAvatar(ImageSource source) async {
+    final int epoch = _sessionEpoch;
     try {
       final ImagePicker picker = ImagePicker();
-      final XFile? image = await picker.pickImage(source: source, imageQuality: 80, maxWidth: 800);
-      if (image == null) return null;
+      final XFile? image = await picker.pickImage(
+        source: source,
+        imageQuality: 80,
+        maxWidth: 800,
+      );
+      if (image == null || isDisposed || epoch != _sessionEpoch) return null;
 
       setLoading(true);
       clearError();
-      return await _petRepo.uploadPetAvatar(image);
+      final result = await _petRepo.uploadPetAvatar(image);
+      if (isDisposed || epoch != _sessionEpoch) return null;
+      return result;
     } catch (e) {
-      setError(ApiException.from(e).message);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setError(ApiException.from(e).message);
+      }
       return null;
     } finally {
-      setLoading(false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setLoading(false);
+      }
     }
   }
 
@@ -80,6 +103,7 @@ class PetProvider extends BaseProvider {
     String extInfo = '',
     List<String>? deviceIds,
   }) async {
+    final int epoch = _sessionEpoch;
     setLoading(true);
     clearError();
     try {
@@ -110,15 +134,20 @@ class PetProvider extends BaseProvider {
       };
 
       final createdPet = await _petRepo.createPet(payload);
+      if (isDisposed || epoch != _sessionEpoch) return false;
       _pets.insert(0, createdPet);
       _selectedPet = createdPet;
       notifyListeners();
       return true;
     } catch (e) {
-      setError(ApiException.from(e).message, showToast: false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setError(ApiException.from(e).message, showToast: false);
+      }
       return false;
     } finally {
-      setLoading(false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setLoading(false);
+      }
     }
   }
 
@@ -137,6 +166,7 @@ class PetProvider extends BaseProvider {
     String extInfo = '',
     List<String>? deviceIds,
   }) async {
+    final int epoch = _sessionEpoch;
     setLoading(true);
     clearError();
     try {
@@ -163,6 +193,7 @@ class PetProvider extends BaseProvider {
       };
 
       final updatedPet = await _petRepo.updatePet(petId, payload);
+      if (isDisposed || epoch != _sessionEpoch) return false;
       final index = _pets.indexWhere((p) => p.id == petId);
       if (index != -1) {
         _pets[index] = updatedPet;
@@ -173,19 +204,25 @@ class PetProvider extends BaseProvider {
       }
       return true;
     } catch (e) {
-      setError(ApiException.from(e).message, showToast: false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setError(ApiException.from(e).message, showToast: false);
+      }
       return false;
     } finally {
-      setLoading(false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setLoading(false);
+      }
     }
   }
 
   /// 删除宠物
   Future<bool> deletePet(String petId) async {
+    final int epoch = _sessionEpoch;
     setLoading(true);
     clearError();
     try {
       await _petRepo.deletePet(petId);
+      if (isDisposed || epoch != _sessionEpoch) return false;
       _pets.removeWhere((p) => p.id == petId);
       if (_selectedPet?.id == petId) {
         _selectedPet = _pets.isNotEmpty ? _pets.first : null;
@@ -193,10 +230,14 @@ class PetProvider extends BaseProvider {
       notifyListeners();
       return true;
     } catch (e) {
-      setError(ApiException.from(e).message);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setError(ApiException.from(e).message);
+      }
       return false;
     } finally {
-      setLoading(false);
+      if (!isDisposed && epoch == _sessionEpoch) {
+        setLoading(false);
+      }
     }
   }
 }

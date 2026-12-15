@@ -48,7 +48,9 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
         if (query.isEmpty) {
           _filteredTimeZones = _allTimeZones;
         } else {
-          _filteredTimeZones = _allTimeZones.where((t) => t.toLowerCase().contains(query)).toList();
+          _filteredTimeZones = _allTimeZones
+              .where((t) => t.toLowerCase().contains(query))
+              .toList();
         }
       });
     });
@@ -65,7 +67,11 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
 
     final targetOffset = index * _itemExtentHeight;
     if (isAnimate) {
-      _scrollController.animateTo(targetOffset, duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+      _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+      );
     } else {
       _scrollController.jumpTo(targetOffset);
     }
@@ -112,14 +118,23 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
 
     final vm = context.read<LitterBoxViewModel>();
     final offset = _getOffsetDuration(_tempSelectedTzId);
-    final offsetStr = _tempSelectedTzOffset.isNotEmpty ? _tempSelectedTzOffset : _getOffsetStr(_tempSelectedTzId);
+    final offsetStr = _tempSelectedTzOffset.isNotEmpty
+        ? _tempSelectedTzOffset
+        : _getOffsetStr(_tempSelectedTzId);
 
-    final ok = await vm.setTimeZone(tzId: _tempSelectedTzId, offsetStr: offsetStr, offset: offset);
+    final ok = await vm.setTimeZone(
+      tzId: _tempSelectedTzId,
+      offsetStr: offsetStr,
+      offset: offset,
+    );
     if (!mounted) return;
 
     setState(() => _isSubmitting = false);
     if (ok) {
-      context.showAppToast(message: s.timezoneSetSuccess, type: AppToastType.success);
+      context.showAppToast(
+        message: s.timezoneSetSuccess,
+        type: AppToastType.success,
+      );
       AppCommonAppBar.popOrFallback(context);
     }
   }
@@ -134,7 +149,9 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
-    final bool isCurrentSelectedInList = _filteredTimeZones.contains(_tempSelectedTzId);
+    final bool isCurrentSelectedInList = _filteredTimeZones.contains(
+      _tempSelectedTzId,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.pageBg,
@@ -144,8 +161,13 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
         foregroundColor: AppColors.textMain,
         leadingWidth: 70,
         leading: TextButton(
-          onPressed: _isSubmitting ? null : () => AppCommonAppBar.popOrFallback(context),
-          child: Text(s.cancel, style: const TextStyle(color: AppColors.textHint)),
+          onPressed: _isSubmitting
+              ? null
+              : () => AppCommonAppBar.popOrFallback(context),
+          child: Text(
+            s.cancel,
+            style: const TextStyle(color: AppColors.textHint),
+          ),
         ),
         actions: [
           TextButton(
@@ -154,11 +176,18 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
                 ? const SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
                   )
                 : Text(
                     s.confirm,
-                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
           ),
         ],
@@ -170,17 +199,32 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: TextField(
                   controller: _searchCtrl,
-                  style: const TextStyle(color: AppColors.textMain, fontSize: 14),
+                  style: const TextStyle(
+                    color: AppColors.textMain,
+                    fontSize: 14,
+                  ),
                   decoration: InputDecoration(
                     hintText: s.searchTimezoneHint,
-                    hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
-                    prefixIcon: const Icon(Icons.search, color: AppColors.textHint),
+                    hintStyle: const TextStyle(
+                      color: AppColors.textHint,
+                      fontSize: 14,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppColors.textHint,
+                    ),
                     filled: true,
                     fillColor: AppColors.cardBg,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
                     contentPadding: const EdgeInsets.symmetric(vertical: 0),
                   ),
                 ),
@@ -201,14 +245,29 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
                     });
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
-                        const Icon(Icons.my_location, size: 18, color: AppColors.primary),
+                        const Icon(
+                          Icons.my_location,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 8),
-                        Text(
-                          s.useSystemTimezone(_systemTzId),
-                          style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w500, fontSize: 13),
+                        Expanded(
+                          child: Text(
+                            s.useSystemTimezone(_systemTzId),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -229,8 +288,12 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
                       title: Text(
                         tzName,
                         style: TextStyle(
-                          color: isSelected ? AppColors.primary : AppColors.textMain,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.textMain,
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                           fontSize: 14,
                         ),
                         maxLines: 1,
@@ -239,10 +302,20 @@ class _TimeZoneSearchPageState extends State<TimeZoneSearchPage> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(offsetStr, style: const TextStyle(color: AppColors.textHint, fontSize: 13)),
+                          Text(
+                            offsetStr,
+                            style: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 13,
+                            ),
+                          ),
                           if (isSelected) ...[
                             const SizedBox(width: 8),
-                            const Icon(Icons.check, color: AppColors.primary, size: 18),
+                            const Icon(
+                              Icons.check,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
                           ],
                         ],
                       ),

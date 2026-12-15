@@ -32,7 +32,7 @@ class _PetListPageState extends State<PetListPage> {
     });
   }
 
-  Future<void> _showDeleteDialog(BuildContext context, PetDto pet) async {
+  Future<void> _showDeleteDialog(PetDto pet) async {
     final s = S.of(context)!;
     final confirmed = await context.showAppDialog(
       title: s.deletePet,
@@ -61,7 +61,11 @@ class _PetListPageState extends State<PetListPage> {
         backgroundColor: Colors.transparent,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 24),
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
             onPressed: () => context.push(AppRoutes.petEdit),
           ),
         ],
@@ -77,8 +81,13 @@ class _PetListPageState extends State<PetListPage> {
                 : provider.pets.isEmpty
                 ? _buildEmptyState(s)
                 : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     itemCount: provider.pets.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 14),
                     itemBuilder: (context, index) {
@@ -153,7 +162,7 @@ class _PetListPageState extends State<PetListPage> {
         extentRatio: 0.25,
         children: [
           SlidableAction(
-            onPressed: (_) => _showDeleteDialog(context, pet),
+            onPressed: (_) => _showDeleteDialog(pet),
             backgroundColor: AppColors.danger,
             foregroundColor: Colors.white,
             icon: Icons.delete_outline,
@@ -179,37 +188,64 @@ class _PetListPageState extends State<PetListPage> {
                           pet.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textMain,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
                           pet.petSex.getLocalizedLabel(s),
-                          style: const TextStyle(fontSize: 10, color: AppColors.primary, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    s.petBreedWeight(pet.breedName.isNotEmpty ? pet.breedName : s.unknown, pet.weightKgStr),
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                    s.petBreedWeight(
+                      pet.breedName.isNotEmpty ? pet.breedName : s.unknown,
+                      pet.weightKgStr,
+                    ),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    s.petAgeActiveness(pet.petActiveness.getLocalizedLabel(s), pet.ageStr(s)),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
+                    s.petAgeActiveness(
+                      pet.petActiveness.getLocalizedLabel(s),
+                      pet.ageStr(s),
+                    ),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textHint,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: AppColors.textDisabled,
+              size: 14,
+            ),
           ],
         ),
       ),

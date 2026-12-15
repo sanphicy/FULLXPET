@@ -62,7 +62,10 @@ class _LoginPageState extends State<LoginPage> {
     final account = _accountCtrl.text.trim();
     final password = _passwordCtrl.text.trim();
     if (account.isEmpty || password.isEmpty) {
-      context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
+      context.showAppToast(
+        message: s.emptyAccountOrPassword,
+        type: AppToastType.warning,
+      );
       return;
     }
     final bool isEmail = AuthValidators.isValidEmail(account);
@@ -103,17 +106,36 @@ class _LoginPageState extends State<LoginPage> {
                   }
                 },
                 child: Container(
+                  constraints: const BoxConstraints(maxWidth: 210),
                   margin: const EdgeInsets.only(right: 20),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        displayLabel,
-                        style: const TextStyle(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold),
+                      Flexible(
+                        child: Text(
+                          displayLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                      const Icon(Icons.arrow_drop_down, color: AppColors.primary, size: 18),
+                      const Icon(
+                        Icons.arrow_drop_down,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
                     ],
                   ),
                 ),
@@ -132,7 +154,14 @@ class _LoginPageState extends State<LoginPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const SizedBox(height: 10),
-                SizedBox(width: 80, height: 80, child: Image.asset('assets/images/logo.png', fit: BoxFit.contain)),
+                SizedBox(
+                  width: 80,
+                  height: 80,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 const Text(
                   'FULLX PET',
@@ -147,30 +176,48 @@ class _LoginPageState extends State<LoginPage> {
 
                 Container(
                   height: 48,
-                  decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(
+                    color: AppColors.inputBg,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      const Icon(Icons.person_outline, color: AppColors.textHint, size: 20),
+                      const Icon(
+                        Icons.person_outline,
+                        color: AppColors.textHint,
+                        size: 20,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: TextField(
                           controller: _accountCtrl,
                           textInputAction: TextInputAction.next,
-                          style: const TextStyle(color: AppColors.textMain, fontSize: 14),
+                          style: const TextStyle(
+                            color: AppColors.textMain,
+                            fontSize: 14,
+                          ),
                           decoration: InputDecoration(
                             hintText: s.emailHint,
-                            hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
+                            hintStyle: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 14,
+                            ),
                             border: InputBorder.none,
                             isDense: true,
                           ),
-                          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                          onSubmitted: (_) =>
+                              FocusScope.of(context).nextFocus(),
                         ),
                       ),
                       if (_accountCtrl.text.isNotEmpty)
                         GestureDetector(
                           onTap: () => setState(() => _accountCtrl.clear()),
-                          child: const Icon(Icons.cancel, color: AppColors.textDisabled, size: 18),
+                          child: const Icon(
+                            Icons.cancel,
+                            color: AppColors.textDisabled,
+                            size: 18,
+                          ),
                         ),
                     ],
                   ),
@@ -179,14 +226,21 @@ class _LoginPageState extends State<LoginPage> {
 
                 Container(
                   height: 48,
-                  decoration: BoxDecoration(color: AppColors.inputBg, borderRadius: BorderRadius.circular(24)),
+                  decoration: BoxDecoration(
+                    color: AppColors.inputBg,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
                       GestureDetector(
-                        onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onTap: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                         child: Icon(
-                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          _obscurePassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
                           color: AppColors.textHint,
                           size: 20,
                         ),
@@ -197,10 +251,16 @@ class _LoginPageState extends State<LoginPage> {
                           controller: _passwordCtrl,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
-                          style: const TextStyle(color: AppColors.textMain, fontSize: 14),
+                          style: const TextStyle(
+                            color: AppColors.textMain,
+                            fontSize: 14,
+                          ),
                           decoration: InputDecoration(
                             hintText: s.passwordHint,
-                            hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 14),
+                            hintStyle: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 14,
+                            ),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -221,7 +281,13 @@ class _LoginPageState extends State<LoginPage> {
                       minimumSize: const Size(50, 30),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: Text(s.forgotPassword, style: const TextStyle(color: AppColors.textHint, fontSize: 13)),
+                    child: Text(
+                      s.forgotPassword,
+                      style: const TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -233,22 +299,33 @@ class _LoginPageState extends State<LoginPage> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: isSubmitting ? null : () => _handleLogin(viewModel, s),
+                        onPressed: isSubmitting
+                            ? null
+                            : () => _handleLogin(viewModel, s),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           elevation: 0,
                         ),
                         child: isSubmitting
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
                               )
                             : Text(
                                 s.login,
-                                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                       ),
                     );
@@ -257,7 +334,13 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: () => context.push(AppRoutes.register),
-                  child: Text(s.register, style: const TextStyle(color: AppColors.textHint, fontSize: 14)),
+                  child: Text(
+                    s.register,
+                    style: const TextStyle(
+                      color: AppColors.textHint,
+                      fontSize: 14,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 32),
 
@@ -266,23 +349,40 @@ class _LoginPageState extends State<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     GestureDetector(
-                      onTap: () => setState(() => _agreedToTerms = !_agreedToTerms),
+                      onTap: () =>
+                          setState(() => _agreedToTerms = !_agreedToTerms),
                       child: Container(
                         margin: const EdgeInsets.only(right: 8),
                         width: 18,
                         height: 18,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: _agreedToTerms ? AppColors.primary : AppColors.textHint, width: 1),
-                          color: _agreedToTerms ? AppColors.primary : Colors.transparent,
+                          border: Border.all(
+                            color: _agreedToTerms
+                                ? AppColors.primary
+                                : AppColors.textHint,
+                            width: 1,
+                          ),
+                          color: _agreedToTerms
+                              ? AppColors.primary
+                              : Colors.transparent,
                         ),
-                        child: _agreedToTerms ? const Icon(Icons.check, size: 12, color: Colors.white) : null,
+                        child: _agreedToTerms
+                            ? const Icon(
+                                Icons.check,
+                                size: 12,
+                                color: Colors.white,
+                              )
+                            : null,
                       ),
                     ),
                     Flexible(
                       child: RichText(
                         text: TextSpan(
-                          style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.textHint,
+                            fontSize: 12,
+                          ),
                           children: [
                             TextSpan(text: s.agreePrefix),
                             TextSpan(
@@ -292,7 +392,10 @@ class _LoginPageState extends State<LoginPage> {
                                 ..onTap = () {
                                   context.push(
                                     AppRoutes.webView,
-                                    extra: {'title': s.userAgreement, 'url': AppConstants.userAgreementUrl},
+                                    extra: {
+                                      'title': s.userAgreement,
+                                      'url': AppConstants.userAgreementUrl,
+                                    },
                                   );
                                 },
                             ),
@@ -304,7 +407,10 @@ class _LoginPageState extends State<LoginPage> {
                                 ..onTap = () {
                                   context.push(
                                     AppRoutes.webView,
-                                    extra: {'title': s.privacyPolicy, 'url': AppConstants.privacyPolicyUrl},
+                                    extra: {
+                                      'title': s.privacyPolicy,
+                                      'url': AppConstants.privacyPolicyUrl,
+                                    },
                                   );
                                 },
                             ),

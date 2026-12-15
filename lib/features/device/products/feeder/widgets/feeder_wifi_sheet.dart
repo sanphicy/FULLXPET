@@ -24,10 +24,17 @@ class FeederWifiSheet {
                   children: [
                     Text(
                       s.networkParamsReset,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textMain,
+                      ),
                     ),
                     const SizedBox(height: 16),
-                    _buildInfoRow(s.wifiName, model.wifiSsid.isNotEmpty ? model.wifiSsid : '-'),
+                    _buildInfoRow(
+                      s.wifiName,
+                      model.wifiSsid.isNotEmpty ? model.wifiSsid : '-',
+                    ),
                     _buildInfoRow(s.signalStrength, model.wifiRssi),
                     _buildInfoRow(s.networkChannel, model.wifiChannel),
                     _buildInfoRow(s.hardwareAddress, model.hardwareAddress),
@@ -38,12 +45,21 @@ class FeederWifiSheet {
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(color: AppColors.danger),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
-                        icon: const Icon(Icons.wifi_off_rounded, color: AppColors.danger, size: 18),
+                        icon: const Icon(
+                          Icons.wifi_off_rounded,
+                          color: AppColors.danger,
+                          size: 18,
+                        ),
                         label: Text(
                           s.resetDeviceNetwork,
-                          style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: AppColors.danger,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         onPressed: () async {
                           final confirmed = await sheetCtx.showAppDialog(
@@ -58,7 +74,10 @@ class FeederWifiSheet {
 
                           final ok = await model.resetWifi();
                           if (ok && parentContext.mounted) {
-                            parentContext.showAppToast(message: s.resetWifiSuccess, type: AppToastType.success);
+                            parentContext.showAppToast(
+                              message: s.resetWifiSuccess,
+                              type: AppToastType.success,
+                            );
                           }
                         },
                       ),
@@ -76,15 +95,42 @@ class FeederWifiSheet {
   static Widget _buildInfoRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textMain),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final double maxLabelWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth * 0.55
+              : 160;
+          return Row(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxLabelWidth),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textMain,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

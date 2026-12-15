@@ -32,7 +32,8 @@ class FeederViewModel extends BaseDeviceViewModel {
   int _liveRequestSeq = 0;
 
   @override
-  ProductCapability get defaultCapability => ProductConstants.resolveCapability(ProductConstants.pidFeeder);
+  ProductCapability get defaultCapability =>
+      ProductConstants.resolveCapability(ProductConstants.pidFeeder);
 
   @override
   String get deviceVersionDpid => FeederThingModel.deviceVersion.dpid;
@@ -133,7 +134,8 @@ class FeederViewModel extends BaseDeviceViewModel {
     return '-';
   }
 
-  String get wifiChannel => hardwareInfo.channel.isNotEmpty ? hardwareInfo.channel : '-';
+  String get wifiChannel =>
+      hardwareInfo.channel.isNotEmpty ? hardwareInfo.channel : '-';
 
   String get hardwareAddress {
     if (basicInfo != null && basicInfo!.hardwareId.isNotEmpty) {
@@ -149,10 +151,15 @@ class FeederViewModel extends BaseDeviceViewModel {
     if (val == null || val.toString().isEmpty) return null;
     try {
       final decoded = jsonDecode(val.toString());
-      if (decoded is Map && decoded.containsKey('TimerStart') && decoded.containsKey('TimerEnd')) {
+      if (decoded is Map &&
+          decoded.containsKey('TimerStart') &&
+          decoded.containsKey('TimerEnd')) {
         final startSec = int.tryParse(decoded['TimerStart'].toString()) ?? 0;
         final endSec = int.tryParse(decoded['TimerEnd'].toString()) ?? 0;
-        return FeederTimeRange(start: TimeUtils.secondsToTime(startSec), end: TimeUtils.secondsToTime(endSec));
+        return FeederTimeRange(
+          start: TimeUtils.secondsToTime(startSec),
+          end: TimeUtils.secondsToTime(endSec),
+        );
       }
     } catch (_) {}
     return null;
@@ -183,10 +190,13 @@ class FeederViewModel extends BaseDeviceViewModel {
     try {
       await deviceRepo.ensureDeviceBasicLoaded(id);
       if (isDisposed || deviceId != id) return;
-      await Future.wait([deviceRepo.fetchDeviceProperties(id), checkFirmwareUpdate()]);
+      await Future.wait([
+        deviceRepo.fetchDeviceProperties(id),
+        checkFirmwareUpdate(),
+      ]);
     } catch (e) {
       if (!isDisposed && deviceId == id) {
-        setError(e.toString());
+        setError(ApiException.from(e).message);
       }
     } finally {
       if (!isDisposed && deviceId == id) {
@@ -227,7 +237,11 @@ class FeederViewModel extends BaseDeviceViewModel {
       {'dpid': FeederThingModel.autoMode.dpid, 'type': 1, 'value': isAuto},
       {'dpid': FeederThingModel.delayMode.dpid, 'type': 1, 'value': false},
       {'dpid': FeederThingModel.gapingMode.dpid, 'type': 1, 'value': isOpen},
-      {'dpid': FeederThingModel.semiautomode.dpid, 'type': 1, 'value': isSemiAuto},
+      {
+        'dpid': FeederThingModel.semiautomode.dpid,
+        'type': 1,
+        'value': isSemiAuto,
+      },
     ];
 
     return _sendFeederOptimistic(
@@ -302,7 +316,11 @@ class FeederViewModel extends BaseDeviceViewModel {
     return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.childLockSwitch.dpid: targetState},
       commandPayload: [
-        {'dpid': FeederThingModel.childLockSwitch.dpid, 'type': 1, 'value': targetState},
+        {
+          'dpid': FeederThingModel.childLockSwitch.dpid,
+          'type': 1,
+          'value': targetState,
+        },
       ],
       errorMsg: s.setChildLockFailed,
     );
@@ -316,7 +334,11 @@ class FeederViewModel extends BaseDeviceViewModel {
     return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.basicOsd.dpid: targetState},
       commandPayload: [
-        {'dpid': FeederThingModel.basicOsd.dpid, 'type': 1, 'value': targetState},
+        {
+          'dpid': FeederThingModel.basicOsd.dpid,
+          'type': 1,
+          'value': targetState,
+        },
       ],
       errorMsg: s.setWatermarkFailed,
     );
@@ -330,7 +352,11 @@ class FeederViewModel extends BaseDeviceViewModel {
     return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.basicFlip.dpid: targetState},
       commandPayload: [
-        {'dpid': FeederThingModel.basicFlip.dpid, 'type': 1, 'value': targetState},
+        {
+          'dpid': FeederThingModel.basicFlip.dpid,
+          'type': 1,
+          'value': targetState,
+        },
       ],
       errorMsg: s.setFlipFailed,
     );
@@ -342,12 +368,19 @@ class FeederViewModel extends BaseDeviceViewModel {
 
     final startSec = TimeUtils.timeToSeconds(start);
     final endSec = TimeUtils.timeToSeconds(end);
-    final jsonStr = jsonEncode({'TimerStart': startSec.toString(), 'TimerEnd': endSec.toString()});
+    final jsonStr = jsonEncode({
+      'TimerStart': startSec.toString(),
+      'TimerEnd': endSec.toString(),
+    });
 
     return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.timerModeSchedule.dpid: jsonStr},
       commandPayload: [
-        {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
+        {
+          'dpid': FeederThingModel.timerModeSchedule.dpid,
+          'type': 3,
+          'value': jsonStr,
+        },
       ],
       errorMsg: s.setTimerRangeFailed,
     );
@@ -361,7 +394,11 @@ class FeederViewModel extends BaseDeviceViewModel {
     return _sendFeederOptimistic(
       optimisticChanges: {FeederThingModel.timerModeSchedule.dpid: jsonStr},
       commandPayload: [
-        {'dpid': FeederThingModel.timerModeSchedule.dpid, 'type': 3, 'value': jsonStr},
+        {
+          'dpid': FeederThingModel.timerModeSchedule.dpid,
+          'type': 3,
+          'value': jsonStr,
+        },
       ],
       errorMsg: s.clearTimerFailed,
     );
@@ -382,7 +419,11 @@ class FeederViewModel extends BaseDeviceViewModel {
 
   // ================= 3. 直播流拉取 =================
 
-  Future<void> fetchLiveStreamInfo({int camera = 0, int resolution = 0, int retryCount = 1}) async {
+  Future<void> fetchLiveStreamInfo({
+    int camera = 0,
+    int resolution = 0,
+    int retryCount = 1,
+  }) async {
     if (isDisposed || deviceId.isEmpty) return;
     if (!isOnline) {
       _clearLiveState();
@@ -395,7 +436,12 @@ class FeederViewModel extends BaseDeviceViewModel {
     _liveErrorMsg = '';
     notifyListeners();
 
-    await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount);
+    await _fetchLiveInternal(
+      seq: seq,
+      camera: camera,
+      resolution: resolution,
+      retryCount: retryCount,
+    );
   }
 
   Future<void> _fetchLiveInternal({
@@ -407,7 +453,11 @@ class FeederViewModel extends BaseDeviceViewModel {
     if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
     try {
-      final info = await deviceRepo.fetchLiveInfo(deviceId, camera: camera, resolution: resolution);
+      final info = await deviceRepo.fetchLiveInfo(
+        deviceId,
+        camera: camera,
+        resolution: resolution,
+      );
       if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
 
       if (info.isValid) {
@@ -419,7 +469,12 @@ class FeederViewModel extends BaseDeviceViewModel {
 
       if (retryCount > 0) {
         await Future.delayed(const Duration(milliseconds: 800));
-        await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount - 1);
+        await _fetchLiveInternal(
+          seq: seq,
+          camera: camera,
+          resolution: resolution,
+          retryCount: retryCount - 1,
+        );
       } else {
         _isLiveLoading = false;
         _liveErrorMsg = s.liveParamFailed;
@@ -429,7 +484,12 @@ class FeederViewModel extends BaseDeviceViewModel {
       if (isDisposed || seq != _liveRequestSeq || !isOnline) return;
       if (retryCount > 0) {
         await Future.delayed(const Duration(milliseconds: 800));
-        await _fetchLiveInternal(seq: seq, camera: camera, resolution: resolution, retryCount: retryCount - 1);
+        await _fetchLiveInternal(
+          seq: seq,
+          camera: camera,
+          resolution: resolution,
+          retryCount: retryCount - 1,
+        );
       } else {
         _isLiveLoading = false;
         _liveErrorMsg = ApiException.from(e).message;

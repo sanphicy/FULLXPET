@@ -46,16 +46,22 @@ class DeviceRepository {
   final DeviceHardwareCacheMap _deviceHardwareCache = {};
 
   /// 设备数据变更广播流（发送变更的 deviceId；若列表整体刷新则发送 'ALL'）
-  final StreamController<String> _deviceUpdateController = StreamController<String>.broadcast();
+  final StreamController<String> _deviceUpdateController =
+      StreamController<String>.broadcast();
   Stream<String> get onDeviceUpdated => _deviceUpdateController.stream;
-  final StreamController<({String deviceId, Set<String> dpids})> _dpidUpdateController =
+  final StreamController<({String deviceId, Set<String> dpids})>
+  _dpidUpdateController =
       StreamController<({String deviceId, Set<String> dpids})>.broadcast();
-  final StreamController<MqttAttrReportDto> _mqttAttrReportController = StreamController<MqttAttrReportDto>.broadcast();
-  Stream<MqttAttrReportDto> get onMqttAttrReport => _mqttAttrReportController.stream;
-  Stream<({String deviceId, Set<String> dpids})> get onDpidUpdated => _dpidUpdateController.stream;
+  final StreamController<MqttAttrReportDto> _mqttAttrReportController =
+      StreamController<MqttAttrReportDto>.broadcast();
+  Stream<MqttAttrReportDto> get onMqttAttrReport =>
+      _mqttAttrReportController.stream;
+  Stream<({String deviceId, Set<String> dpids})> get onDpidUpdated =>
+      _dpidUpdateController.stream;
   StreamSubscription<Map<String, dynamic>>? _mqttSub;
   final Set<String> _syncedDeviceIds = {};
-  final Map<String, Future<DevicePropertiesDto?>> _inFlightPropertyRequests = {};
+  final Map<String, Future<DevicePropertiesDto?>> _inFlightPropertyRequests =
+      {};
   int _poolEpoch = 0;
   int _mqttConnectedSyncSeq = 0;
   static const String _kClientInstanceIdKey = 'client_instance_id';
@@ -93,12 +99,18 @@ class DeviceRepository {
         : cleanShort;
 
     for (final p in _productCache.values) {
-      final apiShort = p.productShortId.trim().toLowerCase().replaceAll('0x', '');
+      final apiShort = p.productShortId.trim().toLowerCase().replaceAll(
+        '0x',
+        '',
+      );
       final apiFull = p.productId.trim().toLowerCase();
-      if (apiShort.isNotEmpty && (apiShort == cleanShort || apiShort == reversedShort)) {
+      if (apiShort.isNotEmpty &&
+          (apiShort == cleanShort || apiShort == reversedShort)) {
         return p;
       }
-      if (apiFull.isNotEmpty && (apiFull.startsWith(cleanShort) || apiFull.startsWith(reversedShort))) {
+      if (apiFull.isNotEmpty &&
+          (apiFull.startsWith(cleanShort) ||
+              apiFull.startsWith(reversedShort))) {
         return p;
       }
     }
@@ -107,16 +119,19 @@ class DeviceRepository {
 
   /// 【底表 2】获取缓存的设备列表（按 sortOrder 排序）
   DeviceItemDtoList get cachedDeviceList =>
-      _deviceBasicCache.values.toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      _deviceBasicCache.values.toList()
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
   /// 【底表 2】根据 deviceId 获取单台设备基础信息 DTO
   DeviceItemDto? getDeviceBasic(String deviceId) => _deviceBasicCache[deviceId];
 
   /// 【底表 3】根据 deviceId 获取单台设备的全部 DPID 键值字典
-  DpidValueMap getDeviceDpidMap(String deviceId) => _deviceDpidCache[deviceId] ?? const {};
+  DpidValueMap getDeviceDpidMap(String deviceId) =>
+      _deviceDpidCache[deviceId] ?? const {};
 
   /// 【底表 3 单项】根据 deviceId 和 dpid 直接读取某个属性的值
-  dynamic getDpidValue(String deviceId, String dpid) => _deviceDpidCache[deviceId]?[dpid];
+  dynamic getDpidValue(String deviceId, String dpid) =>
+      _deviceDpidCache[deviceId]?[dpid];
 
   /// 【硬件表】根据 deviceId 获取单台设备的硬件与网络信息 (ssid/rssi/mcuVersion)
   DeviceHardwareInfo getDeviceHardwareInfo(String deviceId) =>
@@ -124,12 +139,15 @@ class DeviceRepository {
 
   // ------------------- HTTP 请求并自动写表方法 -------------------
 
-  /// 拉取产品列表 -> 自动存入 _productCache
+  /// 拉取产品列表 -> 自动存入 _productCache（校验 _poolEpoch 防止切账号后旧响应回写）
   Future<ProductDtoList> fetchProducts({bool forceRefresh = false}) async {
     if (_productCache.isNotEmpty && !forceRefresh) {
       return cachedProducts;
     }
+    final int epoch = _poolEpoch;
     final res = await _dio.get(ApiEndpoints.products);
+    if (epoch != _poolEpoch) return cachedProducts;
+
     final data = res.data;
     if (data is Map) {
       final items = data['items'];
@@ -148,8 +166,9 @@ class DeviceRepository {
     return cachedProducts;
   }
 
-  /// 拉取设备列表 -> 自动存入 _deviceBasicCache
+  /// 拉取设备列表 -> 自动存入 _deviceBasicCache（校验 _poolEpoch 防止切账号后旧响应回写）
   Future<DeviceItemDtoList> getDeviceList() async {
+    final int epoch = _poolEpoch;
     if (_productCache.isEmpty) {
       try {
         await fetchProducts();
@@ -157,7 +176,11 @@ class DeviceRepository {
         debugPrint('预拉取产品列表失败: $e');
       }
     }
+    if (epoch != _poolEpoch) return cachedDeviceList;
+
     final res = await _dio.get(ApiEndpoints.devices);
+    if (epoch != _poolEpoch) return cachedDeviceList;
+
     final data = res.data;
     if (data is Map) {
       final items = data['items'];
@@ -200,7 +223,10 @@ class DeviceRepository {
     return future;
   }
 
-  Future<DevicePropertiesDto?> _fetchDevicePropertiesInternal(String deviceId, int epoch) async {
+  Future<DevicePropertiesDto?> _fetchDevicePropertiesInternal(
+    String deviceId,
+    int epoch,
+  ) async {
     try {
       final res = await _dio.get(ApiEndpoints.deviceProperties(deviceId));
       if (epoch != _poolEpoch) return null;
@@ -210,13 +236,18 @@ class DeviceRepository {
 
         final existingBasic = _deviceBasicCache[deviceId];
         if (existingBasic != null && existingBasic.online != dto.online) {
-          _deviceBasicCache[deviceId] = existingBasic.copyWith(online: dto.online);
+          _deviceBasicCache[deviceId] = existingBasic.copyWith(
+            online: dto.online,
+          );
         }
 
         _deviceHardwareCache[deviceId] = dto.deviceInfo;
         final dpidMap = dto.toDpidMap();
         _deviceDpidCache[deviceId] = dpidMap;
-        _dpidUpdateController.add((deviceId: deviceId, dpids: dpidMap.keys.toSet()));
+        _dpidUpdateController.add((
+          deviceId: deviceId,
+          dpids: dpidMap.keys.toSet(),
+        ));
         _notify(deviceId);
         return dto;
       }
@@ -227,9 +258,15 @@ class DeviceRepository {
   }
 
   /// 下发 DPID 控制指令
-  Future<bool> sendDeviceCommand(String deviceId, CommandAttrList attributes) async {
+  Future<bool> sendDeviceCommand(
+    String deviceId,
+    CommandAttrList attributes,
+  ) async {
     try {
-      await _dio.post(ApiEndpoints.deviceInvoke(deviceId), data: {'attributes': attributes});
+      await _dio.post(
+        ApiEndpoints.deviceInvoke(deviceId),
+        data: {'attributes': attributes},
+      );
       return true;
     } catch (e) {
       debugPrint('发送指令失败 [$deviceId]:$e');
@@ -239,8 +276,13 @@ class DeviceRepository {
 
   /// 修改设备名称 -> 成功后直接更新底表 2 并广播
   Future<bool> renameDevice(String deviceId, String newName) async {
+    final int epoch = _poolEpoch;
     try {
-      await _dio.patch(ApiEndpoints.deviceName(deviceId), data: {'nickname': newName});
+      await _dio.patch(
+        ApiEndpoints.deviceName(deviceId),
+        data: {'nickname': newName},
+      );
+      if (epoch != _poolEpoch) return false;
       final existing = _deviceBasicCache[deviceId];
       if (existing != null) {
         _deviceBasicCache[deviceId] = existing.copyWith(nickname: newName);
@@ -255,14 +297,16 @@ class DeviceRepository {
 
   /// 解绑并删除设备 -> 优先从底表 2 拿 homeId，缺失时统一回退 HomeRepository，成功后清理所有底表
   Future<bool> deleteDevice(String deviceId) async {
+    final int epoch = _poolEpoch;
     try {
       String homeId = _deviceBasicCache[deviceId]?.homeId ?? '';
       if (homeId.isEmpty) {
         homeId = await _homeRepo.getDefaultHomeId();
       }
-      if (homeId.isEmpty) return false;
+      if (epoch != _poolEpoch || homeId.isEmpty) return false;
 
       await _dio.delete(ApiEndpoints.deviceUnBind(homeId, deviceId));
+      if (epoch != _poolEpoch) return false;
       _deviceBasicCache.remove(deviceId);
       _deviceDpidCache.remove(deviceId);
       _deviceHardwareCache.remove(deviceId);
@@ -295,7 +339,10 @@ class DeviceRepository {
     if (pageToken != null && pageToken.isNotEmpty) {
       query['pageToken'] = pageToken;
     }
-    final res = await _dio.get(ApiEndpoints.deviceLogs(deviceId), queryParameters: query);
+    final res = await _dio.get(
+      ApiEndpoints.deviceLogs(deviceId),
+      queryParameters: query,
+    );
     if (res.data is Map) {
       return JsonMap.from(res.data as Map);
     }
@@ -331,14 +378,19 @@ class DeviceRepository {
       final raw = res.data;
       dynamic payload = raw;
       if (raw is Map) {
-        if (raw['code'] != null && raw['code'] != 0 && raw['code'].toString() != '0') {
+        if (raw['code'] != null &&
+            raw['code'] != 0 &&
+            raw['code'].toString() != '0') {
           return null;
         }
         payload = raw['data'] ?? raw;
       }
 
       if (payload is List && payload.isNotEmpty) {
-        final maps = payload.whereType<Map>().map((e) => JsonMap.from(e)).toList();
+        final maps = payload
+            .whereType<Map>()
+            .map((e) => JsonMap.from(e))
+            .toList();
         if (maps.isEmpty) return null;
         final pending = maps.firstWhere(
           (m) => m['status']?.toString().toLowerCase() == 'pending',
@@ -368,7 +420,11 @@ class DeviceRepository {
   }
 
   /// 获取设备视频直播参数
-  Future<FeederLiveInfo> fetchLiveInfo(String deviceId, {int camera = 0, int resolution = 0}) async {
+  Future<FeederLiveInfo> fetchLiveInfo(
+    String deviceId, {
+    int camera = 0,
+    int resolution = 0,
+  }) async {
     final String platform = Platform.isIOS ? 'ios' : 'android';
     final String clientInstanceId = await getClientInstanceId();
     final JsonMap payload = {
@@ -377,7 +433,10 @@ class DeviceRepository {
       'camera': camera,
       'resolution': resolution,
     };
-    final res = await _dio.post(ApiEndpoints.deviceLiveVideo(deviceId), data: payload);
+    final res = await _dio.post(
+      ApiEndpoints.deviceLiveVideo(deviceId),
+      data: payload,
+    );
     return FeederLiveInfo.fromJson(JsonMap.from(res.data as Map));
   }
 
@@ -403,6 +462,7 @@ class DeviceRepository {
 
   /// 确保 MQTT 已按当前设备列表建立连接并完成订阅同步（含单机唯一 clientId 后缀与凭证自动刷新）
   Future<bool> ensureMqttReadyForCurrentDevices() async {
+    final int epoch = _poolEpoch;
     final currentIds = _deviceBasicCache.keys.toSet();
     if (currentIds.isEmpty) return false;
 
@@ -411,7 +471,7 @@ class DeviceRepository {
       credentialFetcher: _fetchMqttCredentialsModel,
       onConnected: _handleMqttConnected,
     );
-    if (!connected) return false;
+    if (!connected || epoch != _poolEpoch) return false;
 
     // 本次建连或凭证刷新重连已触发 _handleMqttConnected，不再重复同步
     if (_mqttConnectedSyncSeq != beforeSyncSeq) return true;
@@ -419,6 +479,7 @@ class DeviceRepository {
     if (_isSameDeviceSet(_syncedDeviceIds, currentIds)) return true;
 
     final bool synced = await syncMqttSubscriptions();
+    if (epoch != _poolEpoch) return false;
     if (synced) {
       _syncedDeviceIds
         ..clear()
@@ -428,11 +489,13 @@ class DeviceRepository {
   }
 
   Future<void> _handleMqttConnected() async {
+    final int epoch = _poolEpoch;
     _mqttConnectedSyncSeq++;
     final currentIds = _deviceBasicCache.keys.toSet();
     if (currentIds.isEmpty) return;
 
     final bool synced = await syncMqttSubscriptions();
+    if (epoch != _poolEpoch) return;
     if (synced) {
       _syncedDeviceIds
         ..clear()
@@ -448,13 +511,20 @@ class DeviceRepository {
     final mqttData = JsonMap.from(mqttRaw);
     final rawHint = mqttData['clientIdHint']?.toString().trim() ?? '';
     final instanceId = await getClientInstanceId();
-    final cleanHex = instanceId.replaceAll(RegExp(r'[^0-9a-fA-F]'), '').toLowerCase();
+    final cleanHex = instanceId
+        .replaceAll(RegExp(r'[^0-9a-fA-F]'), '')
+        .toLowerCase();
     final suffix = cleanHex.length >= 8 ? cleanHex.substring(0, 8) : cleanHex;
-    final effectiveClientId = (rawHint.isNotEmpty && suffix.isNotEmpty) ? '$rawHint-$suffix' : rawHint;
+    final effectiveClientId = (rawHint.isNotEmpty && suffix.isNotEmpty)
+        ? '$rawHint-$suffix'
+        : rawHint;
 
     // 优先使用相对秒数 expiresInSeconds，避免本机时钟偏差；缺失时回退解析 expiresAt
-    final rawExpiresIn = mqttData['expiresInSeconds'] ?? credMap['expiresInSeconds'];
-    final int? expiresInSeconds = rawExpiresIn != null ? int.tryParse(rawExpiresIn.toString()) : null;
+    final rawExpiresIn =
+        mqttData['expiresInSeconds'] ?? credMap['expiresInSeconds'];
+    final int? expiresInSeconds = rawExpiresIn != null
+        ? int.tryParse(rawExpiresIn.toString())
+        : null;
     final rawExpiresAt = mqttData['expiresAt'] ?? credMap['expiresAt'];
 
     Duration? expiresIn;
@@ -462,7 +532,8 @@ class DeviceRepository {
     if (expiresInSeconds != null && expiresInSeconds > 0) {
       expiresIn = Duration(seconds: expiresInSeconds);
       expiresAt = DateTime.now().add(expiresIn);
-    } else if (rawExpiresAt != null && rawExpiresAt.toString().trim().isNotEmpty) {
+    } else if (rawExpiresAt != null &&
+        rawExpiresAt.toString().trim().isNotEmpty) {
       final parsed = DateTime.tryParse(rawExpiresAt.toString().trim());
       if (parsed != null) {
         expiresAt = parsed.toLocal();
@@ -473,7 +544,9 @@ class DeviceRepository {
       }
     }
 
-    debugPrint('🔑 [MQTT 凭证] clientId=$effectiveClientId | expiresIn=${expiresIn?.inSeconds}s | expiresAt=$expiresAt');
+    debugPrint(
+      '🔑 [MQTT 凭证] clientId=$effectiveClientId | expiresIn=${expiresIn?.inSeconds}s | expiresAt=$expiresAt',
+    );
 
     return MqttCredentials(
       endpoint: mqttData['endpoint']?.toString().trim() ?? '',
@@ -482,13 +555,16 @@ class DeviceRepository {
       password: mqttData['password']?.toString() ?? '',
       clientId: effectiveClientId,
       subscribeTopic: mqttData['subscribeTopic']?.toString().trim() ?? '',
-      useTls: mqttData['tls'] == true || mqttData['tls']?.toString().toLowerCase() == 'true',
+      useTls:
+          mqttData['tls'] == true ||
+          mqttData['tls']?.toString().toLowerCase() == 'true',
       expiresAt: expiresAt,
       expiresIn: expiresIn,
     );
   }
 
-  bool _isSameDeviceSet(Set<String> a, Set<String> b) => a.length == b.length && a.containsAll(b);
+  bool _isSameDeviceSet(Set<String> a, Set<String> b) =>
+      a.length == b.length && a.containsAll(b);
 
   /// 清空四张底表（退出登录时调用）
   void clearPool() {
@@ -508,12 +584,14 @@ class DeviceRepository {
 
   /// 获取或首次生成单机持久化客户端实例 ID（符合标准 UUID / 32 位 hex 正则）
   Future<String> getClientInstanceId() {
-    if (_cachedClientInstanceId != null && _clientInstanceIdRegex.hasMatch(_cachedClientInstanceId!)) {
+    if (_cachedClientInstanceId != null &&
+        _clientInstanceIdRegex.hasMatch(_cachedClientInstanceId!)) {
       return Future.value(_cachedClientInstanceId!);
     }
-    return _clientInstanceIdFuture ??= _loadOrCreateClientInstanceId().whenComplete(() {
-      _clientInstanceIdFuture = null;
-    });
+    return _clientInstanceIdFuture ??= _loadOrCreateClientInstanceId()
+        .whenComplete(() {
+          _clientInstanceIdFuture = null;
+        });
   }
 
   Future<String> _loadOrCreateClientInstanceId() async {
@@ -580,17 +658,25 @@ class DeviceRepository {
         // 收到设备主动上报，说明设备当前在线，修正离线缓存
         final existingBasic = _deviceBasicCache[report.deviceId];
         if (existingBasic != null && !existingBasic.online) {
-          _deviceBasicCache[report.deviceId] = existingBasic.copyWith(online: true);
+          _deviceBasicCache[report.deviceId] = existingBasic.copyWith(
+            online: true,
+          );
         }
 
         final dpidMap = _deviceDpidCache.putIfAbsent(report.deviceId, () => {});
         final Set<String> updatedKeys = {};
         report.effectiveChanges.forEach((dpid, value) {
-          dpidMap[dpid] = _normalizeMqttValue(value, existingValue: dpidMap[dpid]);
+          dpidMap[dpid] = _normalizeMqttValue(
+            value,
+            existingValue: dpidMap[dpid],
+          );
           updatedKeys.add(dpid);
         });
 
-        _dpidUpdateController.add((deviceId: report.deviceId, dpids: updatedKeys));
+        _dpidUpdateController.add((
+          deviceId: report.deviceId,
+          dpids: updatedKeys,
+        ));
         _mqttAttrReportController.add(report);
         _notify(report.deviceId);
       }

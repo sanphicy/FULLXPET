@@ -26,19 +26,28 @@ class LitterBoxSettingView extends StatelessWidget {
     final currentRange = vm.dndTimeRange;
     final start = await showTimePicker(
       context: context,
-      initialTime: TimeUtils.parseTimeOfDay(currentRange['start'], const TimeOfDay(hour: 22, minute: 0)),
+      initialTime: TimeUtils.parseTimeOfDay(
+        currentRange['start'],
+        const TimeOfDay(hour: 22, minute: 0),
+      ),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (start == null || !context.mounted) return;
 
     final end = await showTimePicker(
       context: context,
-      initialTime: TimeUtils.parseTimeOfDay(currentRange['end'], const TimeOfDay(hour: 6, minute: 0)),
+      initialTime: TimeUtils.parseTimeOfDay(
+        currentRange['end'],
+        const TimeOfDay(hour: 6, minute: 0),
+      ),
       initialEntryMode: TimePickerEntryMode.input,
     );
     if (end == null) return;
 
-    await vm.setDndTime(TimeUtils.formatTimeOfDay(start), TimeUtils.formatTimeOfDay(end));
+    await vm.setDndTime(
+      TimeUtils.formatTimeOfDay(start),
+      TimeUtils.formatTimeOfDay(end),
+    );
   }
 
   @override
@@ -68,13 +77,15 @@ class LitterBoxSettingView extends StatelessWidget {
               icon: Icons.autorenew_rounded,
               iconColor: AppColors.primary,
               title: s.autoModeDelay,
-              trailingText: '${vm.autoModeOptions[vm.autoModeIndex]} ${s.minutesUnit}',
+              trailingText: '${vm.autoDelayMinutes} ${s.minutesUnit}',
               showDivider: true,
               onTap: () {
                 AppWheelPickerSheet.show(
                   context,
                   title: s.autoModeDelay,
-                  items: vm.autoModeOptions.map((e) => '$e ${s.minutesUnit}').toList(),
+                  items: vm.autoModeOptions
+                      .map((e) => '$e ${s.minutesUnit}')
+                      .toList(),
                   initialIndex: vm.autoModeIndex,
                   onConfirm: (int index) => vm.updateAutoModeDelay(index),
                 );
@@ -85,7 +96,9 @@ class LitterBoxSettingView extends StatelessWidget {
                 icon: Icons.bubble_chart_rounded,
                 iconColor: AppColors.primary,
                 title: s.plasmaDeodorizeMode,
-                trailingText: vm.isPlasmaAlwaysOn ? s.alwaysOnMode : s.cycleMode,
+                trailingText: vm.isPlasmaAlwaysOn
+                    ? s.alwaysOnMode
+                    : s.cycleMode,
                 showDivider: true,
                 onTap: () => PlasmaScheduleSheet.show(context, vm, s),
               ),
@@ -101,7 +114,9 @@ class LitterBoxSettingView extends StatelessWidget {
               icon: Icons.timer_rounded,
               iconColor: AppColors.accentTeal,
               title: s.timerSchedule,
-              trailingText: vm.timerList.isNotEmpty ? s.timerGroupsSet(vm.timerList.length) : null,
+              trailingText: vm.timerList.isNotEmpty
+                  ? s.timerGroupsSet(vm.timerList.length)
+                  : null,
               showDivider: false,
               onTap: () => context.push(AppRoutes.deviceTimerPath(deviceId)),
             ),

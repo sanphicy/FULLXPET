@@ -20,7 +20,8 @@ class _PlasmaScheduleSheetBody extends StatefulWidget {
   const _PlasmaScheduleSheetBody({required this.vm, required this.s});
 
   @override
-  State<_PlasmaScheduleSheetBody> createState() => _PlasmaScheduleSheetBodyState();
+  State<_PlasmaScheduleSheetBody> createState() =>
+      _PlasmaScheduleSheetBodyState();
 }
 
 class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
@@ -49,8 +50,12 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
     final currentSched = widget.vm.plasmaSchedule;
     _isAlwaysOn = widget.vm.isPlasmaAlwaysOn;
 
-    final int initialRunTotal = _isAlwaysOn ? 3600 : (currentSched['runTime'] ?? 3600);
-    final int initialOutTotal = _isAlwaysOn ? 1800 : (currentSched['outTime'] ?? 1800);
+    final int initialRunTotal = _isAlwaysOn
+        ? 3600
+        : (currentSched['runTime'] ?? 3600);
+    final int initialOutTotal = _isAlwaysOn
+        ? 1800
+        : (currentSched['outTime'] ?? 1800);
 
     _runMinutes = initialRunTotal ~/ 60;
     _runSeconds = initialRunTotal % 60;
@@ -71,14 +76,26 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
 
   void _createControllers() {
     if (_isFineGrained) {
-      _runMinCtrl = FixedExtentScrollController(initialItem: _runMinutes.clamp(0, 120));
-      _outMinCtrl = FixedExtentScrollController(initialItem: _outMinutes.clamp(0, 360));
+      _runMinCtrl = FixedExtentScrollController(
+        initialItem: _runMinutes.clamp(0, 120),
+      );
+      _outMinCtrl = FixedExtentScrollController(
+        initialItem: _outMinutes.clamp(0, 360),
+      );
     } else {
-      _runMinCtrl = FixedExtentScrollController(initialItem: (_runMinutes - 1).clamp(0, 119));
-      _outMinCtrl = FixedExtentScrollController(initialItem: (_outMinutes - 1).clamp(0, 359));
+      _runMinCtrl = FixedExtentScrollController(
+        initialItem: (_runMinutes - 1).clamp(0, 119),
+      );
+      _outMinCtrl = FixedExtentScrollController(
+        initialItem: (_outMinutes - 1).clamp(0, 359),
+      );
     }
-    _runSecCtrl = FixedExtentScrollController(initialItem: (_runSeconds - 1).clamp(0, 58));
-    _outSecCtrl = FixedExtentScrollController(initialItem: (_outSeconds - 1).clamp(0, 58));
+    _runSecCtrl = FixedExtentScrollController(
+      initialItem: (_runSeconds - 1).clamp(0, 58),
+    );
+    _outSecCtrl = FixedExtentScrollController(
+      initialItem: (_outSeconds - 1).clamp(0, 58),
+    );
   }
 
   void _rebuildControllers() {
@@ -109,12 +126,21 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
 
   @override
   Widget build(BuildContext context) {
-    final currentRunMinList = _isFineGrained ? _fineRunMinList : _normalRunMinList;
-    final currentOutMinList = _isFineGrained ? _fineOutMinList : _normalOutMinList;
+    final currentRunMinList = _isFineGrained
+        ? _fineRunMinList
+        : _normalRunMinList;
+    final currentOutMinList = _isFineGrained
+        ? _fineOutMinList
+        : _normalOutMinList;
 
-    final currentRunTotalSec = _isFineGrained ? (_runMinutes * 60 + _runSeconds) : (_runMinutes * 60);
-    final currentOutTotalSec = _isFineGrained ? (_outMinutes * 60 + _outSeconds) : (_outMinutes * 60);
-    final bool isTooShort = !_isAlwaysOn && (currentRunTotalSec < 30 || currentOutTotalSec < 30);
+    final currentRunTotalSec = _isFineGrained
+        ? (_runMinutes * 60 + _runSeconds)
+        : (_runMinutes * 60);
+    final currentOutTotalSec = _isFineGrained
+        ? (_outMinutes * 60 + _outSeconds)
+        : (_outMinutes * 60);
+    final bool isTooShort =
+        !_isAlwaysOn && (currentRunTotalSec < 30 || currentOutTotalSec < 30);
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
@@ -127,11 +153,21 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
             children: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(widget.s.cancel, style: const TextStyle(color: AppColors.textHint, fontSize: 15)),
+                child: Text(
+                  widget.s.cancel,
+                  style: const TextStyle(
+                    color: AppColors.textHint,
+                    fontSize: 15,
+                  ),
+                ),
               ),
               Text(
                 widget.s.plasmaWorkMode,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textMain,
+                ),
               ),
               TextButton(
                 onPressed: () {
@@ -139,57 +175,88 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                   if (_isAlwaysOn) {
                     widget.vm.setPlasmaSchedule(runSeconds: 0, outSeconds: 0);
                   } else {
-                    widget.vm.setPlasmaSchedule(runSeconds: currentRunTotalSec, outSeconds: currentOutTotalSec);
+                    widget.vm.setPlasmaSchedule(
+                      runSeconds: currentRunTotalSec,
+                      outSeconds: currentOutTotalSec,
+                    );
                   }
                 },
                 child: Text(
                   widget.s.confirm,
-                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Container(
-            decoration: BoxDecoration(color: AppColors.pageBg, borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              children: [
-                RadioListTile<bool>(
-                  value: true,
-                  groupValue: _isAlwaysOn,
-                  activeColor: AppColors.primary,
-                  title: Text(
-                    widget.s.alwaysOnMode,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
+            decoration: BoxDecoration(
+              color: AppColors.pageBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: RadioGroup<bool>(
+              groupValue: _isAlwaysOn,
+              onChanged: (bool? val) {
+                if (val == null || val == _isAlwaysOn) return;
+                setState(() {
+                  _isAlwaysOn = val;
+                  if (!_isAlwaysOn) {
+                    _rebuildControllers();
+                  }
+                });
+              },
+              child: Column(
+                children: [
+                  RadioListTile<bool>(
+                    value: true,
+                    activeColor: AppColors.primary,
+                    title: Text(
+                      widget.s.alwaysOnMode,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textMain,
+                      ),
+                    ),
+                    subtitle: Text(
+                      widget.s.alwaysOnSubtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textHint,
+                      ),
+                    ),
                   ),
-                  subtitle: Text(
-                    widget.s.alwaysOnSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
+                  const Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: AppColors.dividerLight,
                   ),
-                  onChanged: (_) => setState(() => _isAlwaysOn = true),
-                ),
-                const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.dividerLight),
-                RadioListTile<bool>(
-                  value: false,
-                  groupValue: _isAlwaysOn,
-                  activeColor: AppColors.primary,
-                  title: Text(
-                    widget.s.cycleMode,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                  RadioListTile<bool>(
+                    value: false,
+                    activeColor: AppColors.primary,
+                    title: Text(
+                      widget.s.cycleMode,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textMain,
+                      ),
+                    ),
+                    subtitle: Text(
+                      widget.s.cycleSubtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textHint,
+                      ),
+                    ),
                   ),
-                  subtitle: Text(
-                    widget.s.cycleSubtitle,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textHint),
-                  ),
-                  onChanged: (_) {
-                    if (!_isAlwaysOn) return;
-                    setState(() {
-                      _isAlwaysOn = false;
-                      _rebuildControllers();
-                    });
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           if (!_isAlwaysOn) ...[
@@ -199,7 +266,11 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
               children: [
                 Text(
                   widget.s.fineTuneSeconds,
-                  style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Switch(
                   value: _isFineGrained,
@@ -229,8 +300,10 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                     minList: currentRunMinList,
                     secList: _secList,
                     showSeconds: _isFineGrained,
-                    onMinChanged: (idx) => setState(() => _runMinutes = currentRunMinList[idx]),
-                    onSecChanged: (idx) => setState(() => _runSeconds = _secList[idx]),
+                    onMinChanged: (idx) =>
+                        setState(() => _runMinutes = currentRunMinList[idx]),
+                    onSecChanged: (idx) =>
+                        setState(() => _runSeconds = _secList[idx]),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -242,8 +315,10 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                     minList: currentOutMinList,
                     secList: _secList,
                     showSeconds: _isFineGrained,
-                    onMinChanged: (idx) => setState(() => _outMinutes = currentOutMinList[idx]),
-                    onSecChanged: (idx) => setState(() => _outSeconds = _secList[idx]),
+                    onMinChanged: (idx) =>
+                        setState(() => _outMinutes = currentOutMinList[idx]),
+                    onSecChanged: (idx) =>
+                        setState(() => _outSeconds = _secList[idx]),
                   ),
                 ),
               ],
@@ -251,7 +326,10 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
             if (isTooShort) ...[
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.warningBgSoft,
                   borderRadius: BorderRadius.circular(10),
@@ -259,12 +337,20 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warningAmber),
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: AppColors.warningAmber,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         widget.s.shortCycleWarning,
-                        style: const TextStyle(fontSize: 11, color: AppColors.warningText, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.warningText,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -299,7 +385,11 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
         children: [
           Text(
             title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textSecondary,
+            ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -313,7 +403,10 @@ class _PlasmaScheduleSheetBodyState extends State<_PlasmaScheduleSheetBody> {
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.primary.withValues(alpha: 0.25), width: 1),
+                    border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.25),
+                      width: 1,
+                    ),
                   ),
                 ),
                 Row(

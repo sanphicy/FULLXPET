@@ -11,6 +11,9 @@ class UserProvider extends BaseProvider {
   UserDto _user = const UserDto();
   UserDto get user => _user;
 
+  /// 会话代数：每次 reset() 递增，拦截退出/强退前发出的在途用户信息响应回写
+  int _sessionEpoch = 0;
+
   final Dio _dio = locator<ApiClient>().dio;
   final SessionManager _sessionManager = locator<SessionManager>();
 
@@ -22,6 +25,7 @@ class UserProvider extends BaseProvider {
 
   /// 重置自身用户态（由 SessionManager 在登出 / 注销 / 401 强退时回调）
   void reset() {
+    _sessionEpoch++;
     _user = const UserDto();
     clearError();
     setLoading(false);
@@ -30,16 +34,19 @@ class UserProvider extends BaseProvider {
 
   /// 获取或静默拉取全局用户信息
   Future<void> fetchUserInfo({bool isSilent = false}) async {
+    final int epoch = _sessionEpoch;
     if (!isSilent && _user.userId.isEmpty) {
       setLoading(true);
     }
     try {
       final res = await _dio.get(ApiEndpoints.userInfo);
+      if (isDisposed || epoch != _sessionEpoch) return;
       if (res.data is Map<String, dynamic>) {
         _user = UserDto.fromJson(res.data as Map<String, dynamic>);
         notifyListeners();
       }
     } catch (e) {
+      if (isDisposed || epoch != _sessionEpoch) return;
       final err = ApiException.from(e);
       final isUnauthorized =
           err.code != null && err.code.toString().startsWith('401');
@@ -48,7 +55,9 @@ class UserProvider extends BaseProvider {
         setError(err.message);
       }
     } finally {
-      if (isLoading) setLoading(false);
+      if (!isDisposed && epoch == _sessionEpoch && isLoading) {
+        setLoading(false);
+      }
     }
   }
 
@@ -57,11 +66,15 @@ class UserProvider extends BaseProvider {
 
   /// 全局退出登录并清理状态
   Future<void> logout() async {
+    final int epoch = _sessionEpoch;
     try {
       await _dio.post(ApiEndpoints.logout);
     } catch (_) {
     } finally {
-      await clearSession();
+      // 若登出接口返回 401 且拦截器已完成一次会话清理（_sessionEpoch 已递增），则不重复执行
+      if (epoch == _sessionEpoch) {
+        await clearSession();
+      }
     }
   }
 }

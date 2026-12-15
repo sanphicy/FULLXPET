@@ -163,6 +163,15 @@ class DeviceAddRepository {
     return null;
   }
 
+  /// 判断绑定接口异常是否为不可重试的鉴权 / 权限错误（401 / 403）
+  bool _isNonRetryableBindError(Object error) {
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      return status == 401 || status == 403;
+    }
+    return false;
+  }
+
   /// 6. 向云端轮询绑定设备（返回绑定结果与云端真实 deviceId，支持退出/重置时立即取消）
   Future<({bool success, String? deviceId})> bindDeviceToCloud({
     required String mac,
@@ -186,8 +195,9 @@ class DeviceAddRepository {
 
       final String homeId = homeAndRoom.homeId;
       final String roomId = homeAndRoom.roomId;
-      if (homeId.isEmpty || cancelled())
+      if (homeId.isEmpty || cancelled()) {
         return (success: false, deviceId: null);
+      }
 
       final String effectiveNickname = nickname.isNotEmpty
           ? nickname
@@ -213,7 +223,12 @@ class DeviceAddRepository {
             );
             final cloudId = _extractCloudDeviceId(res.data);
             return (success: !cancelled(), deviceId: cloudId);
-          } catch (_) {}
+          } catch (e) {
+            if (_isNonRetryableBindError(e)) {
+              debugPrint("【绑定终止】鉴权或权限异常，停止轮询: $e");
+              return (success: false, deviceId: null);
+            }
+          }
           if (cancelled()) return (success: false, deviceId: null);
           await Future.delayed(const Duration(seconds: 3));
         }
@@ -249,7 +264,12 @@ class DeviceAddRepository {
             "【绑定成功】生效 hardwareId: $currentMac, productId: $cleanPid, cloudDeviceId: $cloudId",
           );
           return (success: !cancelled(), deviceId: cloudId);
-        } catch (_) {}
+        } catch (e) {
+          if (_isNonRetryableBindError(e)) {
+            debugPrint("【绑定终止】鉴权或权限异常，停止轮询: $e");
+            return (success: false, deviceId: null);
+          }
+        }
 
         attempt++;
         if (cancelled()) return (success: false, deviceId: null);

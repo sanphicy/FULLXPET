@@ -48,7 +48,8 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
   }
 
   @override
-  ProductCapability get defaultCapability => ProductConstants.resolveCapability(ProductConstants.pidLitterBoxV3);
+  ProductCapability get defaultCapability =>
+      ProductConstants.resolveCapability(ProductConstants.pidLitterBoxV3);
 
   @override
   String get deviceVersionDpid => DeviceThingModel.deviceVersion.dpid;
@@ -58,8 +59,12 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   @override
   void onDpidsConfirmed(Set<String> dpids) {
-    if (dpids.contains(DeviceThingModel.deviceStatus.dpid) || dpids.contains(DeviceThingModel.deviceExecute.dpid)) {
-      removeOptimisticOverrides([DeviceThingModel.deviceExecute.dpid, DeviceThingModel.deviceStatus.dpid]);
+    if (dpids.contains(DeviceThingModel.deviceStatus.dpid) ||
+        dpids.contains(DeviceThingModel.deviceExecute.dpid)) {
+      removeOptimisticOverrides([
+        DeviceThingModel.deviceExecute.dpid,
+        DeviceThingModel.deviceStatus.dpid,
+      ]);
     }
   }
 
@@ -94,11 +99,14 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   /// 解析当前有效的 Wi-Fi 信号强度（dBm）；未上报或为 0 时返回 null
   int? get wifiRssiDbm {
-    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
+    final dpVal =
+        _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
     final hwVal = hardwareInfo.rssi.trim();
     final raw = (dpVal.isNotEmpty && dpVal != '0') ? dpVal : hwVal;
     if (raw.isEmpty || raw == '0') return null;
-    final cleaned = raw.replaceFirst(RegExp(r'dBm$', caseSensitive: false), '').trim();
+    final cleaned = raw
+        .replaceFirst(RegExp(r'dBm$', caseSensitive: false), '')
+        .trim();
     final parsed = int.tryParse(cleaned);
     if (parsed == null || parsed == 0) return null;
     return parsed;
@@ -115,7 +123,8 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
   String get wifiRssi {
     final rssi = wifiRssiDbm;
     if (rssi != null) return '${rssi}dBm';
-    final dpVal = _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
+    final dpVal =
+        _getDpid(DeviceThingModel.deviceRssi)?.toString().trim() ?? '';
     if (dpVal.isNotEmpty && dpVal != '0') {
       return dpVal.endsWith('dBm') ? dpVal : '${dpVal}dBm';
     }
@@ -133,27 +142,48 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   dynamic _getDpid(DeviceThingModel model) => getDpidValue(model.dpid);
 
-  int get todayTimes => int.tryParse(_getDpid(DeviceThingModel.excretionTimesDay)?.toString() ?? '0') ?? 0;
-  int get averageSeconds => int.tryParse(_getDpid(DeviceThingModel.excretionTimeDay)?.toString() ?? '0') ?? 0;
+  int get todayTimes =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.excretionTimesDay)?.toString() ?? '0',
+      ) ??
+      0;
+  int get averageSeconds =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.excretionTimeDay)?.toString() ?? '0',
+      ) ??
+      0;
 
-  int get litterWeightGrams => int.tryParse(_getDpid(DeviceThingModel.litterWeight)?.toString() ?? '0') ?? 0;
-  double get litterPercent => (litterWeightGrams / litterRecommendedMaxGrams).clamp(0.0, 1.0);
+  int get litterWeightGrams =>
+      int.tryParse(
+        _getDpid(DeviceThingModel.litterWeight)?.toString() ?? '0',
+      ) ??
+      0;
+  double get litterPercent =>
+      (litterWeightGrams / litterRecommendedMaxGrams).clamp(0.0, 1.0);
 
-  int get shitWeightGrams => int.tryParse(_getDpid(DeviceThingModel.shitWeight)?.toString() ?? '0') ?? 0;
+  int get shitWeightGrams =>
+      int.tryParse(_getDpid(DeviceThingModel.shitWeight)?.toString() ?? '0') ??
+      0;
 
   ExecuteAction get currentAction {
     if (!isOnline) return ExecuteAction.idle;
-    final rawExec = int.tryParse(_getDpid(DeviceThingModel.deviceExecute)?.toString() ?? '') ?? 0;
+    final rawExec =
+        int.tryParse(
+          _getDpid(DeviceThingModel.deviceExecute)?.toString() ?? '',
+        ) ??
+        0;
     return ExecuteAction.fromValue(rawExec);
   }
 
-  String get deviceStatusCode => _getDpid(DeviceThingModel.deviceStatus)?.toString().trim() ?? '0';
+  String get deviceStatusCode =>
+      _getDpid(DeviceThingModel.deviceStatus)?.toString().trim() ?? '0';
 
   bool get isPaused => isOnline && deviceStatusCode == '2';
 
   bool get isOperating {
     if (!isOnline) return false;
-    final exec = _getDpid(DeviceThingModel.deviceExecute)?.toString().trim() ?? '0';
+    final exec =
+        _getDpid(DeviceThingModel.deviceExecute)?.toString().trim() ?? '0';
     return deviceStatusCode != '0' || exec != '0';
   }
 
@@ -201,13 +231,31 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
   }
 
   int get autoDelayMinutes {
-    final sec = int.tryParse(_getDpid(DeviceThingModel.autoModeDelay)?.toString() ?? '60') ?? 60;
+    final sec =
+        int.tryParse(
+          _getDpid(DeviceThingModel.autoModeDelay)?.toString() ?? '60',
+        ) ??
+        60;
     return (sec ~/ 60).clamp(1, 30);
   }
 
+  /// 匹配滚轮选择器最接近的合法档位（优先精确命中；超出档位上限时停靠最近边界而非跳回 1 分钟）
   int get autoModeIndex {
-    final idx = autoDelayMinutes - 1;
-    return (idx >= 0 && idx < autoModeOptions.length) ? idx : 0;
+    final exactIdx = autoModeOptions.indexOf(autoDelayMinutes.toString());
+    if (exactIdx != -1) return exactIdx;
+
+    int bestIdx = 0;
+    int bestDiff = 1 << 30;
+    for (int i = 0; i < autoModeOptions.length; i++) {
+      final optionMinutes = int.tryParse(autoModeOptions[i]);
+      if (optionMinutes == null) continue;
+      final diff = (optionMinutes - autoDelayMinutes).abs();
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
   }
 
   StringMap get dndTimeRange {
@@ -219,10 +267,14 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
         final decoded = jsonDecode(val.toString());
         if (decoded is Map) {
           if (decoded.containsKey('TimerStart')) {
-            start = TimeUtils.secondsToTime(int.parse(decoded['TimerStart'].toString()));
+            start = TimeUtils.secondsToTime(
+              int.parse(decoded['TimerStart'].toString()),
+            );
           }
           if (decoded.containsKey('TimerEnd')) {
-            end = TimeUtils.secondsToTime(int.parse(decoded['TimerEnd'].toString()));
+            end = TimeUtils.secondsToTime(
+              int.parse(decoded['TimerEnd'].toString()),
+            );
           }
         }
       } catch (_) {}
@@ -230,7 +282,8 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     return {'start': start, 'end': end};
   }
 
-  String get dndRangeText => '${dndTimeRange['start']} - ${dndTimeRange['end']}';
+  String get dndRangeText =>
+      '${dndTimeRange['start']} - ${dndTimeRange['end']}';
 
   IntMap get plasmaSchedule {
     final val = _getDpid(DeviceThingModel.plasmaSchedule);
@@ -316,7 +369,11 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     try {
       await deviceRepo.ensureDeviceBasicLoaded(id);
       if (isDisposed || deviceId != id) return;
-      await Future.wait([deviceRepo.fetchDeviceProperties(id), fetchTodayLogs(), checkFirmwareUpdate()]);
+      await Future.wait([
+        deviceRepo.fetchDeviceProperties(id),
+        fetchTodayLogs(),
+        checkFirmwareUpdate(),
+      ]);
     } catch (e) {
       if (!isDisposed && deviceId == id) {
         setError(e.toString());
@@ -334,16 +391,28 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     if (workMode == mode && !isDndEnabled) return;
 
     final CommandAttrList payload = [
-      {'dpid': DeviceThingModel.deviceMode.dpid, 'value': mode.value.toString()},
+      {
+        'dpid': DeviceThingModel.deviceMode.dpid,
+        'value': mode.value.toString(),
+      },
     ];
-    final DpidValueMap optimistic = {DeviceThingModel.deviceMode.dpid: mode.value};
+    final DpidValueMap optimistic = {
+      DeviceThingModel.deviceMode.dpid: mode.value,
+    };
 
     if ((mode == WorkMode.timer || mode == WorkMode.manual) && isDndEnabled) {
-      payload.add({'dpid': DeviceThingModel.notdisturbModeStatus.dpid, 'value': false});
+      payload.add({
+        'dpid': DeviceThingModel.notdisturbModeStatus.dpid,
+        'value': false,
+      });
       optimistic[DeviceThingModel.notdisturbModeStatus.dpid] = false;
     }
 
-    await executeOptimistic(optimisticChanges: optimistic, commandPayload: payload, errorMsg: s.operationFailed);
+    await executeOptimistic(
+      optimisticChanges: optimistic,
+      commandPayload: payload,
+      errorMsg: s.operationFailed,
+    );
   }
 
   Future<void> toggleDnd() async {
@@ -408,13 +477,17 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   Future<void> updateAutoModeDelay(int index) async {
     if (!checkOnline()) return;
+    if (index < 0 || index >= autoModeOptions.length) return;
     final int minutes = int.parse(autoModeOptions[index]);
     final int seconds = minutes * 60;
 
     await executeOptimistic(
       optimisticChanges: {DeviceThingModel.autoModeDelay.dpid: seconds},
       commandPayload: [
-        {'dpid': DeviceThingModel.autoModeDelay.dpid, 'value': seconds.toString()},
+        {
+          'dpid': DeviceThingModel.autoModeDelay.dpid,
+          'value': seconds.toString(),
+        },
       ],
       errorMsg: s.operationFailed,
     );
@@ -424,12 +497,20 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     if (!checkOnline()) return;
     final int startSec = TimeUtils.timeToSeconds(start);
     final int endSec = TimeUtils.timeToSeconds(end);
-    final newJsonStr = jsonEncode({'TimerStart': startSec.toString(), 'TimerEnd': endSec.toString()});
+    final newJsonStr = jsonEncode({
+      'TimerStart': startSec.toString(),
+      'TimerEnd': endSec.toString(),
+    });
 
     await executeOptimistic(
-      optimisticChanges: {DeviceThingModel.notdisturbModeSchedule.dpid: newJsonStr},
+      optimisticChanges: {
+        DeviceThingModel.notdisturbModeSchedule.dpid: newJsonStr,
+      },
       commandPayload: [
-        {'dpid': DeviceThingModel.notdisturbModeSchedule.dpid, 'value': newJsonStr},
+        {
+          'dpid': DeviceThingModel.notdisturbModeSchedule.dpid,
+          'value': newJsonStr,
+        },
       ],
       errorMsg: s.operationFailed,
     );
@@ -439,7 +520,11 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     return (offset.inMinutes / 60.0).toString();
   }
 
-  Future<bool> setTimeZone({required String tzId, required String offsetStr, required Duration offset}) async {
+  Future<bool> setTimeZone({
+    required String tzId,
+    required String offsetStr,
+    required Duration offset,
+  }) async {
     if (!checkOnline()) return false;
 
     final dpValue = _formatTimeZoneDpValue(offset);
@@ -464,12 +549,19 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
   Future<bool> submitTimers(StringList timers) async {
     if (!checkOnline()) return false;
     final sorted = timers.toSet().toList()..sort();
-    final timersJsonString = jsonEncode(sorted.map((time) => TimeUtils.timeToSeconds(time).toString()).toList());
+    final timersJsonString = jsonEncode(
+      sorted.map((time) => TimeUtils.timeToSeconds(time).toString()).toList(),
+    );
 
     return executeOptimistic(
-      optimisticChanges: {DeviceThingModel.timerModeSchedule.dpid: timersJsonString},
+      optimisticChanges: {
+        DeviceThingModel.timerModeSchedule.dpid: timersJsonString,
+      },
       commandPayload: [
-        {'dpid': DeviceThingModel.timerModeSchedule.dpid, 'value': timersJsonString},
+        {
+          'dpid': DeviceThingModel.timerModeSchedule.dpid,
+          'value': timersJsonString,
+        },
       ],
       errorMsg: s.operationFailed,
     );
@@ -528,14 +620,20 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     return success;
   }
 
-  Future<void> setPlasmaSchedule({required int runSeconds, required int outSeconds}) async {
+  Future<void> setPlasmaSchedule({
+    required int runSeconds,
+    required int outSeconds,
+  }) async {
     if (!checkOnline()) return;
     int safeRun = runSeconds.clamp(0, 7200);
     int safeOut = outSeconds.clamp(0, 21600);
     if (safeRun == 0 && safeOut != 0) safeRun = 60;
     if (safeOut == 0 && safeRun != 0) safeOut = 60;
 
-    final newJsonStr = jsonEncode({'runTime': safeRun.toString(), 'outTime': safeOut.toString()});
+    final newJsonStr = jsonEncode({
+      'runTime': safeRun.toString(),
+      'outTime': safeOut.toString(),
+    });
 
     await executeOptimistic(
       optimisticChanges: {DeviceThingModel.plasmaSchedule.dpid: newJsonStr},

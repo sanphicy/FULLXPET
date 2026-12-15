@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
+import 'package:fullxpet/core/network/api_exception.dart';
 import 'package:fullxpet/core/storage/token_manager.dart';
 import 'package:fullxpet/features/auth/models/auth_request.dart';
 import 'package:fullxpet/locator.dart';
@@ -10,11 +11,15 @@ class AuthRepository {
   // 严格对齐新网络架构：直接使用 GetIt 获取全局唯一的 Dio 实例
   final Dio _dio = locator<ApiClient>().dio;
 
-  String get _tokenParseErrorMsg => locator<LocaleProvider>().l10n.tokenParseError;
+  String get _tokenParseErrorMsg =>
+      locator<LocaleProvider>().l10n.tokenParseError;
 
   /// 手机号登录：成功返回 true，并自动持久化 Token
   Future<bool> loginByPhone(PhoneLoginRequest request) async {
-    final res = await _dio.post(ApiEndpoints.loginByPhone, data: request.toJson());
+    final res = await _dio.post(
+      ApiEndpoints.loginByPhone,
+      data: request.toJson(),
+    );
     final data = res.data;
     if (data is Map<String, dynamic>) {
       final accessToken = data['accessToken']?.toString();
@@ -23,12 +28,15 @@ class AuthRepository {
         return true;
       }
     }
-    throw Exception(_tokenParseErrorMsg);
+    throw ApiException(message: _tokenParseErrorMsg);
   }
 
   /// 邮箱登录：成功返回 true，并自动持久化 Token
   Future<bool> loginByEmail(EmailLoginRequest request) async {
-    final res = await _dio.post(ApiEndpoints.loginByEmail, data: request.toJson());
+    final res = await _dio.post(
+      ApiEndpoints.loginByEmail,
+      data: request.toJson(),
+    );
     final data = res.data;
     if (data is Map<String, dynamic>) {
       final accessToken = data['accessToken']?.toString();
@@ -37,12 +45,15 @@ class AuthRepository {
         return true;
       }
     }
-    throw Exception(_tokenParseErrorMsg);
+    throw ApiException(message: _tokenParseErrorMsg);
   }
 
   /// 手机号注册：成功返回 true，并自动持久化 Token
   Future<bool> registerByPhone(PhoneRegisterRequest request) async {
-    final res = await _dio.post(ApiEndpoints.registerByPhone, data: request.toJson());
+    final res = await _dio.post(
+      ApiEndpoints.registerByPhone,
+      data: request.toJson(),
+    );
     final data = res.data;
     if (data is Map<String, dynamic>) {
       final accessToken = data['accessToken']?.toString();
@@ -51,12 +62,15 @@ class AuthRepository {
         return true;
       }
     }
-    throw Exception(_tokenParseErrorMsg);
+    throw ApiException(message: _tokenParseErrorMsg);
   }
 
   /// 邮箱注册：成功返回 true，并自动持久化 Token
   Future<bool> registerByEmail(RegisterRequest request) async {
-    final res = await _dio.post(ApiEndpoints.registerByEmail, data: request.toJson());
+    final res = await _dio.post(
+      ApiEndpoints.registerByEmail,
+      data: request.toJson(),
+    );
     final data = res.data;
     if (data is Map<String, dynamic>) {
       final accessToken = data['accessToken']?.toString();
@@ -65,7 +79,7 @@ class AuthRepository {
         return true;
       }
     }
-    throw Exception(_tokenParseErrorMsg);
+    throw ApiException(message: _tokenParseErrorMsg);
   }
 
   /// 重置密码 (邮箱)

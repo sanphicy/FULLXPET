@@ -29,7 +29,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final TextEditingController _passwordCtrl = TextEditingController();
   final TextEditingController _confirmPasswordCtrl = TextEditingController();
   final ValueNotifier<bool> _isSubmitting = ValueNotifier(false);
-  final VerifyCodeCountdownController _countdownCtrl = VerifyCodeCountdownController();
+  final VerifyCodeCountdownController _countdownCtrl =
+      VerifyCodeCountdownController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -54,25 +55,37 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  Future<void> _handleResetPassword(ForgotPasswordViewModel viewModel, S s) async {
+  Future<void> _handleResetPassword(
+    ForgotPasswordViewModel viewModel,
+    S s,
+  ) async {
     final account = _accountCtrl.text.trim();
     final code = _codeCtrl.text.trim();
     final pwd = _passwordCtrl.text.trim();
     final confirmPwd = _confirmPasswordCtrl.text.trim();
 
     if (account.isEmpty || code.isEmpty || pwd.isEmpty || confirmPwd.isEmpty) {
-      context.showAppToast(message: s.emptyAccountOrPassword, type: AppToastType.warning);
+      context.showAppToast(
+        message: s.emptyAccountOrPassword,
+        type: AppToastType.warning,
+      );
       return;
     }
 
     final isPhoneMode = _tabIndex == 0;
     if (!AuthValidators.isValidAccount(account, isPhoneMode: isPhoneMode)) {
-      context.showAppToast(message: s.invalidAccountFormat, type: AppToastType.warning);
+      context.showAppToast(
+        message: s.invalidAccountFormat,
+        type: AppToastType.warning,
+      );
       return;
     }
 
     if (pwd != confirmPwd) {
-      context.showAppToast(message: s.passwordMismatch, type: AppToastType.warning);
+      context.showAppToast(
+        message: s.passwordMismatch,
+        type: AppToastType.warning,
+      );
       return;
     }
 
@@ -89,7 +102,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     _isSubmitting.value = false;
 
     if (success) {
-      context.showAppToast(message: s.resetPasswordSuccess, type: AppToastType.success);
+      context.showAppToast(
+        message: s.resetPasswordSuccess,
+        type: AppToastType.success,
+      );
       context.go(AppRoutes.login);
     }
   }
@@ -102,7 +118,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
     return Scaffold(
       backgroundColor: AppColors.cardBg,
-      appBar: const AppCommonAppBar(backgroundColor: AppColors.cardBg, fallbackRoute: AppRoutes.login),
+      appBar: const AppCommonAppBar(
+        backgroundColor: AppColors.cardBg,
+        fallbackRoute: AppRoutes.login,
+      ),
       body: SafeArea(
         child: ResponsiveFormContainer(
           maxWidth: 420,
@@ -117,14 +136,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   child: SizedBox(
                     width: 72,
                     height: 72,
-                    child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Center(
                   child: Text(
                     s.forgotPassword,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textMain),
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textMain,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -164,19 +190,44 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: const BoxDecoration(
-                          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+                          border: Border(
+                            bottom: BorderSide(
+                              color: AppColors.border,
+                              width: 1,
+                            ),
+                          ),
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.public_outlined, color: AppColors.textMain, size: 20),
-                                const SizedBox(width: 10),
-                                Text(displayLabel, style: const TextStyle(color: AppColors.textMain, fontSize: 15)),
-                              ],
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.public_outlined,
+                                    color: AppColors.textMain,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      displayLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textMain,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const Icon(Icons.arrow_forward_ios, color: AppColors.textHint, size: 14),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.arrow_forward_ios,
+                              color: AppColors.textHint,
+                              size: 14,
+                            ),
                           ],
                         ),
                       ),
@@ -188,14 +239,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 AuthUnderlinedField(
                   controller: _accountCtrl,
                   hintText: isPhoneMode ? s.phoneLogin : s.emailLogin,
-                  keyboardType: isPhoneMode ? TextInputType.phone : TextInputType.emailAddress,
+                  keyboardType: isPhoneMode
+                      ? TextInputType.phone
+                      : TextInputType.emailAddress,
                   trailing: _accountCtrl.text.isNotEmpty
                       ? GestureDetector(
                           onTap: () => setState(() => _accountCtrl.clear()),
                           child: const SizedBox(
                             width: 24,
                             height: 24,
-                            child: Icon(Icons.cancel, color: AppColors.textDisabled, size: 18),
+                            child: Icon(
+                              Icons.cancel,
+                              color: AppColors.textDisabled,
+                              size: 18,
+                            ),
                           ),
                         )
                       : null,
@@ -232,7 +289,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   icon: Icons.lock_outline,
                   isPassword: true,
                   obscureText: _obscurePassword,
-                  onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
+                  onToggleObscure: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
 
                 // 确认新密码输入框
@@ -242,7 +300,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   icon: Icons.lock_outline,
                   isPassword: true,
                   obscureText: _obscureConfirmPassword,
-                  onToggleObscure: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                  onToggleObscure: () => setState(
+                    () => _obscureConfirmPassword = !_obscureConfirmPassword,
+                  ),
                 ),
                 const SizedBox(height: 32),
 
@@ -254,20 +314,33 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: isSubmitting ? null : () => _handleResetPassword(viewModel, s),
+                        onPressed: isSubmitting
+                            ? null
+                            : () => _handleResetPassword(viewModel, s),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
                           elevation: 0,
                         ),
                         child: isSubmitting
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
                               )
-                            : Text(s.confirm, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            : Text(
+                                s.confirm,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     );
                   },
@@ -278,7 +351,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     onPressed: () => context.go(AppRoutes.login),
                     child: Text(
                       s.rememberPasswordGoLogin,
-                      style: const TextStyle(color: AppColors.textHint, fontSize: 13),
+                      style: const TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),

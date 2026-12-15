@@ -32,21 +32,12 @@ dependencies:
   # 安全加密存储（存储 Token 等）
   flutter_secure_storage: ^9.0.0
 
-  # 图表组件（折线图等数据统计）
-  fl_chart: ^1.2.0
-
   # 本地时区与时间转换
   flutter_timezone: ^3.0.0
   timezone: ^0.9.2
 
-  # 屏幕多分辨率适配
-  flutter_screenutil: ^5.9.3
-
   # 定时列表侧滑删除组件
   flutter_slidable: ^3.0.1
-
-  # 打开外部帮助文档网页与 URL
-  url_launcher: ^6.2.1
 
   # 蓝牙 BLE 扫描、连接与数据读写
   flutter_blue_plus: ^1.31.0
@@ -71,9 +62,6 @@ dependencies:
 
   # 内嵌 WebView 网页展示
   webview_flutter: ^4.8.0
-
-  # 桌面应用图标生成工具
-  flutter_launcher_icons: ^0.13.1
 
   # 原生冷启动闪屏生成工具
   flutter_native_splash: ^2.4.0
@@ -101,6 +89,9 @@ dev_dependencies:
 
   # 官方静态代码规范分析
   flutter_lints: ^6.0.0
+
+  # 桌面应用图标生成工具
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true
