@@ -8,8 +8,10 @@ class DeviceOtaController {
   final DeviceRepository _deviceRepo;
   final String Function() _getDeviceId;
   final String Function() _getCurrentFirmwareVersion;
+  final String Function(String firmwareType)? _getVersionByType;
   final VoidCallback _onStateChanged;
   final void Function(String message) _onError;
+  final void Function(String message)? _onSuccess;
   final void Function(bool loading) _setLoading;
 
   bool _hasNewFirmware = false;
@@ -28,14 +30,18 @@ class DeviceOtaController {
     required DeviceRepository deviceRepo,
     required String Function() getDeviceId,
     required String Function() getCurrentFirmwareVersion,
+    String Function(String firmwareType)? getVersionByType,
     required VoidCallback onStateChanged,
     required void Function(String message) onError,
+    void Function(String message)? onSuccess,
     required void Function(bool loading) setLoading,
   }) : _deviceRepo = deviceRepo,
        _getDeviceId = getDeviceId,
        _getCurrentFirmwareVersion = getCurrentFirmwareVersion,
+       _getVersionByType = getVersionByType,
        _onStateChanged = onStateChanged,
        _onError = onError,
+       _onSuccess = onSuccess,
        _setLoading = setLoading;
 
   bool get hasNewFirmware => _hasNewFirmware;
@@ -43,6 +49,12 @@ class DeviceOtaController {
   String get firmwareType => _firmwareType;
   String get releaseNote => _releaseNote;
   bool get isOtaUpdating => _isOtaUpdating;
+
+  String _resolveCurrentVersion(String type) {
+    final byType = _getVersionByType?.call(type).trim() ?? '';
+    if (byType.isNotEmpty) return byType;
+    return _getCurrentFirmwareVersion().trim();
+  }
 
   String _resolveReleaseNote(Map<String, dynamic> data) {
     final isZh = locator<LocaleProvider>().apiLocale == 'zh';
@@ -103,10 +115,12 @@ class DeviceOtaController {
     String? emptyRecordError,
     String? dispatchFailedError,
     String? timeoutError,
+    String? successMessage,
   }) async {
     final l10n = locator<LocaleProvider>().l10n;
     final resolvedDispatchError = dispatchFailedError ?? l10n.firmwareDispatchFailed;
     final resolvedTimeoutError = timeoutError ?? l10n.upgradeTimeout;
+    final resolvedSuccessMessage = successMessage ?? l10n.upgradeSuccess;
 
     final id = _getDeviceId();
     if (_isDisposed || id.isEmpty || _pendingOtaRecordId.isEmpty) {
@@ -119,6 +133,8 @@ class DeviceOtaController {
     final int seq = _requestSeq;
     final targetVersion = _newFirmwareVersion;
     final hasExactTarget = _hasExactTargetVersion;
+    final targetType = _firmwareType;
+    final initialVersion = _resolveCurrentVersion(targetType);
     final recordId = _pendingOtaRecordId;
 
     _setLoading(true);
@@ -141,10 +157,13 @@ class DeviceOtaController {
 
     _startPolling(
       deviceId: id,
+      targetType: targetType,
+      initialVersion: initialVersion,
       targetVersion: targetVersion,
       hasExactTargetVersion: hasExactTarget,
       timeoutSeconds: timeoutSeconds,
       timeoutError: resolvedTimeoutError,
+      successMessage: resolvedSuccessMessage,
       seq: seq,
     );
     return true;
@@ -154,16 +173,20 @@ class DeviceOtaController {
 
   void _startPolling({
     required String deviceId,
+    required String targetType,
+    required String initialVersion,
     required String targetVersion,
     required bool hasExactTargetVersion,
     required int timeoutSeconds,
     required String timeoutError,
+    required String successMessage,
     required int seq,
   }) {
     _pollingTimer?.cancel();
     _isPollingTickRunning = false;
     final startTime = DateTime.now();
     final normTarget = _normalizeVersion(targetVersion);
+    final normInitial = _normalizeVersion(initialVersion);
 
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
       if (_isDisposed || seq != _requestSeq) {
@@ -181,12 +204,16 @@ class DeviceOtaController {
       try {
         await _deviceRepo.fetchDeviceProperties(deviceId);
         if (_isDisposed || seq != _requestSeq) return;
-        final currentVer = _getCurrentFirmwareVersion().trim();
-        if (hasExactTargetVersion &&
-            currentVer.isNotEmpty &&
-            normTarget.isNotEmpty &&
-            _normalizeVersion(currentVer) == normTarget) {
+
+        final normCurrent = _normalizeVersion(_resolveCurrentVersion(targetType));
+        final bool matchedExact =
+            hasExactTargetVersion && normCurrent.isNotEmpty && normTarget.isNotEmpty && normCurrent == normTarget;
+        final bool changedWithoutExact =
+            !hasExactTargetVersion && normInitial.isNotEmpty && normCurrent.isNotEmpty && normCurrent != normInitial;
+
+        if (matchedExact || changedWithoutExact) {
           stopPolling(notify: true);
+          _onSuccess?.call(successMessage);
         }
       } catch (e) {
         debugPrint('Device OTA Polling Exception [$deviceId]: $e');

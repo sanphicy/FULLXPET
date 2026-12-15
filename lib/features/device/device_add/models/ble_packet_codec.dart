@@ -7,19 +7,25 @@ typedef WifiMap = Map<String, dynamic>;
 
 /// 蓝牙分包与拼包器（根据 ProvisionMode.junvine 或 ProvisionMode.hooget 执行对应格式）
 class BlePacketCodec {
+  /// Hooget 分包最大间隔超时阈值：超过该时长仍未收齐视为前包中途丢包，允许重新同步包头
+  static const Duration _hoogetChunkTimeout = Duration(seconds: 3);
+
   final ProvisionMode mode;
 
   final List<int> _hoogetBuffer = [];
   int _hoogetExpectedLen = 0;
+  DateTime? _hoogetLastChunkAt;
 
   int _junvineExpectedTotal = 0;
   final Map<int, BlePacket> _junvinePackets = {};
 
   BlePacketCodec({required this.mode});
 
+  /// 重置内部拼包状态机与缓冲区
   void reset() {
     _hoogetBuffer.clear();
     _hoogetExpectedLen = 0;
+    _hoogetLastChunkAt = null;
     _junvineExpectedTotal = 0;
     _junvinePackets.clear();
   }
@@ -72,17 +78,26 @@ class BlePacketCodec {
     if (value.isEmpty) return null;
 
     if (mode == ProvisionMode.hooget) {
-      // 0x86 为 Hooget 协议包头标记：一旦出现即视为新包开始，避免中途丢包后旧包体被误拼
-      if (value[0] == 0x86 && value.length >= 2) {
+      final DateTime now = DateTime.now();
+      final bool isStalePacket =
+          _hoogetExpectedLen > 0 &&
+          _hoogetLastChunkAt != null &&
+          now.difference(_hoogetLastChunkAt!) > _hoogetChunkTimeout;
+
+      // 仅在尚未拼包或旧残包已超时时识别 0x86 包头，避免续包首字节为 UTF-8 中文续字节 0x86 时误清缓冲
+      if ((_hoogetExpectedLen == 0 || isStalePacket) && value.length >= 2 && value[0] == 0x86 && value[1] > 0) {
         _hoogetExpectedLen = value[1];
         _hoogetBuffer
           ..clear()
           ..addAll(value.sublist(2));
-      } else if (_hoogetExpectedLen > 0) {
-        // 续包：仅在已进入拼包状态时追加
+        _hoogetLastChunkAt = now;
+      } else if (_hoogetExpectedLen > 0 && !isStalePacket) {
+        // 续包：处于正常拼包窗口内，直接追加原始字节
         _hoogetBuffer.addAll(value);
+        _hoogetLastChunkAt = now;
       } else {
-        // 非包头且未在拼包，忽略无效数据
+        // 非有效包头且无未超时拼包任务，清理可能残留的过期状态并忽略
+        if (isStalePacket) reset();
         return null;
       }
 

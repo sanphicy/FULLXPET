@@ -279,35 +279,37 @@ class _LoginPageState extends State<LoginPage> {
                         child: _agreedToTerms ? const Icon(Icons.check, size: 12, color: Colors.white) : null,
                       ),
                     ),
-                    RichText(
-                      text: TextSpan(
-                        style: const TextStyle(color: AppColors.textHint, fontSize: 12),
-                        children: [
-                          TextSpan(text: s.agreePrefix),
-                          TextSpan(
-                            text: s.userAgreement,
-                            style: const TextStyle(color: AppColors.primary),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                context.push(
-                                  AppRoutes.webView,
-                                  extra: {'title': s.userAgreement, 'url': AppConstants.userAgreementUrl},
-                                );
-                              },
-                          ),
-                          TextSpan(text: s.andText),
-                          TextSpan(
-                            text: s.privacyPolicy,
-                            style: const TextStyle(color: AppColors.primary),
-                            recognizer: TapGestureRecognizer()
-                              ..onTap = () {
-                                context.push(
-                                  AppRoutes.webView,
-                                  extra: {'title': s.privacyPolicy, 'url': AppConstants.privacyPolicyUrl},
-                                );
-                              },
-                          ),
-                        ],
+                    Flexible(
+                      child: RichText(
+                        text: TextSpan(
+                          style: const TextStyle(color: AppColors.textHint, fontSize: 12),
+                          children: [
+                            TextSpan(text: s.agreePrefix),
+                            TextSpan(
+                              text: s.userAgreement,
+                              style: const TextStyle(color: AppColors.primary),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  context.push(
+                                    AppRoutes.webView,
+                                    extra: {'title': s.userAgreement, 'url': AppConstants.userAgreementUrl},
+                                  );
+                                },
+                            ),
+                            TextSpan(text: s.andText),
+                            TextSpan(
+                              text: s.privacyPolicy,
+                              style: const TextStyle(color: AppColors.primary),
+                              recognizer: TapGestureRecognizer()
+                                ..onTap = () {
+                                  context.push(
+                                    AppRoutes.webView,
+                                    extra: {'title': s.privacyPolicy, 'url': AppConstants.privacyPolicyUrl},
+                                  );
+                                },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

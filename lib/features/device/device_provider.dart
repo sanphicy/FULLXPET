@@ -238,6 +238,13 @@ class DeviceProvider extends BaseProvider {
     return s1.substring(endIndex - maxLen, endIndex);
   }
 
+  bool _isTruthy(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final str = value?.toString().trim().toLowerCase() ?? '';
+    return str == 'true' || str == '1';
+  }
+
   CardBadgeList resolveDeviceBadges(DeviceItemDto item) {
     if (!item.online) return const [];
     final DpidValueMap dpidMap = _deviceRepo.getDeviceDpidMap(item.deviceId);
@@ -253,12 +260,12 @@ class DeviceProvider extends BaseProvider {
       }
 
       String modeText = '';
-      if (dpidMap[FeederThingModel.autoMode.dpid] == true) {
+      if (_isTruthy(dpidMap[FeederThingModel.autoMode.dpid])) {
         modeText = _s.feederModeFaceAi;
-      } else if (dpidMap[FeederThingModel.semiautomode.dpid] == true) {
+      } else if (_isTruthy(dpidMap[FeederThingModel.semiautomode.dpid])) {
         modeText = _s.feederModeInfrared;
-      } else if (dpidMap[FeederThingModel.gapingMode.dpid] == true) {
-        final isTimer = dpidMap[FeederThingModel.delayMode.dpid] == true;
+      } else if (_isTruthy(dpidMap[FeederThingModel.gapingMode.dpid])) {
+        final isTimer = _isTruthy(dpidMap[FeederThingModel.delayMode.dpid]);
         modeText = isTimer ? _s.feederModeTimerOpen : _s.feederModeOpen;
       }
       if (modeText.isNotEmpty) {

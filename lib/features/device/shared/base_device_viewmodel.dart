@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/providers/base_provider.dart';
 import 'package:fullxpet/common/providers/locale_provider.dart';
+import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/device_hardware_info.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
@@ -46,8 +47,14 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
       deviceRepo: deviceRepo,
       getDeviceId: () => _deviceId,
       getCurrentFirmwareVersion: () => firmwareVersion,
+      getVersionByType: versionForFirmwareType,
       onStateChanged: notifyListeners,
       onError: setError,
+      onSuccess: (message) {
+        if (!isDisposed && message.isNotEmpty) {
+          showGlobalAppToast(message: message, type: AppToastType.success);
+        }
+      },
       setLoading: setLoading,
     );
     _dpidSub = deviceRepo.onDpidUpdated.listen(_handleDpidUpdated);
@@ -150,6 +157,20 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
     if (hardwareInfo.mcuVersion.isNotEmpty) return hardwareInfo.mcuVersion;
     if (hardwareInfo.wifiVersion.isNotEmpty) return hardwareInfo.wifiVersion;
     return getDpidValue(deviceVersionDpid)?.toString() ?? '';
+  }
+
+  /// 按待升级固件类型读取对应当前版本号（供 OTA 轮询精准比对）
+  String versionForFirmwareType(String type) {
+    final t = type.trim().toLowerCase();
+    if (t == 'module' || t == 'wifi') {
+      if (hardwareInfo.wifiVersion.isNotEmpty) return hardwareInfo.wifiVersion;
+      return getDpidValue(deviceVersionDpid)?.toString() ?? '';
+    }
+    if (t == 'mcu') {
+      if (hardwareInfo.mcuVersion.isNotEmpty) return hardwareInfo.mcuVersion;
+      return getDpidValue(deviceVersionDpid)?.toString() ?? '';
+    }
+    return firmwareVersion;
   }
 
   /// Wi-Fi 名称（优先硬件表 SSID，回退物模型 DP）
@@ -279,6 +300,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
       emptyRecordError: s.noFirmwareToUpgrade,
       dispatchFailedError: s.firmwareDispatchFailed,
       timeoutError: s.upgradeTimeout,
+      successMessage: s.upgradeSuccess,
     );
   }
 
