@@ -2,49 +2,54 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
-<!-- FULLXPET IOS所需权限声明 start-->
+		 <!-- FULLXPET iOS 所需权限声明 start -->
+        <!-- 声明支持的本地化语言 -->
+        <key>CFBundleLocalizations</key>
+        <array>
+            <string>en</string>
+            <string>zh_CN</string>
+        </array>
+
         <!-- 蓝牙权限 (iOS 13+) -->
         <key>NSBluetoothAlwaysUsageDescription</key>
-        <string>App需要您的同意，才能访问手机蓝牙以扫描、连接和配置智能硬件设备。</string>
+        <string>需要访问您的蓝牙，以便扫描、连接并配置智能宠物设备。</string>
         <!-- 蓝牙权限兜底 (iOS 12及更早) -->
         <key>NSBluetoothPeripheralUsageDescription</key>
-        <string>App需要您的同意，才能通过蓝牙与智能设备建立通信并进行控制。</string>
+        <string>需要访问您的蓝牙，以便与智能宠物设备建立通信并进行配网。</string>
 
         <!-- 定位权限 (iOS 获取当前连接的 Wi-Fi SSID 必须前置申请使用期间定位) -->
         <key>NSLocationWhenInUseUsageDescription</key>
-        <string>App需要您的位置权限，以便在设备配网时自动读取手机当前连接的Wi-Fi名称。</string>
-        <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-        <string>App需要您的位置权限，以便在设备配网时自动读取当前Wi-Fi名称进行快捷连接。</string>
+        <string>需要在使用期间访问您的位置权限，以便在设备配网时自动读取手机当前连接的 Wi-Fi 名称。</string>
 
         <!-- 本地局域网权限 -->
         <key>NSLocalNetworkUsageDescription</key>
-        <string>App需要访问本地网络，以便与局域网内的智能硬件进行数据通信与控制。</string>
+        <string>需要访问本地网络，以支持智能设备视频画面连接与网络通信。</string>
 
-        <!-- 相册与相机权限 -->
+        <!-- 相册、相机与保存截图权限 -->
         <key>NSPhotoLibraryUsageDescription</key>
-        <string>App需要访问您的相册，以便您上传和更换个人用户头像。</string>
+        <string>需要访问您的相册，以便上传用户头像、宠物档案照片及意见反馈图片。</string>
         <key>NSCameraUsageDescription</key>
-        <string>App需要使用相机拍摄照片，以便您设置个人用户头像。</string>
-        <!-- 保存图片到相册的权限 -->
+        <string>需要使用您的相机，以便拍摄用户头像、宠物档案照片及意见反馈图片。</string>
         <key>NSPhotoLibraryAddUsageDescription</key>
-        <string>App需要您的同意，才能将监控截图保存到您的相册中。</string>
+        <string>需要您的授权，以便将喂食器画面截图保存到系统相册。</string>
 
-		<!-- 麦克风权限 (用于音视频通话、语音对讲等功能) -->
+        <!-- 麦克风权限 (用于喂食器呼唤录音) -->
         <key>NSMicrophoneUsageDescription</key>
-        <string>App需要您的同意，才能使用麦克风进行语音对讲或音视频通话。</string>
+        <string>需要使用您的麦克风，以便录制呼唤宠物的语音并同步至智能喂食器。</string>
 
-		<key>UIBackgroundModes</key>
-		<array>
-    		<string>bluetooth-central</string>
-		</array>
+        <!-- 蓝牙后台保活 (配网期间切后台防断连) -->
+        <key>UIBackgroundModes</key>
+        <array>
+            <string>bluetooth-central</string>
+        </array>
 
-        <!-- 网络通信安全 -->
+        <!-- 仅允许内置 WebView 加载 HTTP 网页，避免全局关闭 HTTPS 校验触发提审问询 -->
         <key>NSAppTransportSecurity</key>
         <dict>
-            <key>NSAllowsArbitraryLoads</key>
+            <key>NSAllowsArbitraryLoadsInWebContent</key>
             <true/>
         </dict>
-        <!-- FULLXPET IOS所需权限声明 end-->
+        <!-- FULLXPET iOS 所需权限声明 end -->
 		<key>CADisableMinimumFrameDurationOnPhone</key>
 		<true/>
 		<key>CFBundleDevelopmentRegion</key>
