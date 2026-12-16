@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:network_info_plus/network_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
@@ -9,12 +10,13 @@ import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import '../device_add_provider.dart';
 import '../models/discovered_device.dart';
+import '../models/provision_state.dart';
 import 'provision_diagnostic_log_sheet.dart';
 import 'provision_progress_view.dart';
 import 'provision_success_view.dart';
 import 'provision_wifi_form_view.dart';
 
-/// 蓝牙设备配网底部弹窗（仅保留状态协调、Wi-Fi 预填/密码记忆、诊断日志触发与中断确认）
+/// 蓝牙设备配网底部弹窗（协调三态视图、Wi-Fi 预填/密码记忆、诊断日志与中断确认）
 class DeviceProvisionSheet {
   static Future<void> show(
     BuildContext context, {
@@ -46,6 +48,9 @@ class _DeviceProvisionSheetBody extends StatefulWidget {
 }
 
 class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
+  /// 单次 App 生命周期内最多主动询问一次定位权限，用于读取手机当前 Wi-Fi 名称
+  static bool _hasRequestedLocationForWifi = false;
+
   late DeviceAddProvider _provider;
   final TextEditingController _ssidCtrl = TextEditingController();
   final TextEditingController _pwdCtrl = TextEditingController();
@@ -54,6 +59,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
   bool _isAutoFilledPwd = false;
   bool _isProgrammaticPwdSet = false;
   bool _hasRefreshedDeviceList = false;
+  bool _hasPrefilledFromDeviceList = false;
 
   Timer? _ssidDebounceTimer;
   int _titleTapCount = 0;
@@ -75,32 +81,48 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
       if (!mounted) return;
       unawaited(_prefillPhoneWifi());
       await _provider.prepareAndFetchWifi(widget.targetDevice);
-      if (!mounted) return;
-      if (_ssidCtrl.text.isEmpty && _provider.deviceWifiList.isNotEmpty) {
-        final firstSsid = _provider.deviceWifiList.first['ssid']?.toString() ?? '';
-        if (firstSsid.isNotEmpty) {
-          _ssidCtrl.text = firstSsid;
-          await _tryAutoFillPassword(firstSsid);
-        }
-      }
     });
   }
 
   void _onProviderChanged() {
-    if (_provider.configStep == 4 && !_hasRefreshedDeviceList && mounted) {
+    if (!mounted) return;
+
+    // 1. 配网成功时自动刷新首页设备列表
+    if (_provider.phase == ProvisionPhase.succeeded && !_hasRefreshedDeviceList) {
       _hasRefreshedDeviceList = true;
       context.read<DeviceProvider>().fetchDevices();
     }
+
+    // 2. 设备后台 Wi-Fi 列表返回时，若输入框仍为空则自动填入信号最强的一项
+    if (!_hasPrefilledFromDeviceList &&
+        _ssidCtrl.text.trim().isEmpty &&
+        _provider.wifiListState == WifiListFetchState.loaded &&
+        _provider.deviceWifiList.isNotEmpty) {
+      _hasPrefilledFromDeviceList = true;
+      final firstSsid = _provider.deviceWifiList.first['ssid']?.toString().trim() ?? '';
+      if (firstSsid.isNotEmpty) {
+        _ssidCtrl.text = firstSsid;
+        unawaited(_tryAutoFillPassword(firstSsid));
+      }
+    }
   }
 
+  /// 读取手机当前已连接的 Wi-Fi 名称（按需请求定位权限，拒绝时静默降级不打扰用户）
   Future<void> _prefillPhoneWifi() async {
     try {
+      var status = await Permission.locationWhenInUse.status;
+      if (status.isDenied && !_hasRequestedLocationForWifi) {
+        _hasRequestedLocationForWifi = true;
+        status = await Permission.locationWhenInUse.request();
+      }
+      if (!mounted || !status.isGranted) return;
+
       final info = NetworkInfo();
       final String? wifiName = await info.getWifiName();
       if (!mounted) return;
       if (wifiName != null && wifiName.isNotEmpty && wifiName != '<unknown ssid>') {
         final cleaned = wifiName.replaceAll('"', '').trim();
-        if (cleaned.isNotEmpty && _ssidCtrl.text.isEmpty) {
+        if (cleaned.isNotEmpty && _ssidCtrl.text.trim().isEmpty) {
           _ssidCtrl.text = cleaned;
           await _tryAutoFillPassword(cleaned);
         }
@@ -166,8 +188,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
 
   Future<void> _handleRequestClose() async {
     final s = S.of(context)!;
-    final bool isProvisioning = _provider.configStep > 0 && _provider.configStep < 4;
-    if (!isProvisioning) {
+    if (!_provider.isProvisioning) {
       if (mounted) Navigator.pop(context);
       return;
     }
@@ -189,7 +210,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
     _ssidCtrl.dispose();
     _pwdCtrl.dispose();
     _provider.removeListener(_onProviderChanged);
-    if (_provider.configStep == 4) {
+    if (_provider.phase == ProvisionPhase.succeeded) {
       unawaited(_provider.disconnectAfterProvisioning());
     } else {
       _provider.resetStateForRescan();
@@ -200,8 +221,8 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DeviceAddProvider>();
-    final bool isProvisioning = provider.configStep > 0 && provider.configStep < 4;
-    final bool isSuccess = provider.configStep == 4 && provider.boundDeviceId != null;
+    final bool isProvisioning = provider.isProvisioning;
+    final bool isSuccess = provider.phase == ProvisionPhase.succeeded && provider.boundDeviceId != null;
 
     return PopScope(
       canPop: !isProvisioning,
@@ -241,7 +262,7 @@ class _DeviceProvisionSheetBodyState extends State<_DeviceProvisionSheetBody> {
                             key: const ValueKey('provisioning'),
                             targetDevice: widget.targetDevice,
                             progress: provider.progress,
-                            configStep: provider.configStep,
+                            phase: provider.phase,
                             onTitleTap: _handleTitleTap,
                           )
                         : ProvisionWifiFormView(

@@ -263,22 +263,10 @@ class SZh extends S {
   String get tabDevice => '设备';
 
   @override
-  String get tabUsage => '概况';
+  String get tabUsage => '统计';
 
   @override
   String get tabUser => '用户';
-
-  @override
-  String get greetingMorning => '早上好';
-
-  @override
-  String get greetingNoon => '中午好';
-
-  @override
-  String get greetingAfternoon => '下午好';
-
-  @override
-  String get greetingEvening => '晚上好';
 
   @override
   String get wifiConfigTitle => '配置设备网络';
@@ -383,7 +371,7 @@ class SZh extends S {
   String get confirmReset => '确认重置';
 
   @override
-  String get bleDisconnected => '蓝牙断开，请返回列表重新配对';
+  String get bleDisconnected => '设备蓝牙连接已断开，请确认设备已通电并靠近手机';
 
   @override
   String get bleTurnedOff => '手机蓝牙已关闭，请开启蓝牙后重试';
@@ -416,7 +404,7 @@ class SZh extends S {
   String get bindFailed => '绑定设备失败，请重试';
 
   @override
-  String get wifiPasswordError => 'Wi-Fi 密码错误或信号极弱';
+  String get wifiPasswordError => 'Wi-Fi 密码错误，请核对后重新输入';
 
   @override
   String get networkInterrupted => '网络连接中断';
@@ -432,6 +420,30 @@ class SZh extends S {
 
   @override
   String get deviceHelpStep3 => '确认手机蓝牙已开启，并将手机靠近设备 1 米内';
+
+  @override
+  String get wifiApNotFound => '未找到该 Wi-Fi，请检查网络名称或确认路由器已开启';
+
+  @override
+  String get wifiWeakSignal => '当前 Wi-Fi 信号过弱，请将设备移近路由器后重试';
+
+  @override
+  String get wifiConnectFailed => '设备连接路由器失败，请检查路由器网络或 DHCP 设置';
+
+  @override
+  String get deviceNoResponse => '设备未响应，请确认设备已通电并处于配网模式';
+
+  @override
+  String get routerConnectTimeout => '设备连接路由器超时，请检查 Wi-Fi 信号及密码后重试';
+
+  @override
+  String get refreshWifi => '刷新';
+
+  @override
+  String get scanningNearbyWifi => '获取中...';
+
+  @override
+  String get bleDisconnectedHint => '连接已断开，点击下方按钮将自动重连';
 
   @override
   String get cantFindDevice => '找不到设备？';
@@ -1021,10 +1033,10 @@ class SZh extends S {
   }
 
   @override
-  String get feederModeFaceAi => '猫脸识别';
+  String get feederModeFaceAi => '识别模式';
 
   @override
-  String get feederModeInfrared => '红外模式';
+  String get feederModeInfrared => '感应模式';
 
   @override
   String get feederModeTimerOpen => '定时+敞开';
@@ -1118,7 +1130,7 @@ class SZh extends S {
   String get noRecording => '暂无呼唤录音';
 
   @override
-  String get noRecordingSubtitle => '录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠';
+  String get noRecordingSubtitle => '录制 1-30 秒语音并同步到喂食器，出粮时呼唤宠物';
 
   @override
   String get unnamedRecording => '未命名录音';
@@ -1166,7 +1178,7 @@ class SZh extends S {
   String get clearTimerFailed => '清空定时失败';
 
   @override
-  String get liveParamFailed => '获取直播参数失败';
+  String get liveParamFailed => '视频加载失败';
 
   @override
   String get workModeHelpTitle => '工作模式说明';
@@ -1175,10 +1187,10 @@ class SZh extends S {
   String get openModeHelp => '仅该模式下支持在控制页手动切换推拉杆的推出与收回。';
 
   @override
-  String get infraredModeHelp => '红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。';
+  String get infraredModeHelp => '感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。';
 
   @override
-  String get faceAiModeHelp => '摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。';
+  String get faceAiModeHelp => '摄像头识别到目标宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。';
 
   @override
   String get timerModeHelp => '定时模式（设置页配置）';
@@ -1263,15 +1275,12 @@ class SZh extends S {
   String get videoConnectFailed => '视频连接失败';
 
   @override
-  String get liveFetchFailed => '获取直播失败';
+  String get liveFetchFailed => '视频加载失败';
 
   @override
   String tapRetry(Object tip) {
     return '$tip，点击重试';
   }
-
-  @override
-  String get waitingForStream => '等待设备端推流...';
 
   @override
   String get muted => '已静音';
@@ -1353,7 +1362,7 @@ class SZh extends S {
   }
 
   @override
-  String get petArchive => '爱宠档案';
+  String get petArchive => '宠物档案';
 
   @override
   String get noPetEmpty => '暂无宠物资料，点击右上角添加';
@@ -1388,7 +1397,7 @@ class SZh extends S {
   String get aiAvatarHint => '建议上传清晰正面照（含头和前肢），便于识别';
 
   @override
-  String get avatarHint => '建议上传爱宠清晰正面照（含头和前肢）';
+  String get avatarHint => '建议上传宠物清晰正面照（含头和前肢）';
 
   @override
   String get cat => '猫咪';
@@ -1562,10 +1571,10 @@ class SZh extends S {
   }
 
   @override
-  String get aiAvatarSubtitle => '清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠';
+  String get aiAvatarSubtitle => '清晰的正面照（含头和前肢）有助于喂食器更准确地识别宠物';
 
   @override
-  String get avatarSubtitle => '建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案';
+  String get avatarSubtitle => '建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案';
 
   @override
   String get aiPhotoSubtitle => '建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快';
@@ -1639,7 +1648,7 @@ class SZh extends S {
 
   @override
   String defaultPhotoHint(Object count) {
-    return '建议上传清晰侧身或全身照，完整记录爱宠毛色与体型（最多 $count 张）：';
+    return '建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 $count 张）：';
   }
 
   @override

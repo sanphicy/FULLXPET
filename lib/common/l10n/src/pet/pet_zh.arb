@@ -35,7 +35,7 @@
       "name": {}
     }
   },
-  "petArchive": "爱宠档案",
+  "petArchive": "宠物档案",
   "noPetEmpty": "暂无宠物资料，点击右上角添加",
   "addPet": "添加宠物",
   "petBreedWeight": "品种: {breed} · 体重: {weight}kg",
@@ -66,7 +66,7 @@
   },
   "editPet": "编辑宠物",
   "aiAvatarHint": "建议上传清晰正面照（含头和前肢），便于识别",
-  "avatarHint": "建议上传爱宠清晰正面照（含头和前肢）",
+  "avatarHint": "建议上传宠物清晰正面照（含头和前肢）",
   "cat": "猫咪",
   "dog": "狗狗",
   "nameLabel": "名字",
@@ -141,8 +141,8 @@
       "pet": {}
     }
   },
-  "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠",
-  "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案",
+  "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别宠物",
+  "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案",
   "aiPhotoSubtitle": "建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快",
   "photoSubtitle": "建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型",
   "guideTipFront": "正面平视，完整拍出头部与前肢",
@@ -175,7 +175,7 @@
       "count": {}
     }
   },
-  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录爱宠毛色与体型（最多 {count} 张）：",
+  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 {count} 张）：",
   "@defaultPhotoHint": {
     "placeholders": {
       "count": {}

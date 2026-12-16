@@ -185,10 +185,13 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
   Widget _buildRadarSection(S s, DeviceAddProvider provider) {
     final bool scanning = provider.isScanning;
     final int count = provider.discoveredDevices.length;
-    final bool hasBleError = provider.hasError && provider.errorMsg.isNotEmpty && !scanning;
+    final bool hasBleError =
+        (provider.isBluetoothOff || (provider.hasError && provider.errorMsg.isNotEmpty)) && !scanning;
 
     String statusText;
-    if (hasBleError) {
+    if (provider.isBluetoothOff) {
+      statusText = s.bleTurnedOff;
+    } else if (hasBleError) {
       statusText = provider.errorMsg;
     } else if (scanning) {
       statusText = count > 0 ? s.discoveredNearbyDevices(count) : s.autoSearching;
@@ -275,7 +278,8 @@ class _DeviceAddSearchPageState extends State<DeviceAddSearchPage> with SingleTi
 
   Widget _buildEmptyOrErrorState(DeviceAddProvider provider) {
     final s = S.of(context)!;
-    final bool hasBleError = provider.hasError && provider.errorMsg.isNotEmpty && !provider.isScanning;
+    final bool hasBleError =
+        (provider.isBluetoothOff || (provider.hasError && provider.errorMsg.isNotEmpty)) && !provider.isScanning;
 
     return Center(
       child: Padding(

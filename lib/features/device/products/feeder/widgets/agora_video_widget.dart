@@ -441,7 +441,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
       return Container(color: Colors.black);
     }
 
-    // 3. 拉流参数加载中 / 声网初始化中
+    // 3. 视频准备中 / 初始化中
     if (widget.isLoading || _isInitializing) {
       return Container(
         color: Colors.black,
@@ -449,7 +449,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
       );
     }
 
-    // 4. 拉流或连接失败
+    // 4. 视频连接或加载失败
     if (_engineError.isNotEmpty || widget.liveInfo == null || !widget.liveInfo!.isValid || _engine == null) {
       final tip = _engineError.isNotEmpty
           ? _engineError
@@ -465,7 +465,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
       );
     }
 
-    // 5. 正常播放 / 等待设备端推流（画面完全无遮挡）
+    // 5. 正常播放；首帧到达前展示统一加载动画，不暴露底层技术术语
     return Container(
       color: Colors.black,
       child: Stack(
@@ -480,9 +480,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
               ),
             )
           else
-            Center(
-              child: Text(s.waitingForStream, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-            ),
+            const Center(child: CircularProgressIndicator(color: AppColors.primary)),
 
           // 快门闪光反馈层
           IgnorePointer(

@@ -6,7 +6,7 @@ enum FeederThingModel {
   semiautomode('5', '半自动模式', 'bool'),
   childLockSwitch('6', '童锁开关', 'bool'),
   deviceStatus('7', '设备当前状态', 'enum'),
-  deviceMode('8', '设备当前执行的模式', 'enum: 0自动, 1半自动(红外), 2敞开'),
+  deviceMode('8', '设备当前执行的模式', 'enum: 0识别模式(自动), 1感应模式(TOF/半自动), 2敞开模式'),
   gapingState('9', '敞开模式', 'bool'),
   deviceSsid('10', '当前连接的WLAN名称', 'string'),
   deviceRssi('11', '当前连接的WLAN信号', 'value'),
@@ -29,8 +29,8 @@ enum FeederThingModel {
 }
 
 enum FeederMode {
-  faceAi(0, '猫脸识别'),
-  infrared(1, '红外模式'), // 实际对应半自动(dpid 5)，UI显示为红外模式
+  faceAi(0, '识别模式'),
+  infrared(1, '感应模式'), // 对应半自动(dpid 5)，硬件为 TOF 感应，UI 显示为感应模式
   open(2, '敞开模式');
 
   final int value;

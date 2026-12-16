@@ -3,19 +3,20 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_device_image.dart';
 import '../models/discovered_device.dart';
+import '../models/provision_state.dart';
 
-/// 配网底窗状态 2：居中产品图 + 外圈缓动进度环 + 阶段文案提示
+/// 配网底窗状态 2：居中产品图 + 外圈缓动进度环 + 基于 ProvisionPhase 的阶段文案
 class ProvisionProgressView extends StatelessWidget {
   final DiscoveredDevice targetDevice;
   final double progress;
-  final int configStep;
+  final ProvisionPhase phase;
   final VoidCallback onTitleTap;
 
   const ProvisionProgressView({
     super.key,
     required this.targetDevice,
     required this.progress,
-    required this.configStep,
+    required this.phase,
     required this.onTitleTap,
   });
 
@@ -23,12 +24,11 @@ class ProvisionProgressView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context)!;
     final double targetProgress = progress.clamp(0.08, 0.99);
-    String stageText = s.configStep1;
-    if (configStep == 2) {
-      stageText = s.configStep2;
-    } else if (configStep >= 3) {
-      stageText = s.configStep3;
-    }
+    final String stageText = switch (phase) {
+      ProvisionPhase.connectingRouter => s.configStep2,
+      ProvisionPhase.bindingCloud || ProvisionPhase.succeeded => s.configStep3,
+      _ => s.configStep1,
+    };
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),

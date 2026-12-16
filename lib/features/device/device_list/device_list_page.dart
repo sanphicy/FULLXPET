@@ -356,7 +356,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _buildGreeting(context, userName),
+                    userName,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textMain),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -580,19 +580,5 @@ class _DeviceListPageState extends State<DeviceListPage> {
 
   Widget _buildEmptyState(S s) {
     return AppStatusView(icon: Icons.pets_rounded, iconSize: 72, message: s.noDeviceBoundEmpty, scrollable: true);
-  }
-
-  String _buildGreeting(BuildContext context, String userName) {
-    final s = S.of(context)!;
-    final hour = DateTime.now().hour;
-    final isZh = Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
-
-    final prefix = switch (hour) {
-      >= 5 && < 12 => s.greetingMorning,
-      >= 12 && < 14 => s.greetingNoon,
-      >= 14 && < 18 => s.greetingAfternoon,
-      _ => s.greetingEvening,
-    };
-    return isZh ? '$prefix，$userName' : '$prefix, $userName';
   }
 }

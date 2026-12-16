@@ -217,8 +217,8 @@
       "times": {}
     }
   },
-  "feederModeFaceAi": "猫脸识别",
-  "feederModeInfrared": "红外模式",
+  "feederModeFaceAi": "识别模式",
+  "feederModeInfrared": "感应模式",
   "feederModeTimerOpen": "定时+敞开",
   "feederModeOpen": "敞开模式",
   "pushRod": "推拉杆",
@@ -259,7 +259,7 @@
   "deleteSubmittedSyncing": "已提交删除，正在同步设备",
   "recordNewAudio": "录制新录音",
   "noRecording": "暂无呼唤录音",
-  "noRecordingSubtitle": "录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠",
+  "noRecordingSubtitle": "录制 1-30 秒语音并同步到喂食器，出粮时呼唤宠物",
   "unnamedRecording": "未命名录音",
   "syncing": "同步中",
   "synced": "已同步",
@@ -275,11 +275,11 @@
   "setFlipFailed": "设置画面翻转失败",
   "setTimerRangeFailed": "设置定时时间段失败",
   "clearTimerFailed": "清空定时失败",
-  "liveParamFailed": "获取直播参数失败",
+  "liveParamFailed": "视频加载失败",
   "workModeHelpTitle": "工作模式说明",
   "openModeHelp": "仅该模式下支持在控制页手动切换推拉杆的推出与收回。",
-  "infraredModeHelp": "红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
-  "faceAiModeHelp": "摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "infraredModeHelp": "感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "faceAiModeHelp": "摄像头识别到目标宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
   "timerModeHelp": "定时模式（设置页配置）",
   "timerModeHelpDesc": "需在敞开模式下执行；到达设定时间段自动推出，结束时自动收回。",
   "timerBadge": "定时 {range}",
@@ -316,14 +316,13 @@
   "recordingName": "录音名称",
   "uploadAndSync": "上传并同步到设备",
   "videoConnectFailed": "视频连接失败",
-  "liveFetchFailed": "获取直播失败",
+  "liveFetchFailed": "视频加载失败",
   "tapRetry": "{tip}，点击重试",
   "@tapRetry": {
     "placeholders": {
       "tip": {}
     }
   },
-  "waitingForStream": "等待设备端推流...",
   "muted": "已静音",
   "sound": "声音",
   "screenshot": "截图",

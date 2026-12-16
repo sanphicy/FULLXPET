@@ -14,19 +14,14 @@ class AppBottomSheet {
   );
 
   /// 统一顶部拖拽指示条（可供 DraggableScrollableSheet 等自定义滚动底窗直接复用）
-  static Widget buildDragHandle({
-    EdgeInsetsGeometry padding = const EdgeInsets.only(top: 10, bottom: 4),
-  }) {
+  static Widget buildDragHandle({EdgeInsetsGeometry padding = const EdgeInsets.only(top: 10, bottom: 4)}) {
     return Padding(
       padding: padding,
       child: Center(
         child: Container(
           width: 36,
           height: 4,
-          decoration: BoxDecoration(
-            color: kDragHandleColor,
-            borderRadius: BorderRadius.circular(2),
-          ),
+          decoration: BoxDecoration(color: kDragHandleColor, borderRadius: BorderRadius.circular(2)),
         ),
       ),
     );
@@ -50,10 +45,7 @@ class AppBottomSheet {
     double? heightFactor,
     Color backgroundColor = AppColors.cardBg,
   }) {
-    assert(
-      maxHeightFactor == null || heightFactor == null,
-      'maxHeightFactor 与 heightFactor 不能同时指定',
-    );
+    assert(maxHeightFactor == null || heightFactor == null, 'maxHeightFactor 与 heightFactor 不能同时指定');
 
     return showModalBottomSheet<T>(
       context: context,
@@ -67,63 +59,47 @@ class AppBottomSheet {
       clipBehavior: Clip.antiAlias,
       builder: (ctx) {
         final mq = MediaQuery.of(ctx);
-        final double keyboardHeight = adjustForKeyboard
-            ? mq.viewInsets.bottom
-            : 0.0;
+        final double keyboardHeight = adjustForKeyboard ? mq.viewInsets.bottom : 0.0;
         // showModalBottomSheet(useSafeArea: true) 会将子级 padding.top 置 0，需回退取 viewPadding.top 扣除真实状态栏高度
         final double topInset = math.max(mq.padding.top, mq.viewPadding.top);
-        final double safeAvailableHeight = math.max(
-          0.0,
-          mq.size.height - topInset - keyboardHeight,
-        );
+        final double safeAvailableHeight = math.max(0.0, mq.size.height - topInset - keyboardHeight);
 
         Widget content = builder(ctx);
         if (showDragHandle) {
           content = Column(
-            mainAxisSize: heightFactor != null
-                ? MainAxisSize.max
-                : MainAxisSize.min,
+            mainAxisSize: heightFactor != null ? MainAxisSize.max : MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               buildDragHandle(),
-              heightFactor != null
-                  ? Expanded(child: content)
-                  : Flexible(child: content),
+              heightFactor != null ? Expanded(child: content) : Flexible(child: content),
             ],
           );
         }
 
         if (useSafeArea) {
-          content = SafeArea(
-            top: false,
-            bottom: keyboardHeight == 0,
-            child: content,
-          );
+          content = SafeArea(top: false, bottom: keyboardHeight == 0, child: content);
         }
 
+        // 严格保持外层 Widget 树节点类型在键盘弹出/收起前后恒定不变，防止子树被 dispose 重建
         if (heightFactor != null) {
-          final double targetHeight = math.min(
-            mq.size.height * heightFactor,
-            safeAvailableHeight,
-          );
+          final double targetHeight = math.min(mq.size.height * heightFactor, safeAvailableHeight);
           content = SizedBox(height: targetHeight, child: content);
         } else if (maxHeightFactor != null) {
-          final double targetMaxHeight = math.min(
-            mq.size.height * maxHeightFactor,
-            safeAvailableHeight,
-          );
+          final double targetMaxHeight = math.min(mq.size.height * maxHeightFactor, safeAvailableHeight);
           content = ConstrainedBox(
             constraints: BoxConstraints(maxHeight: targetMaxHeight),
             child: content,
           );
-        } else if (adjustForKeyboard && safeAvailableHeight > 0) {
+        } else if (adjustForKeyboard) {
           content = ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: safeAvailableHeight),
+            constraints: safeAvailableHeight > 0
+                ? BoxConstraints(maxHeight: safeAvailableHeight)
+                : const BoxConstraints(),
             child: content,
           );
         }
 
-        if (keyboardHeight > 0) {
+        if (adjustForKeyboard) {
           content = Padding(
             padding: EdgeInsets.only(bottom: keyboardHeight),
             child: content,

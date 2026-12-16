@@ -89,12 +89,8 @@
   "am": "上午",
   "pm": "下午",
   "tabDevice": "设备",
-  "tabUsage": "概况",
+  "tabUsage": "统计",
   "tabUser": "用户",
-  "greetingMorning": "早上好",
-  "greetingNoon": "中午好",
-  "greetingAfternoon": "下午好",
-  "greetingEvening": "晚上好",
   "wifiConfigTitle": "配置设备网络",
   "selectWifiTitle": "选择设备的 Wi-Fi",
   "wifiConfigDesc": "请选择 Wi-Fi 网络并输入密码。",
@@ -129,7 +125,7 @@
   "resetDeviceNetwork": "重置设备网络",
   "resetNetworkConfirm": "重置后设备将断开当前 Wi-Fi 并进入重新配网状态，确认继续？",
   "confirmReset": "确认重置",
-  "bleDisconnected": "蓝牙断开，请返回列表重新配对",
+  "bleDisconnected": "设备蓝牙连接已断开，请确认设备已通电并靠近手机",
   "bleTurnedOff": "手机蓝牙已关闭，请开启蓝牙后重试",
   "reconnectFailed": "重连失败，请确认设备已开机并靠近手机",
   "bluetoothPermissionDenied": "未获取蓝牙权限",
@@ -140,12 +136,20 @@
   "bindTimeout": "绑定设备超时或失败，请重试",
   "bindNoProductId": "未匹配到有效的产品ID，无法绑定设备",
   "bindFailed": "绑定设备失败，请重试",
-  "wifiPasswordError": "Wi-Fi 密码错误或信号极弱",
+  "wifiPasswordError": "Wi-Fi 密码错误，请核对后重新输入",
   "networkInterrupted": "网络连接中断",
   "provisionErrorOrTimeout": "配网异常或超时",
   "deviceHelpStep1": "确认设备已接通电源并处于开机状态",
   "deviceHelpStep2": "按设备说明书操作，确认设备已进入配网模式",
   "deviceHelpStep3": "确认手机蓝牙已开启，并将手机靠近设备 1 米内",
+  "wifiApNotFound": "未找到该 Wi-Fi，请检查网络名称或确认路由器已开启",
+  "wifiWeakSignal": "当前 Wi-Fi 信号过弱，请将设备移近路由器后重试",
+  "wifiConnectFailed": "设备连接路由器失败，请检查路由器网络或 DHCP 设置",
+  "deviceNoResponse": "设备未响应，请确认设备已通电并处于配网模式",
+  "routerConnectTimeout": "设备连接路由器超时，请检查 Wi-Fi 信号及密码后重试",
+  "refreshWifi": "刷新",
+  "scanningNearbyWifi": "获取中...",
+  "bleDisconnectedHint": "连接已断开，点击下方按钮将自动重连",
   "cantFindDevice": "找不到设备？",
   "rescan": "重新扫描",
   "discoveredNearbyDevices": "已发现 {count} 台附近设备，点击添加",
@@ -418,8 +422,8 @@
       "times": {}
     }
   },
-  "feederModeFaceAi": "猫脸识别",
-  "feederModeInfrared": "红外模式",
+  "feederModeFaceAi": "识别模式",
+  "feederModeInfrared": "感应模式",
   "feederModeTimerOpen": "定时+敞开",
   "feederModeOpen": "敞开模式",
   "pushRod": "推拉杆",
@@ -460,7 +464,7 @@
   "deleteSubmittedSyncing": "已提交删除，正在同步设备",
   "recordNewAudio": "录制新录音",
   "noRecording": "暂无呼唤录音",
-  "noRecordingSubtitle": "录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠",
+  "noRecordingSubtitle": "录制 1-30 秒语音并同步到喂食器，出粮时呼唤宠物",
   "unnamedRecording": "未命名录音",
   "syncing": "同步中",
   "synced": "已同步",
@@ -476,11 +480,11 @@
   "setFlipFailed": "设置画面翻转失败",
   "setTimerRangeFailed": "设置定时时间段失败",
   "clearTimerFailed": "清空定时失败",
-  "liveParamFailed": "获取直播参数失败",
+  "liveParamFailed": "视频加载失败",
   "workModeHelpTitle": "工作模式说明",
   "openModeHelp": "仅该模式下支持在控制页手动切换推拉杆的推出与收回。",
-  "infraredModeHelp": "红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
-  "faceAiModeHelp": "摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "infraredModeHelp": "感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
+  "faceAiModeHelp": "摄像头识别到目标宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。",
   "timerModeHelp": "定时模式（设置页配置）",
   "timerModeHelpDesc": "需在敞开模式下执行；到达设定时间段自动推出，结束时自动收回。",
   "timerBadge": "定时 {range}",
@@ -517,14 +521,13 @@
   "recordingName": "录音名称",
   "uploadAndSync": "上传并同步到设备",
   "videoConnectFailed": "视频连接失败",
-  "liveFetchFailed": "获取直播失败",
+  "liveFetchFailed": "视频加载失败",
   "tapRetry": "{tip}，点击重试",
   "@tapRetry": {
     "placeholders": {
       "tip": {}
     }
   },
-  "waitingForStream": "等待设备端推流...",
   "muted": "已静音",
   "sound": "声音",
   "screenshot": "截图",
@@ -574,7 +577,7 @@
       "name": {}
     }
   },
-  "petArchive": "爱宠档案",
+  "petArchive": "宠物档案",
   "noPetEmpty": "暂无宠物资料，点击右上角添加",
   "addPet": "添加宠物",
   "petBreedWeight": "品种: {breed} · 体重: {weight}kg",
@@ -605,7 +608,7 @@
   },
   "editPet": "编辑宠物",
   "aiAvatarHint": "建议上传清晰正面照（含头和前肢），便于识别",
-  "avatarHint": "建议上传爱宠清晰正面照（含头和前肢）",
+  "avatarHint": "建议上传宠物清晰正面照（含头和前肢）",
   "cat": "猫咪",
   "dog": "狗狗",
   "nameLabel": "名字",
@@ -680,8 +683,8 @@
       "pet": {}
     }
   },
-  "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠",
-  "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案",
+  "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别宠物",
+  "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案",
   "aiPhotoSubtitle": "建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快",
   "photoSubtitle": "建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型",
   "guideTipFront": "正面平视，完整拍出头部与前肢",
@@ -714,7 +717,7 @@
       "count": {}
     }
   },
-  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录爱宠毛色与体型（最多 {count} 张）：",
+  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 {count} 张）：",
   "@defaultPhotoHint": {
     "placeholders": {
       "count": {}

@@ -56,28 +56,29 @@ class LitterBoxControlPanel extends StatelessWidget {
               _buildModePill(
                 title: s.autoMode,
                 icon: Icons.autorenew_rounded,
-                isActive: vm.workMode == WorkMode.auto && !vm.isDndEnabled,
+                // 勿扰强绑定自动模式：开启勿扰时自动模式同步保持激活高亮
+                isActive: vm.workMode == WorkMode.auto,
                 onTap: () => vm.setWorkMode(WorkMode.auto),
               ),
               const SizedBox(width: 8),
               _buildModePill(
                 title: s.dndMode,
                 icon: Icons.nightlight_round,
-                isActive: vm.isDndEnabled,
+                isActive: vm.isDndActive,
                 onTap: () => vm.toggleDnd(),
               ),
               const SizedBox(width: 8),
               _buildModePill(
                 title: s.timerMode,
                 icon: Icons.schedule_rounded,
-                isActive: vm.workMode == WorkMode.timer && !vm.isDndEnabled,
+                isActive: vm.workMode == WorkMode.timer,
                 onTap: () => vm.setWorkMode(WorkMode.timer),
               ),
               const SizedBox(width: 8),
               _buildModePill(
                 title: s.manualMode,
                 icon: Icons.touch_app_rounded,
-                isActive: vm.workMode == WorkMode.manual && !vm.isDndEnabled,
+                isActive: vm.workMode == WorkMode.manual,
                 onTap: () => vm.setWorkMode(WorkMode.manual),
               ),
             ],

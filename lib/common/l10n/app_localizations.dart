@@ -604,7 +604,7 @@ abstract class S {
   /// No description provided for @tabUsage.
   ///
   /// In zh, this message translates to:
-  /// **'概况'**
+  /// **'统计'**
   String get tabUsage;
 
   /// No description provided for @tabUser.
@@ -612,30 +612,6 @@ abstract class S {
   /// In zh, this message translates to:
   /// **'用户'**
   String get tabUser;
-
-  /// No description provided for @greetingMorning.
-  ///
-  /// In zh, this message translates to:
-  /// **'早上好'**
-  String get greetingMorning;
-
-  /// No description provided for @greetingNoon.
-  ///
-  /// In zh, this message translates to:
-  /// **'中午好'**
-  String get greetingNoon;
-
-  /// No description provided for @greetingAfternoon.
-  ///
-  /// In zh, this message translates to:
-  /// **'下午好'**
-  String get greetingAfternoon;
-
-  /// No description provided for @greetingEvening.
-  ///
-  /// In zh, this message translates to:
-  /// **'晚上好'**
-  String get greetingEvening;
 
   /// No description provided for @wifiConfigTitle.
   ///
@@ -844,7 +820,7 @@ abstract class S {
   /// No description provided for @bleDisconnected.
   ///
   /// In zh, this message translates to:
-  /// **'蓝牙断开，请返回列表重新配对'**
+  /// **'设备蓝牙连接已断开，请确认设备已通电并靠近手机'**
   String get bleDisconnected;
 
   /// No description provided for @bleTurnedOff.
@@ -910,7 +886,7 @@ abstract class S {
   /// No description provided for @wifiPasswordError.
   ///
   /// In zh, this message translates to:
-  /// **'Wi-Fi 密码错误或信号极弱'**
+  /// **'Wi-Fi 密码错误，请核对后重新输入'**
   String get wifiPasswordError;
 
   /// No description provided for @networkInterrupted.
@@ -942,6 +918,54 @@ abstract class S {
   /// In zh, this message translates to:
   /// **'确认手机蓝牙已开启，并将手机靠近设备 1 米内'**
   String get deviceHelpStep3;
+
+  /// No description provided for @wifiApNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到该 Wi-Fi，请检查网络名称或确认路由器已开启'**
+  String get wifiApNotFound;
+
+  /// No description provided for @wifiWeakSignal.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 Wi-Fi 信号过弱，请将设备移近路由器后重试'**
+  String get wifiWeakSignal;
+
+  /// No description provided for @wifiConnectFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备连接路由器失败，请检查路由器网络或 DHCP 设置'**
+  String get wifiConnectFailed;
+
+  /// No description provided for @deviceNoResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备未响应，请确认设备已通电并处于配网模式'**
+  String get deviceNoResponse;
+
+  /// No description provided for @routerConnectTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备连接路由器超时，请检查 Wi-Fi 信号及密码后重试'**
+  String get routerConnectTimeout;
+
+  /// No description provided for @refreshWifi.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get refreshWifi;
+
+  /// No description provided for @scanningNearbyWifi.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取中...'**
+  String get scanningNearbyWifi;
+
+  /// No description provided for @bleDisconnectedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接已断开，点击下方按钮将自动重连'**
+  String get bleDisconnectedHint;
 
   /// No description provided for @cantFindDevice.
   ///
@@ -2038,13 +2062,13 @@ abstract class S {
   /// No description provided for @feederModeFaceAi.
   ///
   /// In zh, this message translates to:
-  /// **'猫脸识别'**
+  /// **'识别模式'**
   String get feederModeFaceAi;
 
   /// No description provided for @feederModeInfrared.
   ///
   /// In zh, this message translates to:
-  /// **'红外模式'**
+  /// **'感应模式'**
   String get feederModeInfrared;
 
   /// No description provided for @feederModeTimerOpen.
@@ -2224,7 +2248,7 @@ abstract class S {
   /// No description provided for @noRecordingSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'录制 1-30 秒语音并同步到喂食器，出粮时呼唤爱宠'**
+  /// **'录制 1-30 秒语音并同步到喂食器，出粮时呼唤宠物'**
   String get noRecordingSubtitle;
 
   /// No description provided for @unnamedRecording.
@@ -2320,7 +2344,7 @@ abstract class S {
   /// No description provided for @liveParamFailed.
   ///
   /// In zh, this message translates to:
-  /// **'获取直播参数失败'**
+  /// **'视频加载失败'**
   String get liveParamFailed;
 
   /// No description provided for @workModeHelpTitle.
@@ -2338,13 +2362,13 @@ abstract class S {
   /// No description provided for @infraredModeHelp.
   ///
   /// In zh, this message translates to:
-  /// **'红外感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'**
+  /// **'感应到宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'**
   String get infraredModeHelp;
 
   /// No description provided for @faceAiModeHelp.
   ///
   /// In zh, this message translates to:
-  /// **'摄像头识别到目标猫咪靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'**
+  /// **'摄像头识别到目标宠物靠近时自动推出，离开后自动收回；该模式下不支持手动推拉。'**
   String get faceAiModeHelp;
 
   /// No description provided for @timerModeHelp.
@@ -2506,7 +2530,7 @@ abstract class S {
   /// No description provided for @liveFetchFailed.
   ///
   /// In zh, this message translates to:
-  /// **'获取直播失败'**
+  /// **'视频加载失败'**
   String get liveFetchFailed;
 
   /// No description provided for @tapRetry.
@@ -2514,12 +2538,6 @@ abstract class S {
   /// In zh, this message translates to:
   /// **'{tip}，点击重试'**
   String tapRetry(Object tip);
-
-  /// No description provided for @waitingForStream.
-  ///
-  /// In zh, this message translates to:
-  /// **'等待设备端推流...'**
-  String get waitingForStream;
 
   /// No description provided for @muted.
   ///
@@ -2662,7 +2680,7 @@ abstract class S {
   /// No description provided for @petArchive.
   ///
   /// In zh, this message translates to:
-  /// **'爱宠档案'**
+  /// **'宠物档案'**
   String get petArchive;
 
   /// No description provided for @noPetEmpty.
@@ -2716,7 +2734,7 @@ abstract class S {
   /// No description provided for @avatarHint.
   ///
   /// In zh, this message translates to:
-  /// **'建议上传爱宠清晰正面照（含头和前肢）'**
+  /// **'建议上传宠物清晰正面照（含头和前肢）'**
   String get avatarHint;
 
   /// No description provided for @cat.
@@ -3046,13 +3064,13 @@ abstract class S {
   /// No description provided for @aiAvatarSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'清晰的正面照（含头和前肢）有助于喂食器更准确地识别爱宠'**
+  /// **'清晰的正面照（含头和前肢）有助于喂食器更准确地识别宠物'**
   String get aiAvatarSubtitle;
 
   /// No description provided for @avatarSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'建议使用清晰的正面照（含头和前肢），方便展示与区分爱宠档案'**
+  /// **'建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案'**
   String get avatarSubtitle;
 
   /// No description provided for @aiPhotoSubtitle.
@@ -3190,7 +3208,7 @@ abstract class S {
   /// No description provided for @defaultPhotoHint.
   ///
   /// In zh, this message translates to:
-  /// **'建议上传清晰侧身或全身照，完整记录爱宠毛色与体型（最多 {count} 张）：'**
+  /// **'建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 {count} 张）：'**
   String defaultPhotoHint(Object count);
 
   /// No description provided for @photoFull.

@@ -52,9 +52,5 @@
   "pm": "PM",
   "tabDevice": "Devices",
   "tabUsage": "Statistics",
-  "tabUser": "User",
-  "greetingMorning": "Good morning",
-  "greetingNoon": "Good afternoon",
-  "greetingAfternoon": "Good afternoon",
-  "greetingEvening": "Good evening"
+  "tabUser": "User"
 }

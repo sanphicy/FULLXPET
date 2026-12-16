@@ -56,10 +56,6 @@
   "am": "上午",
   "pm": "下午",
   "tabDevice": "设备",
-  "tabUsage": "概况",
-  "tabUser": "用户",
-  "greetingMorning": "早上好",
-  "greetingNoon": "中午好",
-  "greetingAfternoon": "下午好",
-  "greetingEvening": "晚上好"
+  "tabUsage": "统计",
+  "tabUser": "用户"
 }

@@ -276,18 +276,6 @@ class SEn extends S {
   String get tabUser => 'User';
 
   @override
-  String get greetingMorning => 'Good morning';
-
-  @override
-  String get greetingNoon => 'Good afternoon';
-
-  @override
-  String get greetingAfternoon => 'Good afternoon';
-
-  @override
-  String get greetingEvening => 'Good evening';
-
-  @override
   String get wifiConfigTitle => 'Configure Device Network';
 
   @override
@@ -393,7 +381,7 @@ class SEn extends S {
 
   @override
   String get bleDisconnected =>
-      'Bluetooth disconnected. Go back to the list and pair again';
+      'Bluetooth disconnected. Ensure the device is powered on and nearby';
 
   @override
   String get bleTurnedOff => 'Bluetooth is off. Please enable it and try again';
@@ -428,8 +416,7 @@ class SEn extends S {
   String get bindFailed => 'Failed to bind device, please retry';
 
   @override
-  String get wifiPasswordError =>
-      'Incorrect Wi-Fi password or very weak signal';
+  String get wifiPasswordError => 'Incorrect Wi-Fi password, please re-enter';
 
   @override
   String get networkInterrupted => 'Network connection interrupted';
@@ -447,6 +434,36 @@ class SEn extends S {
   @override
   String get deviceHelpStep3 =>
       'Enable Bluetooth and keep the phone within 1 m of the device';
+
+  @override
+  String get wifiApNotFound =>
+      'Wi-Fi network not found. Check the name or ensure the router is on';
+
+  @override
+  String get wifiWeakSignal =>
+      'Wi-Fi signal is too weak. Move the device closer to the router';
+
+  @override
+  String get wifiConnectFailed =>
+      'Failed to connect to the router. Check router network or DHCP settings';
+
+  @override
+  String get deviceNoResponse =>
+      'Device not responding. Ensure it is powered on and in pairing mode';
+
+  @override
+  String get routerConnectTimeout =>
+      'Timed out connecting to router. Check Wi-Fi signal and password';
+
+  @override
+  String get refreshWifi => 'Refresh';
+
+  @override
+  String get scanningNearbyWifi => 'Scanning...';
+
+  @override
+  String get bleDisconnectedHint =>
+      'Disconnected. Tap below to reconnect automatically';
 
   @override
   String get cantFindDevice => 'Can\'t find the device?';
@@ -1051,10 +1068,10 @@ class SEn extends S {
   }
 
   @override
-  String get feederModeFaceAi => 'Face Recognition';
+  String get feederModeFaceAi => 'Recognition Mode';
 
   @override
-  String get feederModeInfrared => 'Infrared Mode';
+  String get feederModeInfrared => 'Sensing Mode';
 
   @override
   String get feederModeTimerOpen => 'Timer + Open';
@@ -1202,7 +1219,7 @@ class SEn extends S {
   String get clearTimerFailed => 'Failed to clear timer';
 
   @override
-  String get liveParamFailed => 'Failed to get live stream parameters';
+  String get liveParamFailed => 'Failed to load video';
 
   @override
   String get workModeHelpTitle => 'Work Mode Guide';
@@ -1217,7 +1234,7 @@ class SEn extends S {
 
   @override
   String get faceAiModeHelp =>
-      'Pushes out when the camera recognizes the target cat and retracts after; manual control not supported.';
+      'Pushes out when the camera recognizes the target pet and retracts after; manual control not supported.';
 
   @override
   String get timerModeHelp => 'Timer Mode (configured in settings)';
@@ -1304,15 +1321,12 @@ class SEn extends S {
   String get videoConnectFailed => 'Video connection failed';
 
   @override
-  String get liveFetchFailed => 'Failed to get live stream';
+  String get liveFetchFailed => 'Failed to load video';
 
   @override
   String tapRetry(Object tip) {
     return '$tip, tap to retry';
   }
-
-  @override
-  String get waitingForStream => 'Waiting for device stream...';
 
   @override
   String get muted => 'Muted';
