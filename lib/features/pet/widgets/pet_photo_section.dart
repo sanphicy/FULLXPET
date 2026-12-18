@@ -5,10 +5,10 @@ import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_image_preview.dart';
 import '../models/pet_dto.dart';
 
-/// 宠物照片墙卡片（默认 5 张 / 关联喂食器时动态切换 2 张 + 超量提醒 + 全屏大图预览）
+/// 宠物照片墙卡片（默认 5 张 / 关联喂食器时动态切换 3 张 + 超量提醒 + 全屏大图预览）
 class PetPhotoSection extends StatelessWidget {
   static const int kDefaultMaxPhotos = 5;
-  static const int kAiRecommendedMaxPhotos = 2;
+  static const int kAiRecommendedMaxPhotos = 3;
 
   final List<PetPhotoDto> photos;
   final bool isUploading;
@@ -34,6 +34,7 @@ class PetPhotoSection extends StatelessWidget {
   String _resolveAddSlotLabel(S s, int count) {
     if (count == 0) return s.leftSidePhoto;
     if (count == 1) return s.rightSidePhoto;
+    if (count == 2) return s.backPhoto;
     return s.addMorePhoto;
   }
 
@@ -43,8 +44,8 @@ class PetPhotoSection extends StatelessWidget {
     final int maxCount = _maxPhotos;
     final bool canAddMore = photos.length < maxCount;
     final List<String> angleHints = isAiDevice
-        ? [s.leftSideFull, s.rightSideFull]
-        : [s.leftSideFull, s.rightSideFull, s.frontFull];
+        ? [s.leftSideFull, s.rightSideFull, s.backFull]
+        : [s.leftSideFull, s.rightSideFull, s.backFull, s.frontFull];
 
     return AppCard(
       child: Column(
@@ -98,7 +99,7 @@ class PetPhotoSection extends StatelessWidget {
             ),
           ),
 
-          // 动态引导条：超量标橙提醒 / 喂食器推荐 2 张 / 默认中性提示
+          // 动态引导条：超量标橙提醒 / 喂食器推荐 3 张 / 默认中性提示
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Container(
@@ -228,7 +229,7 @@ class PetPhotoSection extends StatelessWidget {
                         color: AppColors.pageBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: (photos.length >= 2 && !isAiDevice)
+                          color: (photos.length >= kAiRecommendedMaxPhotos && !isAiDevice)
                               ? AppColors.border
                               : AppColors.primary.withValues(alpha: 0.35),
                           width: 1.3,
@@ -247,15 +248,18 @@ class PetPhotoSection extends StatelessWidget {
                               children: [
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
-                                  color: (photos.length >= 2 && !isAiDevice) ? AppColors.textMuted : AppColors.primary,
+                                  color: (photos.length >= kAiRecommendedMaxPhotos && !isAiDevice)
+                                      ? AppColors.textMuted
+                                      : AppColors.primary,
                                   size: 25,
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   _resolveAddSlotLabel(s, photos.length),
+                                  textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: (photos.length >= 2 && !isAiDevice)
+                                    color: (photos.length >= kAiRecommendedMaxPhotos && !isAiDevice)
                                         ? AppColors.textMuted
                                         : AppColors.primary,
                                     fontWeight: FontWeight.w600,

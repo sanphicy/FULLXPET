@@ -1382,7 +1382,7 @@ class SZh extends S {
 
   @override
   String aiPhotosTooManyHint(Object count) {
-    return '已关联喂食器，建议保留 $count 张清晰侧身照以保证识别速度';
+    return '已关联喂食器，建议保留 $count 张清晰侧/背面照以保证识别速度';
   }
 
   @override
@@ -1491,17 +1491,17 @@ class SZh extends S {
   }
 
   @override
-  String get aiTrimPhotosHint => '已关联喂食器，建议将下方照片精简至 2 张以提升识别速度';
+  String get aiTrimPhotosHint => '已关联喂食器，建议将下方照片精简至 3 张以提升识别速度';
 
   @override
-  String get aiCompletePhotosHint => '已关联喂食器，建议补齐正面头像与 2 张侧身全身照';
+  String get aiCompletePhotosHint => '已关联喂食器，建议补齐正面头像与 3 张侧/背面全身照';
 
   @override
   String get photoCountNotice => '照片数量提示';
 
   @override
   String get photoOverLimitContent =>
-      '当前已绑定喂食器，宠物照片超过 2 张可能增加设备识别耗时。建议精简为 2 张清晰的左、右侧身全身照，是否先去调整？';
+      '当前已绑定喂食器，宠物照片超过 3 张可能增加设备识别耗时。建议精简为 3 张清晰的左/右侧身及背面全身照，是否先去调整？';
 
   @override
   String get saveAnyway => '仍要保存';
@@ -1513,13 +1513,14 @@ class SZh extends S {
   String get photoSupplementNotice => '照片补充提示';
 
   @override
-  String get missingBothHint => '当前已绑定喂食器，未上传正面头像和侧身照片将影响设备识别效果，是否先去补充？';
+  String get missingBothHint => '当前已绑定喂食器，未上传正面头像和侧/背面全身照将影响设备识别效果，是否先去补充？';
 
   @override
-  String get missingAvatarHint => '当前已绑定喂食器，未上传清晰正面头像将影响设备识别效果，是否先去补充？';
+  String get missingAvatarHint =>
+      '当前已绑定喂食器，未上传宠物档案头像（建议上传清晰正面照），将影响设备识别效果，是否先去补充？';
 
   @override
-  String get missingPhotoHint => '当前已绑定喂食器，未上传侧身全身照将影响设备识别效果，是否先去补充？';
+  String get missingPhotoHint => '当前已绑定喂食器，未上传侧/背面全身照将影响设备识别效果，是否先去补充？';
 
   @override
   String get uploadLater => '稍后再传';
@@ -1577,7 +1578,7 @@ class SZh extends S {
   String get avatarSubtitle => '建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案';
 
   @override
-  String get aiPhotoSubtitle => '建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快';
+  String get aiPhotoSubtitle => '建议上传左、右侧身及背面全身照（最多 3 张），完整清晰识别更快';
 
   @override
   String get photoSubtitle => '建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型';
@@ -1589,10 +1590,10 @@ class SZh extends S {
   String get guideTipLight => '光线充足自然，单只宠物入镜';
 
   @override
-  String get guideTipDistance => '适当拉开距离，完整拍出侧身与全身';
+  String get guideTipDistance => '适当拉开距离，完整拍出侧身或背面全身';
 
   @override
-  String get guideTipSidePose => '推荐左、右侧身清晰站姿，主体居中';
+  String get guideTipSidePose => '推荐左、右侧身及背面清晰站姿，主体居中';
 
   @override
   String get guideTipBadBacklight => '逆光过暗、画面模糊或背影遮挡';
@@ -1634,16 +1635,22 @@ class SZh extends S {
   String get rightSideFull => '右侧身全身';
 
   @override
+  String get backPhoto => '背面照';
+
+  @override
+  String get backFull => '背面全身';
+
+  @override
   String get frontFull => '正面全身';
 
   @override
   String aiOverLimitHint(Object count) {
-    return '已关联喂食器，当前照片超过 $count 张可能影响识别速度，建议点击右上角 × 精简至 $count 张清晰侧身全身照';
+    return '已关联喂食器，当前照片超过 $count 张可能影响识别速度，建议点击右上角 × 精简至 $count 张清晰侧/背面全身照';
   }
 
   @override
   String aiPhotoHint(Object count) {
-    return '已关联喂食器，建议上传 $count 张左右侧身清晰全身照（单宠入镜，避免模糊与遮挡）：';
+    return '已关联喂食器，建议上传 $count 张左/右侧身及背面清晰全身照（单宠入镜，避免模糊与遮挡）：';
   }
 
   @override

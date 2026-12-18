@@ -1429,7 +1429,7 @@ class SEn extends S {
 
   @override
   String aiPhotosTooManyHint(Object count) {
-    return 'Feeder linked. Keep $count clear side photos for faster recognition';
+    return 'Feeder linked. Keep $count clear side & back photos for faster recognition';
   }
 
   @override
@@ -1540,18 +1540,18 @@ class SEn extends S {
 
   @override
   String get aiTrimPhotosHint =>
-      'Feeder linked. Trim photos to 2 for faster recognition';
+      'Feeder linked. Trim photos to 3 for faster recognition';
 
   @override
   String get aiCompletePhotosHint =>
-      'Feeder linked. Add a front avatar and 2 side full-body photos';
+      'Feeder linked. Add a front avatar and 3 side/back full-body photos';
 
   @override
   String get photoCountNotice => 'Photo Count Notice';
 
   @override
   String get photoOverLimitContent =>
-      'Feeder linked. More than 2 photos may slow recognition. Trim to 2 clear left/right side photos?';
+      'Feeder linked. More than 3 photos may slow recognition. Trim to 3 clear left/right side and back full-body photos?';
 
   @override
   String get saveAnyway => 'Save Anyway';
@@ -1564,15 +1564,15 @@ class SEn extends S {
 
   @override
   String get missingBothHint =>
-      'Feeder linked. Missing front avatar and side photos may affect recognition. Add now?';
+      'Feeder linked. Missing front avatar and side/back full-body photos may affect recognition. Add now?';
 
   @override
   String get missingAvatarHint =>
-      'Feeder linked. Missing a clear front avatar may affect recognition. Add now?';
+      'A feeder is currently linked, but no pet profile avatar has been uploaded. (Tip: A clear front-facing avatar improves device recognition.) Would you like to add one now?';
 
   @override
   String get missingPhotoHint =>
-      'Feeder linked. Missing side full-body photos may affect recognition. Add now?';
+      'Feeder linked. Missing side/back full-body photos may affect recognition. Add now?';
 
   @override
   String get uploadLater => 'Later';
@@ -1633,7 +1633,7 @@ class SEn extends S {
 
   @override
   String get aiPhotoSubtitle =>
-      'Upload left/right side full-body photos (max 2) for faster recognition';
+      'Upload left/right side and back full-body photos (max 3) for faster recognition';
 
   @override
   String get photoSubtitle =>
@@ -1646,10 +1646,12 @@ class SEn extends S {
   String get guideTipLight => 'Good natural light, single pet';
 
   @override
-  String get guideTipDistance => 'Keep distance to capture side and full body';
+  String get guideTipDistance =>
+      'Keep distance to capture the full side or back body';
 
   @override
-  String get guideTipSidePose => 'Clear left/right side pose, centered';
+  String get guideTipSidePose =>
+      'Clear left/right side and back poses, centered';
 
   @override
   String get guideTipBadBacklight => 'Backlit, blurry, or blocked';
@@ -1691,16 +1693,22 @@ class SEn extends S {
   String get rightSideFull => 'Right Side Full';
 
   @override
+  String get backPhoto => 'Back Photo';
+
+  @override
+  String get backFull => 'Back Full';
+
+  @override
   String get frontFull => 'Front Full';
 
   @override
   String aiOverLimitHint(Object count) {
-    return 'Feeder linked. More than $count photos may slow recognition. Trim to $count clear side photos.';
+    return 'Feeder linked. More than $count photos may slow recognition. Trim to $count clear side & back full-body photos.';
   }
 
   @override
   String aiPhotoHint(Object count) {
-    return 'Feeder linked. Upload $count clear left/right side photos (single pet, no blur):';
+    return 'Feeder linked. Upload $count clear left/right side & back full-body photos (single pet, no blur):';
   }
 
   @override

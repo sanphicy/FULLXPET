@@ -2710,7 +2710,7 @@ abstract class S {
   /// No description provided for @aiPhotosTooManyHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，建议保留 {count} 张清晰侧身照以保证识别速度'**
+  /// **'已关联喂食器，建议保留 {count} 张清晰侧/背面照以保证识别速度'**
   String aiPhotosTooManyHint(Object count);
 
   /// No description provided for @maxPhotosHint.
@@ -2914,13 +2914,13 @@ abstract class S {
   /// No description provided for @aiTrimPhotosHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，建议将下方照片精简至 2 张以提升识别速度'**
+  /// **'已关联喂食器，建议将下方照片精简至 3 张以提升识别速度'**
   String get aiTrimPhotosHint;
 
   /// No description provided for @aiCompletePhotosHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，建议补齐正面头像与 2 张侧身全身照'**
+  /// **'已关联喂食器，建议补齐正面头像与 3 张侧/背面全身照'**
   String get aiCompletePhotosHint;
 
   /// No description provided for @photoCountNotice.
@@ -2932,7 +2932,7 @@ abstract class S {
   /// No description provided for @photoOverLimitContent.
   ///
   /// In zh, this message translates to:
-  /// **'当前已绑定喂食器，宠物照片超过 2 张可能增加设备识别耗时。建议精简为 2 张清晰的左、右侧身全身照，是否先去调整？'**
+  /// **'当前已绑定喂食器，宠物照片超过 3 张可能增加设备识别耗时。建议精简为 3 张清晰的左/右侧身及背面全身照，是否先去调整？'**
   String get photoOverLimitContent;
 
   /// No description provided for @saveAnyway.
@@ -2956,19 +2956,19 @@ abstract class S {
   /// No description provided for @missingBothHint.
   ///
   /// In zh, this message translates to:
-  /// **'当前已绑定喂食器，未上传正面头像和侧身照片将影响设备识别效果，是否先去补充？'**
+  /// **'当前已绑定喂食器，未上传正面头像和侧/背面全身照将影响设备识别效果，是否先去补充？'**
   String get missingBothHint;
 
   /// No description provided for @missingAvatarHint.
   ///
   /// In zh, this message translates to:
-  /// **'当前已绑定喂食器，未上传清晰正面头像将影响设备识别效果，是否先去补充？'**
+  /// **'当前已绑定喂食器，未上传宠物档案头像（建议上传清晰正面照），将影响设备识别效果，是否先去补充？'**
   String get missingAvatarHint;
 
   /// No description provided for @missingPhotoHint.
   ///
   /// In zh, this message translates to:
-  /// **'当前已绑定喂食器，未上传侧身全身照将影响设备识别效果，是否先去补充？'**
+  /// **'当前已绑定喂食器，未上传侧/背面全身照将影响设备识别效果，是否先去补充？'**
   String get missingPhotoHint;
 
   /// No description provided for @uploadLater.
@@ -3076,7 +3076,7 @@ abstract class S {
   /// No description provided for @aiPhotoSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'建议上传左、右侧身全身照（最多 2 张），完整清晰识别更快'**
+  /// **'建议上传左、右侧身及背面全身照（最多 3 张），完整清晰识别更快'**
   String get aiPhotoSubtitle;
 
   /// No description provided for @photoSubtitle.
@@ -3100,13 +3100,13 @@ abstract class S {
   /// No description provided for @guideTipDistance.
   ///
   /// In zh, this message translates to:
-  /// **'适当拉开距离，完整拍出侧身与全身'**
+  /// **'适当拉开距离，完整拍出侧身或背面全身'**
   String get guideTipDistance;
 
   /// No description provided for @guideTipSidePose.
   ///
   /// In zh, this message translates to:
-  /// **'推荐左、右侧身清晰站姿，主体居中'**
+  /// **'推荐左、右侧身及背面清晰站姿，主体居中'**
   String get guideTipSidePose;
 
   /// No description provided for @guideTipBadBacklight.
@@ -3187,6 +3187,18 @@ abstract class S {
   /// **'右侧身全身'**
   String get rightSideFull;
 
+  /// No description provided for @backPhoto.
+  ///
+  /// In zh, this message translates to:
+  /// **'背面照'**
+  String get backPhoto;
+
+  /// No description provided for @backFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'背面全身'**
+  String get backFull;
+
   /// No description provided for @frontFull.
   ///
   /// In zh, this message translates to:
@@ -3196,13 +3208,13 @@ abstract class S {
   /// No description provided for @aiOverLimitHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，当前照片超过 {count} 张可能影响识别速度，建议点击右上角 × 精简至 {count} 张清晰侧身全身照'**
+  /// **'已关联喂食器，当前照片超过 {count} 张可能影响识别速度，建议点击右上角 × 精简至 {count} 张清晰侧/背面全身照'**
   String aiOverLimitHint(Object count);
 
   /// No description provided for @aiPhotoHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，建议上传 {count} 张左右侧身清晰全身照（单宠入镜，避免模糊与遮挡）：'**
+  /// **'已关联喂食器，建议上传 {count} 张左/右侧身及背面清晰全身照（单宠入镜，避免模糊与遮挡）：'**
   String aiPhotoHint(Object count);
 
   /// No description provided for @defaultPhotoHint.
