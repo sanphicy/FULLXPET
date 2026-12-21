@@ -1081,6 +1081,81 @@ class SZh extends S {
   String get videoFlip => '画面翻转';
 
   @override
+  String get motionDetection => '移动侦测';
+
+  @override
+  String get deviceEvents => '设备事件';
+
+  @override
+  String get eventViewAll => '查看全部';
+
+  @override
+  String get eventLoading => '加载中...';
+
+  @override
+  String get eventToday => '今天';
+
+  @override
+  String get eventFilterAll => '全部';
+
+  @override
+  String get eventFilterRecognized => '已识别';
+
+  @override
+  String get eventRecognizedBadge => '已识别';
+
+  @override
+  String get eventUnrecognizedBadge => '未识别';
+
+  @override
+  String get eventTypeMotion => '移动侦测';
+
+  @override
+  String get eventTypeRolling => '抓拍事件';
+
+  @override
+  String get eventTypeSnapshot => '设备抓拍';
+
+  @override
+  String get eventTypeVideo => '视频片段';
+
+  @override
+  String get eventEmptyToday => '今日暂无设备事件';
+
+  @override
+  String get eventEmptyDate => '当日暂无设备事件';
+
+  @override
+  String get eventEmptyRecognized => '当日暂无已识别事件';
+
+  @override
+  String get eventEmptySubtitle => '识别模式下触发抓拍或录制的画面将显示在这里';
+
+  @override
+  String get eventAllShown => '已显示当日全部事件';
+
+  @override
+  String get eventRetry => '重试';
+
+  @override
+  String get eventPlayFailed => '视频播放失败，请重试';
+
+  @override
+  String get eventUrlExpired => '画面链接已失效，请下拉刷新后重试';
+
+  @override
+  String get selectEventDate => '选择事件日期';
+
+  @override
+  String get fullscreen => '全屏';
+
+  @override
+  String get exitFullscreen => '退出全屏';
+
+  @override
+  String get setMotionDetectionFailed => '设置移动侦测失败';
+
+  @override
   String get timeWatermark => '时间水印';
 
   @override
@@ -1400,6 +1475,39 @@ class SZh extends S {
   String get avatarHint => '建议上传宠物清晰正面照（含头和前肢）';
 
   @override
+  String get frontAvatarSlot => '正面/头像';
+
+  @override
+  String get frontAvatarBadge => '正面·头像';
+
+  @override
+  String get frontAvatarTag => '正面头像';
+
+  @override
+  String uploadLeftSidePhoto(Object pet) {
+    return '上传$pet左侧身照';
+  }
+
+  @override
+  String uploadRightSidePhoto(Object pet) {
+    return '上传$pet右侧身照';
+  }
+
+  @override
+  String uploadBackPhoto(Object pet) {
+    return '上传$pet背面全身照';
+  }
+
+  @override
+  String get guideTipLeftSide => '宠物朝左站立，完整拍出左侧全身轮廓';
+
+  @override
+  String get guideTipRightSide => '宠物朝右站立，完整拍出右侧全身轮廓';
+
+  @override
+  String get guideTipBackPose => '从正后方略高角度拍摄，完整拍出背部毛色与尾部';
+
+  @override
   String get cat => '猫咪';
 
   @override
@@ -1578,7 +1686,7 @@ class SZh extends S {
   String get avatarSubtitle => '建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案';
 
   @override
-  String get aiPhotoSubtitle => '建议上传左、右侧身及背面全身照（最多 3 张），完整清晰识别更快';
+  String get aiPhotoSubtitle => '建议上传左、右侧身及背面全身照（搭配正面头像共 4 张），识别更准确';
 
   @override
   String get photoSubtitle => '建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型';
@@ -1645,17 +1753,17 @@ class SZh extends S {
 
   @override
   String aiOverLimitHint(Object count) {
-    return '已关联喂食器，当前照片超过 $count 张可能影响识别速度，建议点击右上角 × 精简至 $count 张清晰侧/背面全身照';
+    return '已关联喂食器，当前照片过多可能影响识别速度，建议保留 1 张正面头像 + $count 张清晰侧/背面全身照';
   }
 
   @override
   String aiPhotoHint(Object count) {
-    return '已关联喂食器，建议上传 $count 张左/右侧身及背面清晰全身照（单宠入镜，避免模糊与遮挡）：';
+    return '已关联喂食器，建议上传 $count 张清晰多角度照（含正面头像 + 左/右侧身 + 背面，单宠入镜）：';
   }
 
   @override
   String defaultPhotoHint(Object count) {
-    return '建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 $count 张）：';
+    return '建议上传正面头像与清晰侧/背面全身照，完整记录毛色与体型（含头像最多 $count 张）：';
   }
 
   @override

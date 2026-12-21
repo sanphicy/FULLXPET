@@ -62,18 +62,19 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 判断单台设备是否属于需要 AI 视觉识别的设备（优先匹配 linkType，再查询产品能力注册表）
   bool _isAiRecognitionDevice(String deviceId, List<DeviceItemDto> allDevices) {
-    for (final linked
-        in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[]) {
+    for (final linked in widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[]) {
       if (linked.deviceId == deviceId) {
         if (linked.linkType.trim().toLowerCase() == 'feeder') return true;
-        if (ProductConstants.supportsAiRecognition(linked.productId))
+        if (ProductConstants.supportsAiRecognition(linked.productId)) {
           return true;
+        }
       }
     }
     for (final device in allDevices) {
       if (device.deviceId == deviceId) {
-        if (ProductConstants.supportsAiRecognition(device.productId))
+        if (ProductConstants.supportsAiRecognition(device.productId)) {
           return true;
+        }
       }
     }
     return false;
@@ -81,15 +82,21 @@ class _PetEditPageState extends State<PetEditPage> {
 
   /// 当前已勾选的设备中是否包含 AI 识别设备
   bool _hasAiRecognitionDevice(List<DeviceItemDto> allDevices) {
-    return _selectedDeviceIds.any(
-      (id) => _isAiRecognitionDevice(id, allDevices),
-    );
+    return _selectedDeviceIds.any((id) => _isAiRecognitionDevice(id, allDevices));
   }
 
   int _resolveMaxPhotos(List<DeviceItemDto> allDevices) {
     return _hasAiRecognitionDevice(allDevices)
         ? PetPhotoSection.kAiRecommendedMaxPhotos
         : PetPhotoSection.kDefaultMaxPhotos;
+  }
+
+  /// 根据当前 photos 已有张数解析下一张应引导的角度（左 -> 右 -> 背面 -> 补充）
+  PetPhotoAngle _resolveNextPhotoAngle() {
+    if (_photos.isEmpty) return PetPhotoAngle.leftSide;
+    if (_photos.length == 1) return PetPhotoAngle.rightSide;
+    if (_photos.length == 2) return PetPhotoAngle.back;
+    return PetPhotoAngle.extra;
   }
 
   @override
@@ -161,11 +168,7 @@ class _PetEditPageState extends State<PetEditPage> {
   }
 
   Future<void> _openBreedPicker() async {
-    final selected = await BreedPickerSheet.show(
-      context,
-      petType: _petType,
-      selectedBreedCode: _breedCode,
-    );
+    final selected = await BreedPickerSheet.show(context, petType: _petType, selectedBreedCode: _breedCode);
     if (selected != null && mounted) {
       setState(() {
         _breedCode = selected.breedCode;
@@ -183,20 +186,15 @@ class _PetEditPageState extends State<PetEditPage> {
 
     if (!isAvatar && _photos.length >= maxPhotos) {
       context.showAppToast(
-        message: isAiDevice
-            ? S.of(context)!.aiPhotosTooManyHint(maxPhotos)
-            : S.of(context)!.maxPhotosHint(maxPhotos),
+        message: isAiDevice ? S.of(context)!.aiPhotosTooManyHint(maxPhotos) : S.of(context)!.maxPhotosHint(maxPhotos),
         type: AppToastType.info,
       );
       return;
     }
 
-    final source = await PetPhotoGuideSheet.show(
-      context,
-      isAvatar: isAvatar,
-      petType: _petType,
-      isAiDevice: isAiDevice,
-    );
+    final PetPhotoAngle angle = isAvatar ? PetPhotoAngle.front : _resolveNextPhotoAngle();
+
+    final source = await PetPhotoGuideSheet.show(context, angle: angle, petType: _petType, isAiDevice: isAiDevice);
     if (source == null || !mounted) return;
 
     final s = S.of(context)!;
@@ -208,11 +206,7 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  Future<void> _handleAvatarUpload(
-    PetProvider provider,
-    ImageSource source,
-    S s,
-  ) async {
+  Future<void> _handleAvatarUpload(PetProvider provider, ImageSource source, S s) async {
     if (_isUploadingAvatar) return;
     setState(() => _isUploadingAvatar = true);
     try {
@@ -224,22 +218,14 @@ class _PetEditPageState extends State<PetEditPage> {
           _avatarPath = uploadRes.avatar;
           _avatarDisplay = uploadRes.avatarDisplay;
         });
-        context.showAppToast(
-          message: s.operationSuccess,
-          type: AppToastType.success,
-        );
+        context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
       }
     } finally {
       if (mounted) setState(() => _isUploadingAvatar = false);
     }
   }
 
-  Future<void> _handlePhotoUpload(
-    PetProvider provider,
-    ImageSource source,
-    S s, {
-    required int maxPhotos,
-  }) async {
+  Future<void> _handlePhotoUpload(PetProvider provider, ImageSource source, S s, {required int maxPhotos}) async {
     if (_isUploadingPhoto || _photos.length >= maxPhotos) return;
     setState(() => _isUploadingPhoto = true);
     try {
@@ -249,15 +235,10 @@ class _PetEditPageState extends State<PetEditPage> {
       if (uploadRes != null && uploadRes.avatar.isNotEmpty) {
         setState(() {
           if (_photos.length < maxPhotos) {
-            _photos.add(
-              PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay),
-            );
+            _photos.add(PetPhotoDto(key: uploadRes.avatar, url: uploadRes.avatarDisplay));
           }
         });
-        context.showAppToast(
-          message: s.operationSuccess,
-          type: AppToastType.success,
-        );
+        context.showAppToast(message: s.operationSuccess, type: AppToastType.success);
       }
     } finally {
       if (mounted) setState(() => _isUploadingPhoto = false);
@@ -288,16 +269,9 @@ class _PetEditPageState extends State<PetEditPage> {
     final isNowAiDevice = _hasAiRecognitionDevice(devices);
     if (!wasAiDevice && isNowAiDevice && mounted) {
       if (_photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
-        context.showAppToast(
-          message: s.aiTrimPhotosHint,
-          type: AppToastType.info,
-        );
-      } else if (_avatarPath.isEmpty ||
-          _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
-        context.showAppToast(
-          message: s.aiCompletePhotosHint,
-          type: AppToastType.info,
-        );
+        context.showAppToast(message: s.aiTrimPhotosHint, type: AppToastType.info);
+      } else if (_avatarPath.isEmpty || _photos.length < PetPhotoSection.kAiRecommendedMaxPhotos) {
+        context.showAppToast(message: s.aiCompletePhotosHint, type: AppToastType.info);
       }
     }
   }
@@ -305,10 +279,7 @@ class _PetEditPageState extends State<PetEditPage> {
   Future<void> _pickBirthDate() async {
     final now = DateTime.now();
     final initialDate = _birthTimestamp != null
-        ? DateTime.fromMillisecondsSinceEpoch(
-            _birthTimestamp!,
-            isUtc: true,
-          ).toLocal()
+        ? DateTime.fromMillisecondsSinceEpoch(_birthTimestamp!, isUtc: true).toLocal()
         : DateTime(now.year - 1, now.month, now.day);
 
     final picked = await showDatePicker(
@@ -325,7 +296,7 @@ class _PetEditPageState extends State<PetEditPage> {
     }
   }
 
-  /// 绑定喂食器且照片超过 2 张时的保存前软提醒
+  /// 绑定喂食器且照片超过推荐上限时的保存前软提醒
   Future<bool> _confirmSaveWhenPhotosOverAiLimit() async {
     final s = S.of(context)!;
     final goTrim = await context.showAppDialog(
@@ -350,7 +321,7 @@ class _PetEditPageState extends State<PetEditPage> {
     return goTrim == false;
   }
 
-  /// 绑定喂食器但未上传头像或侧身照时的保存前软提醒
+  /// 绑定喂食器但未上传头像或侧/背面照时的保存前软提醒
   Future<bool> _confirmSaveWhenMissingAiPhotos() async {
     final s = S.of(context)!;
     final bool missingAvatar = _avatarPath.isEmpty;
@@ -373,8 +344,7 @@ class _PetEditPageState extends State<PetEditPage> {
     );
 
     if (goUpload == true) {
-      final targetCtx =
-          (missingAvatar ? _avatarSectionKey : _photoSectionKey).currentContext;
+      final targetCtx = (missingAvatar ? _avatarSectionKey : _photoSectionKey).currentContext;
       if (targetCtx != null && targetCtx.mounted) {
         Scrollable.ensureVisible(
           targetCtx,
@@ -390,33 +360,23 @@ class _PetEditPageState extends State<PetEditPage> {
 
   Future<void> _submit() async {
     if (_isUploadingAvatar || _isUploadingPhoto) {
-      context.showAppToast(
-        message: S.of(context)!.uploadingImage,
-        type: AppToastType.info,
-      );
+      context.showAppToast(message: S.of(context)!.uploadingImage, type: AppToastType.info);
       return;
     }
 
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      context.showAppToast(
-        message: S.of(context)!.enterPetNickname,
-        type: AppToastType.warning,
-      );
+      context.showAppToast(message: S.of(context)!.enterPetNickname, type: AppToastType.warning);
       return;
     }
     if (_breedCode.isEmpty) {
-      context.showAppToast(
-        message: S.of(context)!.selectPetBreed,
-        type: AppToastType.warning,
-      );
+      context.showAppToast(message: S.of(context)!.selectPetBreed, type: AppToastType.warning);
       return;
     }
 
     final allDevices = context.read<DeviceProvider>().devices;
     final bool isAiDevice = _hasAiRecognitionDevice(allDevices);
-    if (isAiDevice &&
-        _photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
+    if (isAiDevice && _photos.length > PetPhotoSection.kAiRecommendedMaxPhotos) {
       final shouldContinue = await _confirmSaveWhenPhotosOverAiLimit();
       if (!shouldContinue || !mounted) return;
     } else if (isAiDevice && (_avatarPath.isEmpty || _photos.isEmpty)) {
@@ -429,10 +389,7 @@ class _PetEditPageState extends State<PetEditPage> {
 
     setState(() => _isSaving = true);
     final provider = context.read<PetProvider>();
-    final photoKeys = _photos
-        .take(PetPhotoSection.kDefaultMaxPhotos)
-        .map((e) => e.key)
-        .toList();
+    final photoKeys = _photos.take(PetPhotoSection.kDefaultMaxPhotos).map((e) => e.key).toList();
     bool ok;
     if (_isEditMode) {
       ok = await provider.updatePet(
@@ -447,9 +404,7 @@ class _PetEditPageState extends State<PetEditPage> {
         weight: weightGrams,
         breedCode: _breedCode,
         extInfo: _extInfoCtrl.text.trim(),
-        deviceIds: _hasDeviceSelectionChanged
-            ? _selectedDeviceIds.toList()
-            : null,
+        deviceIds: _hasDeviceSelectionChanged ? _selectedDeviceIds.toList() : null,
       );
     } else {
       ok = await provider.savePet(
@@ -463,27 +418,17 @@ class _PetEditPageState extends State<PetEditPage> {
         weight: weightGrams,
         breedCode: _breedCode,
         extInfo: _extInfoCtrl.text.trim(),
-        deviceIds: _selectedDeviceIds.isNotEmpty
-            ? _selectedDeviceIds.toList()
-            : null,
+        deviceIds: _selectedDeviceIds.isNotEmpty ? _selectedDeviceIds.toList() : null,
       );
     }
 
     if (mounted) {
       setState(() => _isSaving = false);
       if (ok) {
-        context.showAppToast(
-          message: S.of(context)!.operationSuccess,
-          type: AppToastType.success,
-        );
-        AppCommonAppBar.popOrFallback(
-          context,
-          fallbackRoute: AppRoutes.petList,
-        );
+        context.showAppToast(message: S.of(context)!.operationSuccess, type: AppToastType.success);
+        AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.petList);
       } else {
-        final msg = provider.errorMsg.isNotEmpty
-            ? provider.errorMsg
-            : S.of(context)!.saveFailed;
+        final msg = provider.errorMsg.isNotEmpty ? provider.errorMsg : S.of(context)!.saveFailed;
         context.showAppToast(message: msg, type: AppToastType.error);
       }
     }
@@ -500,10 +445,7 @@ class _PetEditPageState extends State<PetEditPage> {
       canPop: !isBusy,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && isBusy) {
-          context.showAppToast(
-            message: S.of(context)!.savingPleaseWait,
-            type: AppToastType.info,
-          );
+          context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
         }
       },
       child: Scaffold(
@@ -513,16 +455,10 @@ class _PetEditPageState extends State<PetEditPage> {
           backgroundColor: Colors.transparent,
           onBack: () {
             if (isBusy) {
-              context.showAppToast(
-                message: S.of(context)!.savingPleaseWait,
-                type: AppToastType.info,
-              );
+              context.showAppToast(message: S.of(context)!.savingPleaseWait, type: AppToastType.info);
               return;
             }
-            AppCommonAppBar.popOrFallback(
-              context,
-              fallbackRoute: AppRoutes.petList,
-            );
+            AppCommonAppBar.popOrFallback(context, fallbackRoute: AppRoutes.petList);
           },
         ),
         body: SafeArea(
@@ -547,12 +483,7 @@ class _PetEditPageState extends State<PetEditPage> {
                   Row(
                     children: [
                       Expanded(
-                        child: _buildChoiceCard(
-                          s.cat,
-                          Icons.pets,
-                          _petType == 'cat',
-                          () => _onPetTypeChanged('cat'),
-                        ),
+                        child: _buildChoiceCard(s.cat, Icons.pets, _petType == 'cat', () => _onPetTypeChanged('cat')),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -571,17 +502,8 @@ class _PetEditPageState extends State<PetEditPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTextFieldItem(
-                          s.nameLabel,
-                          s.enterPetName,
-                          _nameCtrl,
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: AppColors.divider,
-                        ),
+                        _buildTextFieldItem(s.nameLabel, s.enterPetName, _nameCtrl),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
                         ListTile(
                           title: Text(
                             s.breed,
@@ -595,55 +517,33 @@ class _PetEditPageState extends State<PetEditPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 180,
-                                ),
+                                constraints: const BoxConstraints(maxWidth: 180),
                                 child: Text(
                                   _breedName.isNotEmpty
                                       ? _breedName
-                                      : (_breedCode.isNotEmpty
-                                            ? _breedCode
-                                            : s.selectBreed),
+                                      : (_breedCode.isNotEmpty ? _breedCode : s.selectBreed),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: _breedCode.isNotEmpty
-                                        ? AppColors.textMain
-                                        : AppColors.textHint,
+                                    color: _breedCode.isNotEmpty ? AppColors.textMain : AppColors.textHint,
                                     fontSize: 14,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                color: AppColors.textDisabled,
-                                size: 14,
-                              ),
+                              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
                             ],
                           ),
                           onTap: _openBreedPicker,
                         ),
-                        const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: AppColors.divider,
-                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
                         _buildTextFieldItem(
                           s.weightKgLabel,
                           s.weightExample,
                           _weightCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         ),
-                        const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: AppColors.divider,
-                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
                         ListTile(
                           title: Text(
                             s.birthday,
@@ -657,22 +557,14 @@ class _PetEditPageState extends State<PetEditPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                _birthTimestamp != null
-                                    ? _formatDateFromTimestamp(_birthTimestamp!)
-                                    : s.selectBirthday,
+                                _birthTimestamp != null ? _formatDateFromTimestamp(_birthTimestamp!) : s.selectBirthday,
                                 style: TextStyle(
-                                  color: _birthTimestamp != null
-                                      ? AppColors.textMain
-                                      : AppColors.textHint,
+                                  color: _birthTimestamp != null ? AppColors.textMain : AppColors.textHint,
                                   fontSize: 14,
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                color: AppColors.textDisabled,
-                                size: 14,
-                              ),
+                              const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textDisabled, size: 14),
                             ],
                           ),
                           onTap: _pickBirthDate,
@@ -687,21 +579,21 @@ class _PetEditPageState extends State<PetEditPage> {
                     selectedDeviceIds: _selectedDeviceIds,
                     initialDeviceIds: _initialDeviceIds,
                     isEditMode: _isEditMode,
-                    initialLinkedDevices:
-                        widget.initialPet?.linkedDevices ??
-                        const <LinkedDeviceDto>[],
+                    initialLinkedDevices: widget.initialPet?.linkedDevices ?? const <LinkedDeviceDto>[],
                     deviceProvider: deviceProvider,
-                    onEditBindingTap: () =>
-                        _showDeviceMultiPickerDialog(deviceProvider.devices),
+                    onEditBindingTap: () => _showDeviceMultiPickerDialog(deviceProvider.devices),
                   ),
                   const SizedBox(height: 16),
 
-                  // 宠物照片墙（根据是否绑定喂食器自动切换 5 张 / 2 张模式 + 大图预览）
+                  // 宠物照片墙（第 1 位同步展示顶部头像 + 后续为 photos 列表）
                   PetPhotoSection(
                     key: _photoSectionKey,
+                    avatarDisplay: _avatarDisplay,
+                    isUploadingAvatar: _isUploadingAvatar,
                     photos: _photos,
                     isUploading: _isUploadingPhoto,
                     isAiDevice: isAiDevice,
+                    onPickAvatar: () => _showImagePicker(isAvatar: true),
                     onAddPhoto: () => _showImagePicker(isAvatar: false),
                     onRemovePhoto: (index) {
                       if (index >= 0 && index < _photos.length) {
@@ -710,7 +602,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     },
                     onShowGuide: () => PetPhotoGuideSheet.showTipsOnly(
                       context,
-                      isAvatar: false,
+                      angle: _avatarPath.isEmpty ? PetPhotoAngle.front : _resolveNextPhotoAngle(),
                       petType: _petType,
                       isAiDevice: isAiDevice,
                     ),
@@ -733,10 +625,7 @@ class _PetEditPageState extends State<PetEditPage> {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 6,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                           child: Wrap(
                             spacing: 8,
                             children: PetSex.values.map((sex) {
@@ -744,30 +633,18 @@ class _PetEditPageState extends State<PetEditPage> {
                               return ChoiceChip(
                                 label: Text(sex.getLocalizedLabel(s)),
                                 selected: selected,
-                                selectedColor: AppColors.primary.withValues(
-                                  alpha: 0.15,
-                                ),
+                                selectedColor: AppColors.primary.withValues(alpha: 0.15),
                                 labelStyle: TextStyle(
-                                  color: selected
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
-                                  fontWeight: selected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
+                                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                                   fontSize: 12,
                                 ),
-                                onSelected: (_) =>
-                                    setState(() => _sex = sex.value),
+                                onSelected: (_) => setState(() => _sex = sex.value),
                               );
                             }).toList(),
                           ),
                         ),
-                        const Divider(
-                          height: 1,
-                          indent: 16,
-                          endIndent: 16,
-                          color: AppColors.divider,
-                        ),
+                        const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.divider),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                           child: Text(
@@ -788,20 +665,13 @@ class _PetEditPageState extends State<PetEditPage> {
                               return ChoiceChip(
                                 label: Text(a.getLocalizedLabel(s)),
                                 selected: selected,
-                                selectedColor: AppColors.primary.withValues(
-                                  alpha: 0.15,
-                                ),
+                                selectedColor: AppColors.primary.withValues(alpha: 0.15),
                                 labelStyle: TextStyle(
-                                  color: selected
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
-                                  fontWeight: selected
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
+                                  color: selected ? AppColors.primary : AppColors.textSecondary,
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                                   fontSize: 12,
                                 ),
-                                onSelected: (_) =>
-                                    setState(() => _activeness = a.value),
+                                onSelected: (_) => setState(() => _activeness = a.value),
                               );
                             }).toList(),
                           ),
@@ -833,21 +703,12 @@ class _PetEditPageState extends State<PetEditPage> {
                             minLines: 2,
                             maxLines: 4,
                             maxLength: 200,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: AppColors.textMain,
-                            ),
+                            style: const TextStyle(fontSize: 14, color: AppColors.textMain),
                             decoration: InputDecoration(
                               hintText: s.remarkHint,
-                              hintStyle: const TextStyle(
-                                color: AppColors.textHint,
-                                fontSize: 13,
-                              ),
+                              hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
                               border: InputBorder.none,
-                              counterStyle: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textHint,
-                              ),
+                              counterStyle: const TextStyle(fontSize: 11, color: AppColors.textHint),
                             ),
                           ),
                         ),
@@ -861,9 +722,7 @@ class _PetEditPageState extends State<PetEditPage> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                         elevation: 0,
                       ),
                       onPressed: _isSaving ? null : _submit,
@@ -871,18 +730,11 @@ class _PetEditPageState extends State<PetEditPage> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                             )
                           : Text(
                               s.save,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                     ),
                   ),
@@ -896,34 +748,20 @@ class _PetEditPageState extends State<PetEditPage> {
     );
   }
 
-  Widget _buildChoiceCard(
-    String label,
-    IconData icon,
-    bool selected,
-    VoidCallback onTap,
-  ) {
+  Widget _buildChoiceCard(String label, IconData icon, bool selected, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
-          color: selected
-              ? AppColors.primary.withValues(alpha: 0.1)
-              : AppColors.cardBg,
+          color: selected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.cardBg,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
-            width: 1.5,
-          ),
+          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 1.5),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              color: selected ? AppColors.primary : AppColors.textHint,
-              size: 20,
-            ),
+            Icon(icon, color: selected ? AppColors.primary : AppColors.textHint, size: 20),
             const SizedBox(width: 8),
             Text(
               label,
@@ -952,11 +790,7 @@ class _PetEditPageState extends State<PetEditPage> {
             width: 90,
             child: Text(
               title,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textMain,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: AppColors.textMain),
             ),
           ),
           Expanded(
@@ -967,10 +801,7 @@ class _PetEditPageState extends State<PetEditPage> {
               style: const TextStyle(fontSize: 14, color: AppColors.textMain),
               decoration: InputDecoration(
                 hintText: hint,
-                hintStyle: const TextStyle(
-                  color: AppColors.textHint,
-                  fontSize: 13,
-                ),
+                hintStyle: const TextStyle(color: AppColors.textHint, fontSize: 13),
                 border: InputBorder.none,
               ),
             ),

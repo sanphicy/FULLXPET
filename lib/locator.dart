@@ -15,6 +15,7 @@ import 'package:fullxpet/features/auth/repositories/auth_repository.dart';
 import 'package:fullxpet/features/device/device_add/repositories/device_add_repository.dart';
 import 'package:fullxpet/features/device/device_provider.dart';
 import 'package:fullxpet/features/device/products/feeder/repositories/feeder_audio_repository.dart';
+import 'package:fullxpet/features/device/products/feeder/repositories/feeder_event_repository.dart';
 import 'package:fullxpet/features/device/repositories/device_repository.dart';
 import 'package:fullxpet/features/feedback/repositories/feedback_repository.dart';
 import 'package:fullxpet/features/health/repositories/health_repository.dart';
@@ -67,6 +68,7 @@ void setupLocator({AppConfig? config}) {
   locator.registerLazySingleton<DeviceRepository>(() => DeviceRepository());
   locator.registerLazySingleton<DeviceAddRepository>(() => DeviceAddRepository());
   locator.registerLazySingleton<FeederAudioRepository>(() => FeederAudioRepository());
+  locator.registerLazySingleton<FeederEventRepository>(() => FeederEventRepository());
   locator.registerLazySingleton<UserRepository>(() => UserRepository());
   locator.registerLazySingleton<FeedbackRepository>(() => FeedbackRepository());
   locator.registerLazySingleton<PetRepository>(() => PetRepository());

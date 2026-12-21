@@ -1118,6 +1118,83 @@ class SEn extends S {
   String get videoFlip => 'Flip Video';
 
   @override
+  String get motionDetection => 'Motion Detection';
+
+  @override
+  String get deviceEvents => 'Device Events';
+
+  @override
+  String get eventViewAll => 'View All';
+
+  @override
+  String get eventLoading => 'Loading...';
+
+  @override
+  String get eventToday => 'Today';
+
+  @override
+  String get eventFilterAll => 'All';
+
+  @override
+  String get eventFilterRecognized => 'Recognized';
+
+  @override
+  String get eventRecognizedBadge => 'Recognized';
+
+  @override
+  String get eventUnrecognizedBadge => 'Unrecognized';
+
+  @override
+  String get eventTypeMotion => 'Motion Detected';
+
+  @override
+  String get eventTypeRolling => 'Captured Event';
+
+  @override
+  String get eventTypeSnapshot => 'Device Snapshot';
+
+  @override
+  String get eventTypeVideo => 'Video Clip';
+
+  @override
+  String get eventEmptyToday => 'No events today';
+
+  @override
+  String get eventEmptyDate => 'No events on this day';
+
+  @override
+  String get eventEmptyRecognized => 'No recognized events on this day';
+
+  @override
+  String get eventEmptySubtitle =>
+      'Photos or videos captured in Recognition Mode will appear here';
+
+  @override
+  String get eventAllShown => 'All events for this day shown';
+
+  @override
+  String get eventRetry => 'Retry';
+
+  @override
+  String get eventPlayFailed => 'Failed to play video, please retry';
+
+  @override
+  String get eventUrlExpired =>
+      'Media link expired, please pull to refresh and retry';
+
+  @override
+  String get selectEventDate => 'Select Event Date';
+
+  @override
+  String get fullscreen => 'Fullscreen';
+
+  @override
+  String get exitFullscreen => 'Exit';
+
+  @override
+  String get setMotionDetectionFailed => 'Failed to set motion detection';
+
+  @override
   String get timeWatermark => 'Time Watermark';
 
   @override
@@ -1448,6 +1525,40 @@ class SEn extends S {
   String get avatarHint => 'Upload a clear front photo (head & forelegs)';
 
   @override
+  String get frontAvatarSlot => 'Front / Avatar';
+
+  @override
+  String get frontAvatarBadge => 'Avatar';
+
+  @override
+  String get frontAvatarTag => 'Front Avatar';
+
+  @override
+  String uploadLeftSidePhoto(Object pet) {
+    return 'Upload $pet left side photo';
+  }
+
+  @override
+  String uploadRightSidePhoto(Object pet) {
+    return 'Upload $pet right side photo';
+  }
+
+  @override
+  String uploadBackPhoto(Object pet) {
+    return 'Upload $pet back full-body photo';
+  }
+
+  @override
+  String get guideTipLeftSide => 'Pet facing left, showing full left body';
+
+  @override
+  String get guideTipRightSide => 'Pet facing right, showing full right body';
+
+  @override
+  String get guideTipBackPose =>
+      'Shoot slightly from above behind, showing full back and tail';
+
+  @override
   String get cat => 'Cat';
 
   @override
@@ -1633,7 +1744,7 @@ class SEn extends S {
 
   @override
   String get aiPhotoSubtitle =>
-      'Upload left/right side and back full-body photos (max 3) for faster recognition';
+      'Upload left/right side and back photos (4 total with front avatar) for better recognition';
 
   @override
   String get photoSubtitle =>
@@ -1703,17 +1814,17 @@ class SEn extends S {
 
   @override
   String aiOverLimitHint(Object count) {
-    return 'Feeder linked. More than $count photos may slow recognition. Trim to $count clear side & back full-body photos.';
+    return 'Feeder linked. Too many photos may slow recognition. Keep 1 front avatar + $count clear side/back photos.';
   }
 
   @override
   String aiPhotoHint(Object count) {
-    return 'Feeder linked. Upload $count clear left/right side & back full-body photos (single pet, no blur):';
+    return 'Feeder linked. Upload $count clear multi-angle photos (front avatar + left/right side + back, single pet):';
   }
 
   @override
   String defaultPhotoHint(Object count) {
-    return 'Upload clear side/full-body photos to record fur and body (max $count):';
+    return 'Upload a front avatar and clear side/back photos to record fur and body (up to $count total):';
   }
 
   @override

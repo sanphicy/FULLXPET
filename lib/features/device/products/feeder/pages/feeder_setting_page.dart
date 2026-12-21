@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fullxpet/routes/app_router.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
@@ -91,13 +89,25 @@ class _FeederSettingView extends StatelessWidget {
               icon: Icons.access_time_rounded,
               iconColor: AppColors.accentTeal,
               title: s.timeWatermark,
-              showDivider: false,
+              showDivider: true,
               trailingWidget: Switch(
                 value: vm.isTimeWatermarkEnabled,
                 activeThumbColor: AppColors.primary,
                 onChanged: (_) => vm.toggleTimeWatermark(),
               ),
               onTap: () => vm.toggleTimeWatermark(),
+            ),
+            DeviceSettingTile(
+              icon: Icons.motion_photos_on_rounded,
+              iconColor: AppColors.accentBlue,
+              title: s.motionDetection,
+              showDivider: false,
+              trailingWidget: Switch(
+                value: vm.isMotionDetectionEnabled,
+                activeThumbColor: AppColors.primary,
+                onChanged: (_) => vm.toggleMotionDetection(),
+              ),
+              onTap: () => vm.toggleMotionDetection(),
             ),
           ],
         ),
@@ -123,6 +133,7 @@ class _FeederSettingView extends StatelessWidget {
               ),
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
             ),
+            // 呼唤录音入口暂隐（保留路由与页面代码，待设备端下发播放闭环后恢复）
             DeviceSettingTile(
               icon: Icons.timer_outlined,
               iconColor: AppColors.accentTeal,
@@ -130,15 +141,8 @@ class _FeederSettingView extends StatelessWidget {
               trailingText: vm.singleTimerRange != null
                   ? '${vm.singleTimerRange!.start}-${vm.singleTimerRange!.end}'
                   : s.notSet,
-              showDivider: true,
-              onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
-            ),
-            DeviceSettingTile(
-              icon: Icons.record_voice_over_outlined,
-              iconColor: AppColors.primary,
-              title: s.callRecording,
               showDivider: false,
-              onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
+              onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
             ),
           ],
         ),

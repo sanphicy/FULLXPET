@@ -43,9 +43,7 @@ class PetProvider extends BaseProvider {
       _pets = list;
       if (_selectedPet != null) {
         final idx = _pets.indexWhere((p) => p.id == _selectedPet!.id);
-        _selectedPet = idx != -1
-            ? _pets[idx]
-            : (_pets.isNotEmpty ? _pets.first : null);
+        _selectedPet = idx != -1 ? _pets[idx] : (_pets.isNotEmpty ? _pets.first : null);
       } else if (_pets.isNotEmpty) {
         _selectedPet = _pets.first;
       }
@@ -65,11 +63,7 @@ class PetProvider extends BaseProvider {
     final int epoch = _sessionEpoch;
     try {
       final ImagePicker picker = ImagePicker();
-      final XFile? image = await picker.pickImage(
-        source: source,
-        imageQuality: 80,
-        maxWidth: 800,
-      );
+      final XFile? image = await picker.pickImage(source: source, imageQuality: 80, maxWidth: 800);
       if (image == null || isDisposed || epoch != _sessionEpoch) return null;
 
       setLoading(true);
@@ -89,7 +83,7 @@ class PetProvider extends BaseProvider {
     }
   }
 
-  /// 新增宠物（支持多设备绑定，空头像/空设备列表不传字段）
+  /// 新增宠物（支持多设备绑定，空头像/空设备列表不传字段；photos 与 avatar 严格隔离，无照片时传 []）
   Future<bool> savePet({
     required String petType,
     required String name,
@@ -107,11 +101,11 @@ class PetProvider extends BaseProvider {
     setLoading(true);
     clearError();
     try {
-      final keys = (photoKeys != null && photoKeys.isNotEmpty)
-          ? photoKeys
-          : (avatarPath.isNotEmpty ? [avatarPath] : const <String>[]);
+      // 严守 avatar 与 photos 隔离契约：不再使用 avatarPath 兜底写入 photos，允许按 [] 提交
+      final keys = photoKeys ?? const <String>[];
       final photosList = [
-        for (final k in keys) {'key': k},
+        for (final k in keys)
+          if (k.trim().isNotEmpty) {'key': k.trim()},
       ];
       final validDeviceIds = (deviceIds ?? const <String>[])
           .map((e) => e.trim())
@@ -181,7 +175,8 @@ class PetProvider extends BaseProvider {
         'name': name,
         if (avatarPath.isNotEmpty) 'avatar': avatarPath,
         'photos': [
-          for (final k in photoKeys) {'key': k},
+          for (final k in photoKeys)
+            if (k.trim().isNotEmpty) {'key': k.trim()},
         ],
         'sex': sex,
         'activeness': activeness,

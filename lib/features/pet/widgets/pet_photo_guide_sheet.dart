@@ -4,54 +4,123 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 
-/// 宠物头像（正面含头与前肢）/ 照片墙（侧身全身）拍摄引导与选图弹窗
+/// 宠物拍摄引导角度
+enum PetPhotoAngle {
+  /// 正面照 / 头像（含头与前肢）
+  front,
+
+  /// 左侧身全身照
+  leftSide,
+
+  /// 右侧身全身照（代码镜像左侧身示意图）
+  rightSide,
+
+  /// 背面全身照
+  back,
+
+  /// 补充照片（非喂食器第 4/5 张等通用全身照）
+  extra,
+}
+
+/// 宠物多角度（正面 / 左侧身 / 右侧身 / 背面）拍摄引导与选图弹窗
 class PetPhotoGuideSheet extends StatelessWidget {
-  final bool isAvatar;
+  final PetPhotoAngle angle;
   final String petType; // 'cat' | 'dog'
   final bool isAiDevice;
   final bool showActionButtons;
 
   const PetPhotoGuideSheet({
     super.key,
-    required this.isAvatar,
+    required this.angle,
     required this.petType,
     this.isAiDevice = false,
     this.showActionButtons = true,
   });
 
-  /// 弹出带拍摄指引的「拍照 / 相册」选择面板
+  /// 弹出带分角度拍摄指引的「拍照 / 相册」选择面板
   static Future<ImageSource?> show(
     BuildContext context, {
-    required bool isAvatar,
+    required PetPhotoAngle angle,
     required String petType,
     bool isAiDevice = false,
   }) {
     return AppBottomSheet.show<ImageSource>(
       context,
       builder: (_) =>
-          PetPhotoGuideSheet(isAvatar: isAvatar, petType: petType, isAiDevice: isAiDevice, showActionButtons: true),
+          PetPhotoGuideSheet(angle: angle, petType: petType, isAiDevice: isAiDevice, showActionButtons: true),
     );
   }
 
   /// 仅查看拍摄建议（点击卡片右上角入口时调用）
   static Future<void> showTipsOnly(
     BuildContext context, {
-    required bool isAvatar,
+    required PetPhotoAngle angle,
     required String petType,
     bool isAiDevice = false,
   }) {
     return AppBottomSheet.show<void>(
       context,
       builder: (_) =>
-          PetPhotoGuideSheet(isAvatar: isAvatar, petType: petType, isAiDevice: isAiDevice, showActionButtons: false),
+          PetPhotoGuideSheet(angle: angle, petType: petType, isAiDevice: isAiDevice, showActionButtons: false),
     );
   }
 
-  String _resolveGuideAsset({required bool isAvatar, required bool isDog}) {
-    if (isDog) {
-      return isAvatar ? 'assets/images/pet/pet_guide_dog_front.webp' : 'assets/images/pet/pet_guide_dog_side.webp';
+  Widget _buildGuideIllustration({required bool isDog}) {
+    final String assetPath = switch (angle) {
+      PetPhotoAngle.front =>
+        isDog ? 'assets/images/pet/pet_guide_dog_front.webp' : 'assets/images/pet/pet_guide_cat_front.webp',
+      PetPhotoAngle.back =>
+        isDog ? 'assets/images/pet/pet_guide_dog_back.webp' : 'assets/images/pet/pet_guide_cat_back.webp',
+      PetPhotoAngle.leftSide || PetPhotoAngle.rightSide || PetPhotoAngle.extra =>
+        isDog ? 'assets/images/pet/pet_guide_dog_side.webp' : 'assets/images/pet/pet_guide_cat_side.webp',
+    };
+
+    final Widget image = Image.asset(
+      assetPath,
+      fit: BoxFit.contain,
+      cacheWidth: 320,
+      errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.pets_rounded, size: 36, color: AppColors.primary)),
+    );
+
+    // 右侧身直接对朝左原图做水平镜像翻转，保持画风 100% 一致
+    if (angle == PetPhotoAngle.rightSide) {
+      return Transform.flip(flipX: true, child: image);
     }
-    return isAvatar ? 'assets/images/pet/pet_guide_cat_front.webp' : 'assets/images/pet/pet_guide_cat_side.webp';
+    return image;
+  }
+
+  String _resolveTitle(S s, String petLabel) {
+    return switch (angle) {
+      PetPhotoAngle.front => s.uploadFrontAvatar(petLabel),
+      PetPhotoAngle.leftSide => s.uploadLeftSidePhoto(petLabel),
+      PetPhotoAngle.rightSide => s.uploadRightSidePhoto(petLabel),
+      PetPhotoAngle.back => s.uploadBackPhoto(petLabel),
+      PetPhotoAngle.extra => s.uploadSidePhoto(petLabel),
+    };
+  }
+
+  String _resolveSubtitle(S s) {
+    if (angle == PetPhotoAngle.front) {
+      return isAiDevice ? s.aiAvatarSubtitle : s.avatarSubtitle;
+    }
+    return isAiDevice ? s.aiPhotoSubtitle : s.photoSubtitle;
+  }
+
+  List<String> _resolveGoodTips(S s) {
+    return switch (angle) {
+      PetPhotoAngle.front => [s.guideTipFront, s.guideTipLight],
+      PetPhotoAngle.leftSide => [s.guideTipLeftSide, s.guideTipDistance],
+      PetPhotoAngle.rightSide => [s.guideTipRightSide, s.guideTipDistance],
+      PetPhotoAngle.back => [s.guideTipBackPose, s.guideTipLight],
+      PetPhotoAngle.extra => [s.guideTipDistance, s.guideTipSidePose],
+    };
+  }
+
+  List<String> _resolveBadTips(S s) {
+    if (angle == PetPhotoAngle.front) {
+      return [s.guideTipBadBacklight, s.guideTipBadMulti];
+    }
+    return [s.guideTipBadCloseup, s.guideTipBadMultiBlur];
   }
 
   @override
@@ -60,18 +129,10 @@ class PetPhotoGuideSheet extends StatelessWidget {
     final bool isDog = petType == 'dog';
     final String petLabel = isDog ? s.dog : s.cat;
 
-    final String title = isAvatar ? s.uploadFrontAvatar(petLabel) : s.uploadSidePhoto(petLabel);
-    final String subtitle = isAvatar
-        ? (isAiDevice ? s.aiAvatarSubtitle : s.avatarSubtitle)
-        : (isAiDevice ? s.aiPhotoSubtitle : s.photoSubtitle);
-
-    final List<String> goodTips = isAvatar
-        ? [s.guideTipFront, s.guideTipLight]
-        : [s.guideTipDistance, s.guideTipSidePose];
-
-    final List<String> badTips = isAvatar
-        ? [s.guideTipBadBacklight, s.guideTipBadMulti]
-        : [s.guideTipBadCloseup, s.guideTipBadMultiBlur];
+    final String title = _resolveTitle(s, petLabel);
+    final String subtitle = _resolveSubtitle(s);
+    final List<String> goodTips = _resolveGoodTips(s);
+    final List<String> badTips = _resolveBadTips(s);
 
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
@@ -121,13 +182,7 @@ class PetPhotoGuideSheet extends StatelessWidget {
                   decoration: BoxDecoration(color: AppColors.cardBg, borderRadius: BorderRadius.circular(14)),
                   clipBehavior: Clip.antiAlias,
                   padding: const EdgeInsets.all(4),
-                  child: Image.asset(
-                    _resolveGuideAsset(isAvatar: isAvatar, isDog: isDog),
-                    fit: BoxFit.contain,
-                    cacheWidth: 320,
-                    errorBuilder: (_, __, ___) =>
-                        const Center(child: Icon(Icons.pets_rounded, size: 36, color: AppColors.primary)),
-                  ),
+                  child: _buildGuideIllustration(isDog: isDog),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

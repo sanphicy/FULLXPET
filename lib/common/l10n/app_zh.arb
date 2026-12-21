@@ -438,6 +438,31 @@
   "timerOpenModeEnabled": "已开启定时与敞开模式",
   "videoSettings": "画面设置",
   "videoFlip": "画面翻转",
+  "motionDetection": "移动侦测",
+  "deviceEvents": "设备事件",
+  "eventViewAll": "查看全部",
+  "eventLoading": "加载中...",
+  "eventToday": "今天",
+  "eventFilterAll": "全部",
+  "eventFilterRecognized": "已识别",
+  "eventRecognizedBadge": "已识别",
+  "eventUnrecognizedBadge": "未识别",
+  "eventTypeMotion": "移动侦测",
+  "eventTypeRolling": "抓拍事件",
+  "eventTypeSnapshot": "设备抓拍",
+  "eventTypeVideo": "视频片段",
+  "eventEmptyToday": "今日暂无设备事件",
+  "eventEmptyDate": "当日暂无设备事件",
+  "eventEmptyRecognized": "当日暂无已识别事件",
+  "eventEmptySubtitle": "识别模式下触发抓拍或录制的画面将显示在这里",
+  "eventAllShown": "已显示当日全部事件",
+  "eventRetry": "重试",
+  "eventPlayFailed": "视频播放失败，请重试",
+  "eventUrlExpired": "画面链接已失效，请下拉刷新后重试",
+  "selectEventDate": "选择事件日期",
+  "fullscreen": "全屏",
+  "exitFullscreen": "退出全屏",
+  "setMotionDetectionFailed": "设置移动侦测失败",
   "timeWatermark": "时间水印",
   "timerModeLabel": "定时模式",
   "timerEnabledHint": "已开启 · 点击配置时间段",
@@ -609,6 +634,30 @@
   "editPet": "编辑宠物",
   "aiAvatarHint": "建议上传清晰正面照（含头和前肢），便于识别",
   "avatarHint": "建议上传宠物清晰正面照（含头和前肢）",
+  "frontAvatarSlot": "正面/头像",
+  "frontAvatarBadge": "正面·头像",
+  "frontAvatarTag": "正面头像",
+  "uploadLeftSidePhoto": "上传{pet}左侧身照",
+  "@uploadLeftSidePhoto": {
+    "placeholders": {
+      "pet": {}
+    }
+  },
+  "uploadRightSidePhoto": "上传{pet}右侧身照",
+  "@uploadRightSidePhoto": {
+    "placeholders": {
+      "pet": {}
+    }
+  },
+  "uploadBackPhoto": "上传{pet}背面全身照",
+  "@uploadBackPhoto": {
+    "placeholders": {
+      "pet": {}
+    }
+  },
+  "guideTipLeftSide": "宠物朝左站立，完整拍出左侧全身轮廓",
+  "guideTipRightSide": "宠物朝右站立，完整拍出右侧全身轮廓",
+  "guideTipBackPose": "从正后方略高角度拍摄，完整拍出背部毛色与尾部",
   "cat": "猫咪",
   "dog": "狗狗",
   "nameLabel": "名字",
@@ -685,7 +734,7 @@
   },
   "aiAvatarSubtitle": "清晰的正面照（含头和前肢）有助于喂食器更准确地识别宠物",
   "avatarSubtitle": "建议使用清晰的正面照（含头和前肢），方便展示与区分宠物档案",
-  "aiPhotoSubtitle": "建议上传左、右侧身及背面全身照（最多 3 张），完整清晰识别更快",
+  "aiPhotoSubtitle": "建议上传左、右侧身及背面全身照（搭配正面头像共 4 张），识别更准确",
   "photoSubtitle": "建议补充左、右侧身等清晰全身照，完整记录毛色花纹与体型",
   "guideTipFront": "正面平视，完整拍出头部与前肢",
   "guideTipLight": "光线充足自然，单只宠物入镜",
@@ -707,19 +756,19 @@
   "backPhoto": "背面照",
   "backFull": "背面全身",
   "frontFull": "正面全身",
-  "aiOverLimitHint": "已关联喂食器，当前照片超过 {count} 张可能影响识别速度，建议点击右上角 × 精简至 {count} 张清晰侧/背面全身照",
+  "aiOverLimitHint": "已关联喂食器，当前照片过多可能影响识别速度，建议保留 1 张正面头像 + {count} 张清晰侧/背面全身照",
   "@aiOverLimitHint": {
     "placeholders": {
       "count": {}
     }
   },
-  "aiPhotoHint": "已关联喂食器，建议上传 {count} 张左/右侧身及背面清晰全身照（单宠入镜，避免模糊与遮挡）：",
+  "aiPhotoHint": "已关联喂食器，建议上传 {count} 张清晰多角度照（含正面头像 + 左/右侧身 + 背面，单宠入镜）：",
   "@aiPhotoHint": {
     "placeholders": {
       "count": {}
     }
   },
-  "defaultPhotoHint": "建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 {count} 张）：",
+  "defaultPhotoHint": "建议上传正面头像与清晰侧/背面全身照，完整记录毛色与体型（含头像最多 {count} 张）：",
   "@defaultPhotoHint": {
     "placeholders": {
       "count": {}

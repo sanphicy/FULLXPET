@@ -54,6 +54,13 @@ class ApiEndpoints {
   static String deviceAudioSyncStatus(String homeId, String deviceId, String audioId) =>
       '$_apiV1/homes/$homeId/devices/$deviceId/audios/$audioId/sync-status';
 
+  // --- 设备事件（抓拍图片 / 视频片段） ---
+  /// GET 查询家庭下的设备事件列表
+  static String homeEventClips(String homeId) => '$_apiV1/homes/$homeId/event-clips';
+
+  /// GET 查询单条设备事件详情（用于过期签名 URL 续期）
+  static String eventClipDetail(String clipId) => '$_apiV1/event-clips/$clipId';
+
   // --- 设备&宠物统计 ---
   static String deviceHealthStats(String homeId, String deviceId) =>
       '$_apiV1/homes/$homeId/devices/$deviceId/health/stats';

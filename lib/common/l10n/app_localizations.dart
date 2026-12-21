@@ -2155,6 +2155,156 @@ abstract class S {
   /// **'画面翻转'**
   String get videoFlip;
 
+  /// No description provided for @motionDetection.
+  ///
+  /// In zh, this message translates to:
+  /// **'移动侦测'**
+  String get motionDetection;
+
+  /// No description provided for @deviceEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备事件'**
+  String get deviceEvents;
+
+  /// No description provided for @eventViewAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看全部'**
+  String get eventViewAll;
+
+  /// No description provided for @eventLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载中...'**
+  String get eventLoading;
+
+  /// No description provided for @eventToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get eventToday;
+
+  /// No description provided for @eventFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get eventFilterAll;
+
+  /// No description provided for @eventFilterRecognized.
+  ///
+  /// In zh, this message translates to:
+  /// **'已识别'**
+  String get eventFilterRecognized;
+
+  /// No description provided for @eventRecognizedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'已识别'**
+  String get eventRecognizedBadge;
+
+  /// No description provided for @eventUnrecognizedBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'未识别'**
+  String get eventUnrecognizedBadge;
+
+  /// No description provided for @eventTypeMotion.
+  ///
+  /// In zh, this message translates to:
+  /// **'移动侦测'**
+  String get eventTypeMotion;
+
+  /// No description provided for @eventTypeRolling.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓拍事件'**
+  String get eventTypeRolling;
+
+  /// No description provided for @eventTypeSnapshot.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备抓拍'**
+  String get eventTypeSnapshot;
+
+  /// No description provided for @eventTypeVideo.
+  ///
+  /// In zh, this message translates to:
+  /// **'视频片段'**
+  String get eventTypeVideo;
+
+  /// No description provided for @eventEmptyToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日暂无设备事件'**
+  String get eventEmptyToday;
+
+  /// No description provided for @eventEmptyDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'当日暂无设备事件'**
+  String get eventEmptyDate;
+
+  /// No description provided for @eventEmptyRecognized.
+  ///
+  /// In zh, this message translates to:
+  /// **'当日暂无已识别事件'**
+  String get eventEmptyRecognized;
+
+  /// No description provided for @eventEmptySubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'识别模式下触发抓拍或录制的画面将显示在这里'**
+  String get eventEmptySubtitle;
+
+  /// No description provided for @eventAllShown.
+  ///
+  /// In zh, this message translates to:
+  /// **'已显示当日全部事件'**
+  String get eventAllShown;
+
+  /// No description provided for @eventRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get eventRetry;
+
+  /// No description provided for @eventPlayFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'视频播放失败，请重试'**
+  String get eventPlayFailed;
+
+  /// No description provided for @eventUrlExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'画面链接已失效，请下拉刷新后重试'**
+  String get eventUrlExpired;
+
+  /// No description provided for @selectEventDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择事件日期'**
+  String get selectEventDate;
+
+  /// No description provided for @fullscreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'全屏'**
+  String get fullscreen;
+
+  /// No description provided for @exitFullscreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出全屏'**
+  String get exitFullscreen;
+
+  /// No description provided for @setMotionDetectionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置移动侦测失败'**
+  String get setMotionDetectionFailed;
+
   /// No description provided for @timeWatermark.
   ///
   /// In zh, this message translates to:
@@ -2737,6 +2887,60 @@ abstract class S {
   /// **'建议上传宠物清晰正面照（含头和前肢）'**
   String get avatarHint;
 
+  /// No description provided for @frontAvatarSlot.
+  ///
+  /// In zh, this message translates to:
+  /// **'正面/头像'**
+  String get frontAvatarSlot;
+
+  /// No description provided for @frontAvatarBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'正面·头像'**
+  String get frontAvatarBadge;
+
+  /// No description provided for @frontAvatarTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'正面头像'**
+  String get frontAvatarTag;
+
+  /// No description provided for @uploadLeftSidePhoto.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传{pet}左侧身照'**
+  String uploadLeftSidePhoto(Object pet);
+
+  /// No description provided for @uploadRightSidePhoto.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传{pet}右侧身照'**
+  String uploadRightSidePhoto(Object pet);
+
+  /// No description provided for @uploadBackPhoto.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传{pet}背面全身照'**
+  String uploadBackPhoto(Object pet);
+
+  /// No description provided for @guideTipLeftSide.
+  ///
+  /// In zh, this message translates to:
+  /// **'宠物朝左站立，完整拍出左侧全身轮廓'**
+  String get guideTipLeftSide;
+
+  /// No description provided for @guideTipRightSide.
+  ///
+  /// In zh, this message translates to:
+  /// **'宠物朝右站立，完整拍出右侧全身轮廓'**
+  String get guideTipRightSide;
+
+  /// No description provided for @guideTipBackPose.
+  ///
+  /// In zh, this message translates to:
+  /// **'从正后方略高角度拍摄，完整拍出背部毛色与尾部'**
+  String get guideTipBackPose;
+
   /// No description provided for @cat.
   ///
   /// In zh, this message translates to:
@@ -3076,7 +3280,7 @@ abstract class S {
   /// No description provided for @aiPhotoSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'建议上传左、右侧身及背面全身照（最多 3 张），完整清晰识别更快'**
+  /// **'建议上传左、右侧身及背面全身照（搭配正面头像共 4 张），识别更准确'**
   String get aiPhotoSubtitle;
 
   /// No description provided for @photoSubtitle.
@@ -3208,19 +3412,19 @@ abstract class S {
   /// No description provided for @aiOverLimitHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，当前照片超过 {count} 张可能影响识别速度，建议点击右上角 × 精简至 {count} 张清晰侧/背面全身照'**
+  /// **'已关联喂食器，当前照片过多可能影响识别速度，建议保留 1 张正面头像 + {count} 张清晰侧/背面全身照'**
   String aiOverLimitHint(Object count);
 
   /// No description provided for @aiPhotoHint.
   ///
   /// In zh, this message translates to:
-  /// **'已关联喂食器，建议上传 {count} 张左/右侧身及背面清晰全身照（单宠入镜，避免模糊与遮挡）：'**
+  /// **'已关联喂食器，建议上传 {count} 张清晰多角度照（含正面头像 + 左/右侧身 + 背面，单宠入镜）：'**
   String aiPhotoHint(Object count);
 
   /// No description provided for @defaultPhotoHint.
   ///
   /// In zh, this message translates to:
-  /// **'建议上传清晰侧身或全身照，完整记录宠物毛色与体型（最多 {count} 张）：'**
+  /// **'建议上传正面头像与清晰侧/背面全身照，完整记录毛色与体型（含头像最多 {count} 张）：'**
   String defaultPhotoHint(Object count);
 
   /// No description provided for @photoFull.
