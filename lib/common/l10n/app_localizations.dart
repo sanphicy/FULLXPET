@@ -2341,6 +2341,102 @@ abstract class S {
   /// **'{start} 至 {end}'**
   String timerRangeDisplay(Object start, Object end);
 
+  /// No description provided for @playOnDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备播放'**
+  String get playOnDevice;
+
+  /// No description provided for @pausePlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get pausePlay;
+
+  /// No description provided for @resumePlay.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get resumePlay;
+
+  /// No description provided for @devicePlaying.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备播放中'**
+  String get devicePlaying;
+
+  /// No description provided for @devicePaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备已暂停'**
+  String get devicePaused;
+
+  /// No description provided for @audioNotSyncedYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'录音尚未同步至设备，暂无法播放'**
+  String get audioNotSyncedYet;
+
+  /// No description provided for @devicePlayFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备播放指令下发失败'**
+  String get devicePlayFailed;
+
+  /// No description provided for @devicePlaySent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下发至设备播放'**
+  String get devicePlaySent;
+
+  /// No description provided for @intercom.
+  ///
+  /// In zh, this message translates to:
+  /// **'对讲'**
+  String get intercom;
+
+  /// No description provided for @holdToTalk.
+  ///
+  /// In zh, this message translates to:
+  /// **'按住说话'**
+  String get holdToTalk;
+
+  /// No description provided for @releaseToEndTalk.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在对讲，松开结束'**
+  String get releaseToEndTalk;
+
+  /// No description provided for @holdToTalkHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请按住按钮说话，松开自动结束'**
+  String get holdToTalkHint;
+
+  /// No description provided for @micPermissionGrantedHoldToTalk.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风权限已开启，请重新按住说话'**
+  String get micPermissionGrantedHoldToTalk;
+
+  /// No description provided for @intercomStartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启对讲失败，请重试'**
+  String get intercomStartFailed;
+
+  /// No description provided for @deviceVolume.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备音量'**
+  String get deviceVolume;
+
+  /// No description provided for @setVolumeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置设备音量失败'**
+  String get setVolumeFailed;
+
   /// No description provided for @callRecording.
   ///
   /// In zh, this message translates to:

@@ -158,6 +158,15 @@ class FeederViewModel extends BaseDeviceViewModel {
     return val == true || val?.toString() == 'true';
   }
 
+  /// 设备音量 (DP 102, 0-100 数值型)；设备尚未上报时返回 null
+  int? get deviceVolume {
+    final val = _getDpid(FeederThingModel.volumeSet);
+    if (val == null) return null;
+    final parsed = val is num ? val.toInt() : int.tryParse(val.toString().trim());
+    if (parsed == null) return null;
+    return parsed.clamp(0, 100);
+  }
+
   int get deviceStatus {
     final val = _getDpid(FeederThingModel.deviceStatus);
     return int.tryParse(val?.toString() ?? '') ?? 0;
@@ -395,6 +404,20 @@ class FeederViewModel extends BaseDeviceViewModel {
         {'dpid': FeederThingModel.motionSwitch.dpid, 'type': 1, 'value': targetState},
       ],
       errorMsg: s.setMotionDetectionFailed,
+    );
+  }
+
+  /// 设置设备音量 (DP 102, type: 2 数值型, 范围 0-100)
+  Future<bool> setDeviceVolume(int volume) async {
+    if (deviceId.isEmpty) return false;
+    final int clamped = volume.clamp(0, 100);
+
+    return _sendFeederOptimistic(
+      optimisticChanges: {FeederThingModel.volumeSet.dpid: clamped},
+      commandPayload: [
+        {'dpid': FeederThingModel.volumeSet.dpid, 'type': 2, 'value': clamped},
+      ],
+      errorMsg: s.setVolumeFailed,
     );
   }
 

@@ -1176,6 +1176,54 @@ class SZh extends S {
   }
 
   @override
+  String get playOnDevice => '设备播放';
+
+  @override
+  String get pausePlay => '暂停';
+
+  @override
+  String get resumePlay => '继续';
+
+  @override
+  String get devicePlaying => '设备播放中';
+
+  @override
+  String get devicePaused => '设备已暂停';
+
+  @override
+  String get audioNotSyncedYet => '录音尚未同步至设备，暂无法播放';
+
+  @override
+  String get devicePlayFailed => '设备播放指令下发失败';
+
+  @override
+  String get devicePlaySent => '已下发至设备播放';
+
+  @override
+  String get intercom => '对讲';
+
+  @override
+  String get holdToTalk => '按住说话';
+
+  @override
+  String get releaseToEndTalk => '正在对讲，松开结束';
+
+  @override
+  String get holdToTalkHint => '请按住按钮说话，松开自动结束';
+
+  @override
+  String get micPermissionGrantedHoldToTalk => '麦克风权限已开启，请重新按住说话';
+
+  @override
+  String get intercomStartFailed => '开启对讲失败，请重试';
+
+  @override
+  String get deviceVolume => '设备音量';
+
+  @override
+  String get setVolumeFailed => '设置设备音量失败';
+
+  @override
   String get callRecording => '呼唤录音';
 
   @override

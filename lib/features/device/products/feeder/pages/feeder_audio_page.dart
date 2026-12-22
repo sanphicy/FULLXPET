@@ -6,6 +6,7 @@ import 'package:fullxpet/common/widgets/app_card.dart';
 import 'package:fullxpet/common/widgets/app_common_app_bar.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/common/widgets/app_status_view.dart';
+import 'package:fullxpet/common/widgets/responsive_layout.dart';
 import '../models/feeder_audio_dto.dart';
 import '../viewmodels/feeder_audio_viewmodel.dart';
 import '../widgets/feeder_audio_record_sheet.dart';
@@ -48,6 +49,16 @@ class FeederAudioPage extends StatelessWidget {
     }
   }
 
+  Future<void> _handleDevicePlayTap(BuildContext context, FeederAudioViewModel vm, FeederAudioItemDto item) async {
+    final s = S.of(context)!;
+    final bool wasPlayingSame = vm.devicePlayingAudioId == item.audioId;
+    final ok = await vm.triggerDevicePlayOrTogglePause(item);
+    if (!context.mounted) return;
+    if (ok && !wasPlayingSame) {
+      context.showAppToast(message: s.devicePlaySent, type: AppToastType.success);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
@@ -61,46 +72,50 @@ class FeederAudioPage extends StatelessWidget {
         foregroundColor: AppColors.textMain,
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: vm.isLoading && vm.items.isEmpty
-                  ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
-                  : RefreshIndicator(
-                      color: AppColors.primary,
-                      onRefresh: () => vm.loadAudios(silent: true),
-                      child: vm.items.isEmpty
-                          ? _buildEmptyState(s)
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                              itemCount: vm.items.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 12),
-                              itemBuilder: (ctx, idx) => _buildAudioCard(ctx, s, vm, vm.items[idx]),
-                            ),
+        child: ResponsiveFormContainer(
+          maxWidth: 600,
+          child: Column(
+            children: [
+              Expanded(
+                child: vm.isLoading && vm.items.isEmpty
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                    : RefreshIndicator(
+                        color: AppColors.primary,
+                        onRefresh: () => vm.loadAudios(silent: true),
+                        child: vm.items.isEmpty
+                            ? _buildEmptyState(s)
+                            : ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                                itemCount: vm.items.length,
+                                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                                itemBuilder: (ctx, idx) => _buildAudioCard(ctx, s, vm, vm.items[idx]),
+                              ),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    onPressed: () {
+                      vm.stopPlaying();
+                      FeederAudioRecordSheet.show(context, vm);
+                    },
+                    icon: const Icon(Icons.mic_rounded, size: 20),
+                    label: Text(s.recordNewAudio, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   ),
-                  onPressed: () {
-                    vm.stopPlaying();
-                    FeederAudioRecordSheet.show(context, vm);
-                  },
-                  icon: const Icon(Icons.mic_rounded, size: 20),
-                  label: Text(s.recordNewAudio, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -118,30 +133,41 @@ class FeederAudioPage extends StatelessWidget {
   }
 
   Widget _buildAudioCard(BuildContext context, S s, FeederAudioViewModel vm, FeederAudioItemDto item) {
-    final bool isPlaying = vm.playingAudioId == item.audioId;
+    final bool isLocalPlaying = vm.playingAudioId == item.audioId;
+    final bool isDeviceActive = vm.devicePlayingAudioId == item.audioId;
+    final bool isDevicePaused = isDeviceActive && vm.isDevicePaused;
+    final bool isDispatching = vm.dispatchingAudioId == item.audioId;
+    final bool canDevicePlay = item.isSynced && vm.isDeviceOnline;
 
     return AppCard(
       borderRadius: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      borderColor: isDeviceActive ? AppColors.primary.withValues(alpha: 0.35) : null,
+      padding: const EdgeInsets.fromLTRB(14, 13, 6, 13),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () => vm.togglePlay(item),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: isPlaying ? AppColors.primary : AppColors.primaryLight,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                color: isPlaying ? Colors.white : AppColors.primary,
-                size: 22,
+          // 左侧：手机本地试听按钮
+          Tooltip(
+            message: isLocalPlaying ? s.stop : s.preview,
+            child: GestureDetector(
+              onTap: () => vm.togglePlay(item),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isLocalPlaying ? AppColors.primary : AppColors.primaryLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isLocalPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                  color: isLocalPlaying ? Colors.white : AppColors.primary,
+                  size: 21,
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
+
+          // 中间：名称 + 同步状态 + 时长/设备播放态
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,28 +182,49 @@ class FeederAudioPage extends StatelessWidget {
                         style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textMain),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     _buildSyncBadge(s, item),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  item.isSyncFailed && item.syncError != null && item.syncError!.isNotEmpty
-                      ? '${item.formattedDuration} · ${item.syncError}'
-                      : item.formattedDuration,
+                  isDeviceActive
+                      ? '${item.formattedDuration} · ${isDevicePaused ? s.devicePaused : s.devicePlaying}'
+                      : (item.isSyncFailed && item.syncError != null && item.syncError!.isNotEmpty
+                            ? '${item.formattedDuration} · ${item.syncError}'
+                            : item.formattedDuration),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: item.isSyncFailed ? AppColors.dangerBright : AppColors.textSecondary,
+                    fontWeight: isDeviceActive ? FontWeight.w600 : FontWeight.normal,
+                    color: isDeviceActive
+                        ? (isDevicePaused ? AppColors.warningAmber : AppColors.primary)
+                        : (item.isSyncFailed ? AppColors.dangerBright : AppColors.textSecondary),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(width: 6),
+
+          // 右侧：喂食器设备播放 / 暂停 / 恢复 胶囊按钮（DP 229 & DP 230）
+          _buildDevicePlayButton(
+            context: context,
+            s: s,
+            isActive: isDeviceActive,
+            isPaused: isDevicePaused,
+            isLoading: isDispatching,
+            enabled: canDevicePlay,
+            onTap: () => _handleDevicePlayTap(context, vm, item),
+          ),
+
+          // 更多操作（重命名 / 删除）
           PopupMenuButton<String>(
             color: AppColors.cardBg,
-            icon: const Icon(Icons.more_vert_rounded, size: 20, color: AppColors.textMuted),
+            icon: const Icon(Icons.more_vert_rounded, size: 19, color: AppColors.textMuted),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             onSelected: (val) {
               if (val == 'rename') {
@@ -195,6 +242,69 @@ class FeederAudioPage extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildDevicePlayButton({
+    required BuildContext context,
+    required S s,
+    required bool isActive,
+    required bool isPaused,
+    required bool isLoading,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    final Color bgColor;
+    final Color fgColor;
+    final IconData icon;
+    final String label;
+
+    if (!enabled && !isActive) {
+      bgColor = AppColors.pillGray;
+      fgColor = AppColors.textDisabled;
+      icon = Icons.campaign_outlined;
+      label = s.playOnDevice;
+    } else if (isActive && !isPaused) {
+      bgColor = AppColors.primary;
+      fgColor = Colors.white;
+      icon = Icons.pause_rounded;
+      label = s.pausePlay;
+    } else if (isActive && isPaused) {
+      bgColor = AppColors.warningBg;
+      fgColor = AppColors.warningAmber;
+      icon = Icons.play_arrow_rounded;
+      label = s.resumePlay;
+    } else {
+      bgColor = AppColors.primaryLight;
+      fgColor = AppColors.primary;
+      icon = Icons.campaign_rounded;
+      label = s.playOnDevice;
+    }
+
+    return Material(
+      color: bgColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: isLoading ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isLoading)
+                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fgColor))
+              else
+                Icon(icon, size: 15, color: fgColor),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fgColor),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

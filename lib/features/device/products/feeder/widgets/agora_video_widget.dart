@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
@@ -19,6 +21,7 @@ class _AgoraLiveState {
   final bool isOnline;
   final bool isLoading;
   final bool isMuted;
+  final bool isTalking;
   final bool isTakingSnapshot;
   final bool showShutterFlash;
   final String errorTip;
@@ -30,6 +33,7 @@ class _AgoraLiveState {
     required this.isOnline,
     required this.isLoading,
     required this.isMuted,
+    required this.isTalking,
     required this.isTakingSnapshot,
     required this.showShutterFlash,
     required this.errorTip,
@@ -68,7 +72,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   int? _remoteUid;
   String _currentChannel = '';
 
-  /// 串行互斥队列：保证声网原生单实例的创建、进房、离房、销毁绝不并发重入
+  /// 串行互斥队列：保证声网原生单实例的创建、进房、离房、销毁与麦控绝不并发重入
   Future<void> _opChain = Future.value();
   int _initSeq = 0;
   bool _isDisposed = false;
@@ -81,6 +85,14 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   bool _isTakingSnapshot = false;
   bool _showShutterFlash = false;
   bool _isFullscreen = false;
+
+  // 按住对讲状态（方案 B：半双工防啸叫，按住取消订阅并静音远端、松手按原静音状态恢复）
+  bool _isTalking = false;
+  bool _isHoldingTalk = false;
+  bool _isRequestingMicPerm = false;
+  bool _mutedBeforeTalk = false;
+  int _talkSeq = 0;
+
   Timer? _snapshotTimeoutTimer;
   late final ValueNotifier<_AgoraLiveState> _liveStateNotifier;
 
@@ -110,6 +122,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
       isOnline: widget.isOnline,
       isLoading: widget.isLoading || _isInitializing,
       isMuted: _isMuted,
+      isTalking: _isTalking,
       isTakingSnapshot: _isTakingSnapshot,
       showShutterFlash: _showShutterFlash,
       errorTip: tip,
@@ -126,6 +139,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       if (!_isAppInBackground) {
         _isAppInBackground = true;
+        _forceResetTalkState();
         if (_engine != null || _isInitializing || _engineError.isNotEmpty || _remoteUid != null) {
           _scheduleRelease();
         }
@@ -157,6 +171,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     });
 
     if (!widget.isOnline || _isEffectivelyPaused) {
+      _forceResetTalkState();
       if (_engine != null || _isInitializing || _engineError.isNotEmpty || _remoteUid != null) {
         _scheduleRelease();
       }
@@ -170,6 +185,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
 
     final newInfo = widget.liveInfo;
     if (newInfo == null || !newInfo.isValid) {
+      _forceResetTalkState();
       if (_engine != null || _isInitializing || _remoteUid != null) {
         _scheduleRelease();
       }
@@ -184,6 +200,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     final bool retriedSameToken = oldWidget.isLoading && !widget.isLoading && _engine == null && !_isInitializing;
 
     if (paramsChanged || recoveredActive || retriedSameToken) {
+      _forceResetTalkState();
       _scheduleInit(newInfo);
     }
   }
@@ -207,6 +224,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
 
   void _scheduleRelease() {
     _initSeq++;
+    _forceResetTalkState();
     _isInitializing = false;
     _engineError = '';
     _remoteUid = null;
@@ -214,6 +232,24 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     _snapshotTimeoutTimer?.cancel();
     _emitLiveState();
     unawaited(_enqueue(_releaseEngineInternal));
+  }
+
+  void _forceResetTalkState() {
+    _talkSeq++;
+    final bool wasActive = _isHoldingTalk || _isTalking;
+    _isHoldingTalk = false;
+    if (_isTalking) {
+      _isTalking = false;
+      if (mounted) setState(() {});
+      _emitLiveState();
+    }
+    if (wasActive) {
+      final engine = _engine;
+      final bool restoreMute = _mutedBeforeTalk;
+      if (engine != null) {
+        unawaited(_enqueue(() => _stopTalkEngineInternal(engine, restoreMute: restoreMute)));
+      }
+    }
   }
 
   Future<void> _initAgoraInternal(FeederLiveInfo info, int seq) async {
@@ -264,6 +300,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
             if (connection.channelId != targetChannel) return;
             debugPrint('===== 远端用户离线: $remoteUid (channel: ${connection.channelId}) =====');
             if (!_isDisposed && mounted && seq == _initSeq && _remoteUid == remoteUid) {
+              _forceResetTalkState();
               setState(() => _remoteUid = null);
               _emitLiveState();
             }
@@ -278,28 +315,40 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
         ),
       );
 
-      // 开启视频模块接收远端画面，关闭手机本地摄像头与麦克风采集
+      // 开启音视频模块接收远端流，默认关闭本地摄像头与麦克风采集（按住对讲时动态开启本地麦）
       await createdEngine.enableVideo();
+      await createdEngine.enableAudio();
       await createdEngine.enableLocalVideo(false);
       await createdEngine.enableLocalAudio(false);
+      // 显式关闭耳返监听，防止本地麦克风采集音频直接回放到本机扬声器/耳机
+      try {
+        await createdEngine.enableInEarMonitoring(
+          enabled: false,
+          includeAudioFilters: EarMonitoringFilterType.earMonitoringFilterNone,
+        );
+      } catch (_) {}
+      try {
+        await createdEngine.setDefaultAudioRouteToSpeakerphone(true);
+      } catch (_) {}
 
-      // 通过 ChannelMediaOptions 统一指定 Broadcaster 角色（触发设备端唤醒推流）且禁止发布本地流
+      // 通过 ChannelMediaOptions 统一指定 Broadcaster 角色（触发设备端唤醒推流），初始不发布本地流，订阅状态与静音开关严格对齐
       await createdEngine.joinChannel(
         token: info.token,
         channelId: targetChannel,
         uid: info.uid,
-        options: const ChannelMediaOptions(
+        options: ChannelMediaOptions(
           clientRoleType: ClientRoleType.clientRoleBroadcaster,
           publishCameraTrack: false,
           publishMicrophoneTrack: false,
           autoSubscribeVideo: true,
-          autoSubscribeAudio: true,
+          autoSubscribeAudio: !_isMuted,
         ),
       );
       hasJoined = true;
 
       if (_isMuted) {
         await createdEngine.muteAllRemoteAudioStreams(true);
+        await createdEngine.adjustPlaybackSignalVolume(0);
       }
 
       if (_isDisposed || !mounted || seq != _initSeq || !widget.isOnline || _isEffectivelyPaused) {
@@ -329,6 +378,9 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   }
 
   Future<void> _disposeTempEngine(RtcEngine engine, {required bool joined}) async {
+    try {
+      await engine.enableLocalAudio(false);
+    } catch (_) {}
     if (joined) {
       try {
         await engine.leaveChannel();
@@ -343,6 +395,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     final engine = _engine;
     _engine = null;
     _currentChannel = '';
+    _isTalking = false;
+    _isHoldingTalk = false;
     if (_remoteUid != null) {
       if (!_isDisposed && mounted) {
         setState(() => _remoteUid = null);
@@ -356,19 +410,205 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     }
   }
 
+  /// 切换远端视频声音开关（纳入串行队列，同步控制订阅、静音与播放音量）
   Future<void> _toggleMute() async {
-    final engine = _engine;
-    if (engine == null) return;
+    if (_engine == null) return;
     final nextMuted = !_isMuted;
-    try {
-      await engine.muteAllRemoteAudioStreams(nextMuted);
+    if (_isTalking || _isHoldingTalk) {
+      // 对讲期间仅记录用户期望的静音状态，松手时按该状态恢复，不解除对讲期间的强制静音
+      _mutedBeforeTalk = nextMuted;
       if (mounted) {
         setState(() => _isMuted = nextMuted);
         _emitLiveState();
       }
-    } catch (e) {
-      debugPrint('===== 切换静音失败: $e =====');
+      return;
     }
+
+    await _enqueue(() async {
+      final engine = _engine;
+      if (_isDisposed || engine == null) return;
+      if (_isTalking || _isHoldingTalk) {
+        _mutedBeforeTalk = nextMuted;
+        if (mounted) {
+          setState(() => _isMuted = nextMuted);
+          _emitLiveState();
+        }
+        return;
+      }
+      try {
+        await engine.updateChannelMediaOptions(
+          ChannelMediaOptions(
+            clientRoleType: ClientRoleType.clientRoleBroadcaster,
+            publishCameraTrack: false,
+            publishMicrophoneTrack: false,
+            autoSubscribeVideo: true,
+            autoSubscribeAudio: !nextMuted,
+          ),
+        );
+        await engine.muteAllRemoteAudioStreams(nextMuted);
+        await engine.adjustPlaybackSignalVolume(nextMuted ? 0 : 100);
+        if (!_isDisposed && mounted) {
+          setState(() => _isMuted = nextMuted);
+          _emitLiveState();
+        }
+      } catch (e) {
+        debugPrint('===== 切换静音失败: $e =====');
+      }
+    });
+  }
+
+  /// 方案 B（按住说话）：按住后申请/校验麦克风权限，彻底断开远端音频订阅防回声并推本地麦
+  Future<void> _startHoldTalk() async {
+    if (_isDisposed ||
+        !mounted ||
+        !widget.isOnline ||
+        _isEffectivelyPaused ||
+        _engine == null ||
+        _remoteUid == null ||
+        _isRequestingMicPerm) {
+      return;
+    }
+
+    // 在首个 await 前锁定会话序号与按住标记，防止权限状态检查期间松手导致状态失步
+    final int talkSeq = ++_talkSeq;
+    _isHoldingTalk = true;
+    _mutedBeforeTalk = _isMuted;
+
+    var micStatus = await Permission.microphone.status;
+    if (!micStatus.isGranted) {
+      _isHoldingTalk = false;
+      _isRequestingMicPerm = true;
+      try {
+        micStatus = await Permission.microphone.request();
+      } finally {
+        _isRequestingMicPerm = false;
+      }
+      if (!mounted) return;
+      if (!micStatus.isGranted) {
+        context.showAppToast(message: S.of(context)!.grantMicPermission, type: AppToastType.info);
+        return;
+      }
+      // 首次系统权限弹窗会打断长按手势，授权成功后提示用户重新按住说话
+      context.showAppToast(message: S.of(context)!.micPermissionGrantedHoldToTalk, type: AppToastType.info);
+      return;
+    }
+
+    if (_isDisposed || !mounted || !_isHoldingTalk || talkSeq != _talkSeq || _engine == null || _remoteUid == null) {
+      return;
+    }
+
+    HapticFeedback.mediumImpact();
+
+    await _enqueue(() async {
+      final currentEngine = _engine;
+      if (_isDisposed ||
+          !_isHoldingTalk ||
+          talkSeq != _talkSeq ||
+          currentEngine == null ||
+          _remoteUid == null ||
+          !widget.isOnline ||
+          _isEffectivelyPaused) {
+        return;
+      }
+
+      try {
+        // 半双工彻底防回声：先静音并归零播放音量，再将 autoSubscribeAudio 设为 false 发布本地麦，
+        // 避免 autoSubscribeAudio: true 覆盖静音导致设备麦克风声音传回手机
+        await currentEngine.muteAllRemoteAudioStreams(true);
+        await currentEngine.adjustPlaybackSignalVolume(0);
+        await currentEngine.updateChannelMediaOptions(
+          const ChannelMediaOptions(
+            clientRoleType: ClientRoleType.clientRoleBroadcaster,
+            publishCameraTrack: false,
+            publishMicrophoneTrack: true,
+            autoSubscribeVideo: true,
+            autoSubscribeAudio: false,
+          ),
+        );
+        await currentEngine.enableLocalAudio(true);
+        await currentEngine.muteLocalAudioStream(false);
+        // 开启本地采集后二次锁定静音与 0 播放音量，防止底层音频路由切换恢复远端播放
+        await currentEngine.muteAllRemoteAudioStreams(true);
+        await currentEngine.adjustPlaybackSignalVolume(0);
+
+        // 若推流过程中用户已松手或离页，立刻反向清理关闭麦克风
+        if (_isDisposed || !_isHoldingTalk || talkSeq != _talkSeq) {
+          await _stopTalkEngineInternal(currentEngine, restoreMute: _mutedBeforeTalk);
+          return;
+        }
+
+        if (mounted) {
+          setState(() => _isTalking = true);
+          _emitLiveState();
+        }
+      } catch (e) {
+        debugPrint('===== 开启声网对讲失败: $e =====');
+        await _stopTalkEngineInternal(currentEngine, restoreMute: _mutedBeforeTalk);
+        if (!_isDisposed && mounted && talkSeq == _talkSeq) {
+          _isHoldingTalk = false;
+          setState(() => _isTalking = false);
+          _emitLiveState();
+          context.showAppToast(message: S.of(context)!.intercomStartFailed, type: AppToastType.error);
+        }
+      }
+    });
+  }
+
+  /// 方案 B（按住说话）：松手或被系统打断时自动结束对讲，并严格按原静音态恢复远端音频
+  Future<void> _stopHoldTalk() async {
+    if (!_isHoldingTalk && !_isTalking) return;
+    _talkSeq++;
+    _isHoldingTalk = false;
+
+    if (mounted && _isTalking) {
+      setState(() => _isTalking = false);
+    } else {
+      _isTalking = false;
+    }
+    _emitLiveState();
+
+    final bool restoreMute = _mutedBeforeTalk;
+    await _enqueue(() async {
+      final engine = _engine;
+      if (engine == null) return;
+      await _stopTalkEngineInternal(engine, restoreMute: restoreMute);
+    });
+  }
+
+  Future<void> _stopTalkEngineInternal(RtcEngine engine, {required bool restoreMute}) async {
+    try {
+      await engine.muteLocalAudioStream(true);
+    } catch (_) {}
+    try {
+      await engine.enableLocalAudio(false);
+    } catch (_) {}
+    try {
+      await engine.updateChannelMediaOptions(
+        ChannelMediaOptions(
+          clientRoleType: ClientRoleType.clientRoleBroadcaster,
+          publishCameraTrack: false,
+          publishMicrophoneTrack: false,
+          autoSubscribeVideo: true,
+          autoSubscribeAudio: !restoreMute,
+        ),
+      );
+    } catch (_) {}
+    try {
+      await engine.muteAllRemoteAudioStreams(restoreMute);
+    } catch (_) {}
+    try {
+      await engine.adjustPlaybackSignalVolume(restoreMute ? 0 : 100);
+    } catch (_) {}
+    if (!restoreMute) {
+      try {
+        await engine.setEnableSpeakerphone(true);
+      } catch (_) {}
+    }
+  }
+
+  void _showHoldToTalkTip() {
+    if (!mounted) return;
+    context.showAppToast(message: S.of(context)!.holdToTalkHint, type: AppToastType.info);
   }
 
   Future<void> _takeSnapshot() async {
@@ -465,6 +705,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   /// 打开横屏全屏直播浮层（采用 PopupRoute，不触发 RouteAware.didPushNext，零断流重连）
   Future<void> _openFullscreen() async {
     if (_isFullscreen || _engine == null || _remoteUid == null) return;
+    _forceResetTalkState();
     setState(() => _isFullscreen = true);
     _emitLiveState();
 
@@ -482,12 +723,16 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
         pageBuilder: (_, __, ___) => _FullscreenLiveView(
           stateListenable: _liveStateNotifier,
           onToggleMute: _toggleMute,
+          onStartTalk: _startHoldTalk,
+          onStopTalk: _stopHoldTalk,
+          onShortTapTalk: _showHoldToTalkTip,
           onTakeSnapshot: _takeSnapshot,
           onRetry: widget.onRetry,
         ),
         transitionBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
       );
     } finally {
+      _forceResetTalkState();
       await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
       if (mounted) {
@@ -500,6 +745,9 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   void dispose() {
     _isDisposed = true;
     _initSeq++;
+    _talkSeq++;
+    _isHoldingTalk = false;
+    _isTalking = false;
     WidgetsBinding.instance.removeObserver(this);
     _snapshotTimeoutTimer?.cancel();
     if (_isFullscreen) {
@@ -596,6 +844,15 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
           else
             const Center(child: CircularProgressIndicator(color: AppColors.primary)),
 
+          // 按住对讲状态悬浮胶囊
+          if (!_isFullscreen && _isTalking)
+            Positioned(
+              top: 12,
+              left: 0,
+              right: 0,
+              child: Center(child: _TalkingIndicatorBadge(text: s.releaseToEndTalk)),
+            ),
+
           // 右下角快捷全屏按钮
           if (!_isFullscreen && _remoteUid != null)
             Positioned(
@@ -627,7 +884,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     );
   }
 
-  /// 视频下方一体式纯白快捷条（静音 / 截图 / 全屏）
+  /// 视频下方一体式纯白快捷条（声音 / 按住对讲 / 截图 / 全屏）
   Widget _buildActionBar(S s, bool enabled) {
     return Container(
       color: AppColors.cardBg,
@@ -641,6 +898,52 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
               enabled: enabled,
               active: _isMuted,
               onTap: _toggleMute,
+            ),
+          ),
+          Container(width: 1, height: 20, color: AppColors.divider),
+          Expanded(
+            child: _HoldToTalkGesture(
+              enabled: enabled,
+              onHoldStart: _startHoldTalk,
+              onHoldEnd: _stopHoldTalk,
+              onShortTap: _showHoldToTalkTip,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                height: double.infinity,
+                color: _isTalking ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
+                          size: 18,
+                          color: !enabled
+                              ? AppColors.textDisabled
+                              : (_isTalking ? AppColors.primary : AppColors.textMain),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _isTalking ? s.holdToTalk : s.intercom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: _isTalking ? FontWeight.w700 : FontWeight.w600,
+                              color: !enabled
+                                  ? AppColors.textDisabled
+                                  : (_isTalking ? AppColors.primary : AppColors.textMain),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           Container(width: 1, height: 20, color: AppColors.divider),
@@ -693,13 +996,17 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
                 )
               else
                 Icon(icon, size: 18, color: color),
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w600, color: color),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                    color: color,
+                  ),
                 ),
               ),
             ],
@@ -710,16 +1017,96 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   }
 }
 
-/// 横屏全屏实时视频浮层（直接挂载外层 RtcEngine，renderModeFit 完整呈现原画面比例）
+/// 180ms 极速响应按住说话手势组件：
+/// - 按住满 180ms 立即开启对讲（不丢开头字，同时避免滑动页面误触）
+/// - 松手或被系统手势/弹窗打断时 100% 触发结束回调关闭麦克风
+/// - 轻点（<180ms）提示用户「按住说话，松开结束」
+class _HoldToTalkGesture extends StatelessWidget {
+  final bool enabled;
+  final VoidCallback onHoldStart;
+  final VoidCallback onHoldEnd;
+  final VoidCallback onShortTap;
+  final Widget child;
+
+  const _HoldToTalkGesture({
+    required this.enabled,
+    required this.onHoldStart,
+    required this.onHoldEnd,
+    required this.onShortTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: <Type, GestureRecognizerFactory>{
+        LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+          () => LongPressGestureRecognizer(duration: const Duration(milliseconds: 180)),
+          (LongPressGestureRecognizer instance) {
+            instance.onLongPressStart = (_) => onHoldStart();
+            instance.onLongPressEnd = (_) => onHoldEnd();
+            instance.onLongPressCancel = onHoldEnd;
+          },
+        ),
+        TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(() => TapGestureRecognizer(), (
+          TapGestureRecognizer instance,
+        ) {
+          instance.onTap = onShortTap;
+        }),
+      },
+      child: child,
+    );
+  }
+}
+
+/// 画面顶部悬浮「正在对讲」动态提示胶囊
+class _TalkingIndicatorBadge extends StatelessWidget {
+  final String text;
+  const _TalkingIndicatorBadge({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.graphic_eq_rounded, color: Colors.white, size: 15),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 横屏全屏实时视频浮层（复用外层 RtcEngine，同步支持声音 / 按住说话 / 截图 / 退出全屏）
 class _FullscreenLiveView extends StatefulWidget {
   final ValueListenable<_AgoraLiveState> stateListenable;
   final Future<void> Function() onToggleMute;
+  final Future<void> Function() onStartTalk;
+  final Future<void> Function() onStopTalk;
+  final VoidCallback onShortTapTalk;
   final Future<void> Function() onTakeSnapshot;
   final VoidCallback? onRetry;
 
   const _FullscreenLiveView({
     required this.stateListenable,
     required this.onToggleMute,
+    required this.onStartTalk,
+    required this.onStopTalk,
+    required this.onShortTapTalk,
     required this.onTakeSnapshot,
     this.onRetry,
   });
@@ -746,14 +1133,16 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
 
   void _restartHideTimer() {
     _hideTimer?.cancel();
+    if (widget.stateListenable.value.isTalking) return;
     _hideTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted && _showControls) {
+      if (mounted && _showControls && !widget.stateListenable.value.isTalking) {
         setState(() => _showControls = false);
       }
     });
   }
 
   void _toggleControls() {
+    if (widget.stateListenable.value.isTalking) return;
     setState(() => _showControls = !_showControls);
     if (_showControls) {
       _restartHideTimer();
@@ -771,6 +1160,9 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
       body: ValueListenableBuilder<_AgoraLiveState>(
         valueListenable: widget.stateListenable,
         builder: (context, live, _) {
+          // 对讲期间强制保持控制条常亮，防止自动隐藏切断长按手势
+          final bool controlsVisible = _showControls || live.isTalking;
+
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _toggleControls,
@@ -811,6 +1203,18 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                     ),
                   ),
 
+                // 横屏对讲状态悬浮胶囊
+                if (live.isTalking)
+                  Positioned(
+                    top: 18,
+                    left: 0,
+                    right: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Center(child: _TalkingIndicatorBadge(text: s.releaseToEndTalk)),
+                    ),
+                  ),
+
                 // 快门闪光
                 IgnorePointer(
                   child: AnimatedOpacity(
@@ -826,9 +1230,9 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
-                    ignoring: !_showControls,
+                    ignoring: !controlsVisible,
                     child: AnimatedOpacity(
-                      opacity: _showControls ? 1.0 : 0.0,
+                      opacity: controlsVisible ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 200),
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -856,15 +1260,15 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                   ),
                 ),
 
-                // 底部快捷控制栏（声音 / 截图 / 退出全屏）
+                // 底部快捷控制栏（声音 / 按住说话 / 截图 / 退出全屏）
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: IgnorePointer(
-                    ignoring: !_showControls,
+                    ignoring: !controlsVisible,
                     child: AnimatedOpacity(
-                      opacity: _showControls ? 1.0 : 0.0,
+                      opacity: controlsVisible ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 200),
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
@@ -889,7 +1293,50 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                                   widget.onToggleMute();
                                 },
                               ),
-                              const SizedBox(width: 24),
+                              const SizedBox(width: 16),
+                              _HoldToTalkGesture(
+                                enabled: live.isReady,
+                                onHoldStart: () {
+                                  _hideTimer?.cancel();
+                                  widget.onStartTalk();
+                                },
+                                onHoldEnd: () {
+                                  widget.onStopTalk();
+                                  _restartHideTimer();
+                                },
+                                onShortTap: () {
+                                  _restartHideTimer();
+                                  widget.onShortTapTalk();
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 140),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: live.isTalking ? AppColors.primary : Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        live.isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
+                                        size: 18,
+                                        color: live.isReady ? Colors.white : Colors.white38,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        s.holdToTalk,
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: live.isReady ? Colors.white : Colors.white38,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
                               _buildOverlayBtn(
                                 icon: Icons.camera_alt_outlined,
                                 label: s.screenshot,
@@ -900,7 +1347,7 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                                   widget.onTakeSnapshot();
                                 },
                               ),
-                              const SizedBox(width: 24),
+                              const SizedBox(width: 16),
                               _buildOverlayBtn(
                                 icon: Icons.fullscreen_exit_rounded,
                                 label: s.exitFullscreen,

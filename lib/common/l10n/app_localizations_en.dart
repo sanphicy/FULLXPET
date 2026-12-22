@@ -1215,6 +1215,55 @@ class SEn extends S {
   }
 
   @override
+  String get playOnDevice => 'Play';
+
+  @override
+  String get pausePlay => 'Pause';
+
+  @override
+  String get resumePlay => 'Resume';
+
+  @override
+  String get devicePlaying => 'Playing on device';
+
+  @override
+  String get devicePaused => 'Paused on device';
+
+  @override
+  String get audioNotSyncedYet => 'Recording not synced to device yet';
+
+  @override
+  String get devicePlayFailed => 'Failed to play on device';
+
+  @override
+  String get devicePlaySent => 'Sent to device';
+
+  @override
+  String get intercom => 'Talk';
+
+  @override
+  String get holdToTalk => 'Hold to Talk';
+
+  @override
+  String get releaseToEndTalk => 'Talking... Release to end';
+
+  @override
+  String get holdToTalkHint => 'Hold the button to talk, release to end';
+
+  @override
+  String get micPermissionGrantedHoldToTalk =>
+      'Microphone granted, hold again to talk';
+
+  @override
+  String get intercomStartFailed => 'Failed to start talk, please retry';
+
+  @override
+  String get deviceVolume => 'Device Volume';
+
+  @override
+  String get setVolumeFailed => 'Failed to set device volume';
+
+  @override
   String get callRecording => 'Call Recording';
 
   @override

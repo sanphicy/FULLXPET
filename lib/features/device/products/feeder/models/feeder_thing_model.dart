@@ -15,12 +15,15 @@ enum FeederThingModel {
   deviceVersion('14', '设备当前版本', 'string'),
   timerModeSchedule('15', '定时模式-定时设置', 'raw'),
   timeZone('16', '设备时区', 'string'),
+  volumeSet('102', '音量设置', 'value'),
   basicOsd('103', '时间水印', 'bool'),
   basicFlip('106', '画面翻转', 'bool'),
   motionSwitch('111', '移动侦测开关', 'bool'),
   excretionTimesDay('207', '每日进食次数', 'ro'),
   excretionTimeDay('208', '每日进食时长', 'ro'),
-  aiResultInform('228', 'AI结果通知', 'ro');
+  aiResultInform('228', 'AI结果通知', 'ro'),
+  audioPlay('229', '音频播放', 'string'),
+  playControl('230', '播放控制', 'enum: 1暂停, 2恢复');
 
   final String dpid;
   final String description;
