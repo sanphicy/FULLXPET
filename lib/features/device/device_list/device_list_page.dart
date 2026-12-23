@@ -211,7 +211,7 @@ class _DeviceListPageState extends State<DeviceListPage> {
                   child: RefreshIndicator(
                     color: AppColors.primary,
                     backgroundColor: AppColors.cardBg,
-                    onRefresh: () => provider.fetchDevices(),
+                    onRefresh: () => provider.fetchDevices(isRefresh: true),
                     child: provider.isLoading && filteredDevices.isEmpty
                         ? _buildSkeletonView(isGrid: provider.isGridView)
                         : filteredDevices.isEmpty

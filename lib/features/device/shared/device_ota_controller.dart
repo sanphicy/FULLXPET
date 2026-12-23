@@ -202,7 +202,8 @@ class DeviceOtaController {
       if (_isPollingTickRunning) return;
       _isPollingTickRunning = true;
       try {
-        await _deviceRepo.fetchDeviceProperties(deviceId);
+        // OTA 升级检测必须强制拉取最新硬件版本号，跳过 whenStale 缓存
+        await _deviceRepo.fetchDeviceProperties(deviceId, policy: PropertySyncPolicy.forceRefresh);
         if (_isDisposed || seq != _requestSeq) return;
 
         final normCurrent = _normalizeVersion(_resolveCurrentVersion(targetType));

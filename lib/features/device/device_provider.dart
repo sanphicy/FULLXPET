@@ -184,7 +184,9 @@ class DeviceProvider extends BaseProvider {
   }
 
   void selectCategory(String categoryKey) {
-    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL') return;
+    if (_selectedCategoryKey == categoryKey && _selectedProductId == 'ALL') {
+      return;
+    }
     _selectedCategoryKey = categoryKey;
     _selectedProductId = 'ALL';
     notifyListeners();
@@ -317,7 +319,10 @@ class DeviceProvider extends BaseProvider {
     return badges;
   }
 
-  Future<void> fetchDevices() async {
+  /// 拉取设备列表：
+  /// - [isRefresh] 为 false（首次进页/自动刷新）：属性预拉走 ifMissing，避免重复打扰已有缓存
+  /// - [isRefresh] 为 true（用户首页下拉刷新）：属性预拉走 forceRefresh（仍受单 DP 防倒流与 30 秒在线护盾保护）
+  Future<void> fetchDevices({bool isRefresh = false}) async {
     _prefetchEpoch++;
     setLoading(true);
     clearError();
@@ -325,7 +330,7 @@ class DeviceProvider extends BaseProvider {
       await _deviceRepo.getDeviceList();
       if (isDisposed) return;
       _ensureSelectionValid();
-      unawaited(_prefetchDeviceProperties());
+      unawaited(_prefetchDeviceProperties(isRefresh: isRefresh));
       unawaited(_deviceRepo.ensureMqttReadyForCurrentDevices());
       notifyListeners();
     } catch (e) {
@@ -337,7 +342,7 @@ class DeviceProvider extends BaseProvider {
     }
   }
 
-  Future<void> _prefetchDeviceProperties() async {
+  Future<void> _prefetchDeviceProperties({required bool isRefresh}) async {
     final int epoch = ++_prefetchEpoch;
     if (isDisposed) return;
 
@@ -350,15 +355,18 @@ class DeviceProvider extends BaseProvider {
     ];
     if (queue.isEmpty) return;
 
+    final PropertySyncPolicy policy = isRefresh ? PropertySyncPolicy.forceRefresh : PropertySyncPolicy.ifMissing;
     final int workerCount = math.min(_maxPrefetchConcurrency, queue.length);
-    debugPrint('📦 [首页预拉取] epoch=$epoch | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount');
+    debugPrint(
+      '📦 [首页预拉取] epoch=$epoch | policy=${policy.name} | 待拉取=${queue.length}/${all.length} | 并发上限=$workerCount',
+    );
 
     int nextIndex = 0;
     Future<void> runWorker() async {
       while (!isDisposed && epoch == _prefetchEpoch) {
         if (nextIndex >= queue.length) break;
         final String deviceId = queue[nextIndex++];
-        await _deviceRepo.fetchDeviceProperties(deviceId);
+        await _deviceRepo.fetchDeviceProperties(deviceId, policy: policy);
       }
     }
 

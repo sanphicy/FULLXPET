@@ -149,119 +149,113 @@ class _FeederManagerViewState extends State<_FeederManagerView> with RouteAware 
         top: false,
         child: ResponsiveFormContainer(
           maxWidth: 600,
-          child: RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: () async {
-              await vm.fetchEvents(silent: false);
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-              slivers: [
-                // ① 实时画面 + ② 硬件控制（工作模式 + 合并开关卡）
+          child: CustomScrollView(
+            physics: const ClampingScrollPhysics(),
+            slivers: [
+              // ① 实时画面 + ② 硬件控制（工作模式 + 合并开关卡）
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildMediaViewport(vm),
+                      const SizedBox(height: 12),
+                      const FeederControlBoard(),
+                      const SizedBox(height: 12),
+                      _buildCombinedSwitchCard(context, s, vm),
+                    ],
+                  ),
+                ),
+              ),
+
+              // ③ 设备事件精简头部（标题 + 加载圈/手动刷新 + 查看全部入口）
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                sliver: SliverToBoxAdapter(
+                  child: FeederEventPreviewHeader(
+                    isLoading: vm.isLoadingEvents,
+                    totalCount: allEvents.length,
+                    onRefresh: () => unawaited(vm.fetchEvents(silent: false)),
+                    onViewAll: () => unawaited(FeederEventListPage.open(context, vm)),
+                  ),
+                ),
+              ),
+
+              // 设备事件预览区（明确加载圈 / 错误 / 空态 / 最多 3 条最新事件）
+              if (vm.isLoadingEvents && allEvents.isEmpty)
+                const SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverToBoxAdapter(child: FeederEventLoadingCard()),
+                )
+              else if (vm.eventErrorMsg.isNotEmpty && allEvents.isEmpty)
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildMediaViewport(vm),
-                        const SizedBox(height: 12),
-                        const FeederControlBoard(),
-                        const SizedBox(height: 12),
-                        _buildCombinedSwitchCard(context, s, vm),
-                      ],
+                    child: FeederEventEmptyCard(
+                      icon: Icons.cloud_off_rounded,
+                      title: vm.eventErrorMsg,
+                      actionLabel: s.eventRetry,
+                      onAction: () => unawaited(vm.fetchEvents(silent: false)),
                     ),
+                  ),
+                )
+              else if (previewEvents.isEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverToBoxAdapter(
+                    child: FeederEventEmptyCard(
+                      icon: Icons.photo_camera_outlined,
+                      title: s.eventEmptyToday,
+                      subtitle: s.eventEmptySubtitle,
+                      actionLabel: s.eventViewAll,
+                      onAction: () => unawaited(FeederEventListPage.open(context, vm)),
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  sliver: SliverList.separated(
+                    itemCount: previewEvents.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (ctx, index) {
+                      final item = previewEvents[index];
+                      return FeederEventCard(
+                        event: item,
+                        isOpeningMedia: _openingClipId == item.clipId,
+                        onTap: () => unawaited(_handleEventTap(ctx, vm, item)),
+                      );
+                    },
                   ),
                 ),
 
-                // ③ 设备事件精简头部（标题 + 加载圈/手动刷新 + 查看全部入口）
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-                  sliver: SliverToBoxAdapter(
-                    child: FeederEventPreviewHeader(
-                      isLoading: vm.isLoadingEvents,
-                      totalCount: allEvents.length,
-                      onRefresh: () => unawaited(vm.fetchEvents(silent: false)),
-                      onViewAll: () => unawaited(FeederEventListPage.open(context, vm)),
-                    ),
-                  ),
-                ),
-
-                // 设备事件预览区（明确加载圈 / 错误 / 空态 / 最多 3 条最新事件）
-                if (vm.isLoadingEvents && allEvents.isEmpty)
-                  const SliverPadding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverToBoxAdapter(child: FeederEventLoadingCard()),
-                  )
-                else if (vm.eventErrorMsg.isNotEmpty && allEvents.isEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverToBoxAdapter(
-                      child: FeederEventEmptyCard(
-                        icon: Icons.cloud_off_rounded,
-                        title: vm.eventErrorMsg,
-                        actionLabel: s.eventRetry,
-                        onAction: () => unawaited(vm.fetchEvents(silent: false)),
-                      ),
-                    ),
-                  )
-                else if (previewEvents.isEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverToBoxAdapter(
-                      child: FeederEventEmptyCard(
-                        icon: Icons.photo_camera_outlined,
-                        title: s.eventEmptyToday,
-                        subtitle: s.eventEmptySubtitle,
-                        actionLabel: s.eventViewAll,
-                        onAction: () => unawaited(FeederEventListPage.open(context, vm)),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    sliver: SliverList.separated(
-                      itemCount: previewEvents.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
-                      itemBuilder: (ctx, index) {
-                        final item = previewEvents[index];
-                        return FeederEventCard(
-                          event: item,
-                          isOpeningMedia: _openingClipId == item.clipId,
-                          onTap: () => unawaited(_handleEventTap(ctx, vm, item)),
-                        );
-                      },
-                    ),
-                  ),
-
-                // 超过 3 条时提供明显的「查看全部」跳转入口；保持主控页短小轻快
-                SliverToBoxAdapter(
-                  child: hasMoreThanPreview
-                      ? Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                          child: SizedBox(
-                            height: 42,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                                backgroundColor: AppColors.cardBg,
-                                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                              onPressed: () => unawaited(FeederEventListPage.open(context, vm)),
-                              icon: const Icon(Icons.history_rounded, size: 17),
-                              label: Text(
-                                s.eventViewAll,
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                              ),
+              // 超过 3 条时提供明显的「查看全部」跳转入口；保持主控页短小轻快
+              SliverToBoxAdapter(
+                child: hasMoreThanPreview
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                        child: SizedBox(
+                          height: 42,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              backgroundColor: AppColors.cardBg,
+                              side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            ),
+                            onPressed: () => unawaited(FeederEventListPage.open(context, vm)),
+                            icon: const Icon(Icons.history_rounded, size: 17),
+                            label: Text(
+                              s.eventViewAll,
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                             ),
                           ),
-                        )
-                      : const SizedBox(height: 28),
-                ),
-              ],
-            ),
+                        ),
+                      )
+                    : const SizedBox(height: 28),
+              ),
+            ],
           ),
         ),
       ),

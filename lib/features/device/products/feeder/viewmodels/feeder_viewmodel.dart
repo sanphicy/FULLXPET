@@ -240,7 +240,10 @@ class FeederViewModel extends BaseDeviceViewModel {
     try {
       await deviceRepo.ensureDeviceBasicLoaded(id);
       if (isDisposed || deviceId != id) return;
-      await Future.wait([deviceRepo.fetchDeviceProperties(id), checkFirmwareUpdate()]);
+      await Future.wait([
+        deviceRepo.fetchDeviceProperties(id, policy: PropertySyncPolicy.whenStale, ttl: effectivePropertyTtl),
+        checkFirmwareUpdate(),
+      ]);
     } catch (e) {
       if (!isDisposed && deviceId == id) {
         setError(ApiException.from(e).message);

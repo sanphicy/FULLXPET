@@ -58,6 +58,9 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
   String get deviceSsidDpid => DeviceThingModel.deviceSsid.dpid;
 
   @override
+  bool get isDeviceOperating => isOperating;
+
+  @override
   void onDpidsConfirmed(Set<String> dpids) {
     if (dpids.contains(DeviceThingModel.deviceStatus.dpid) || dpids.contains(DeviceThingModel.deviceExecute.dpid)) {
       removeOptimisticOverrides([DeviceThingModel.deviceExecute.dpid, DeviceThingModel.deviceStatus.dpid]);
@@ -343,7 +346,11 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
     try {
       await deviceRepo.ensureDeviceBasicLoaded(id);
       if (isDisposed || deviceId != id) return;
-      await Future.wait([deviceRepo.fetchDeviceProperties(id), fetchTodayLogs(), checkFirmwareUpdate()]);
+      await Future.wait([
+        deviceRepo.fetchDeviceProperties(id, policy: PropertySyncPolicy.whenStale, ttl: effectivePropertyTtl),
+        fetchTodayLogs(),
+        checkFirmwareUpdate(),
+      ]);
     } catch (e) {
       if (!isDisposed && deviceId == id) {
         setError(ApiException.from(e).message);

@@ -14,8 +14,14 @@ import 'package:fullxpet/features/device/utils/device_batch_helper.dart';
 import 'package:fullxpet/locator.dart';
 
 /// 设备详情与控制页公共 ViewModel 基类
-/// 统一封装基础信息读取、乐观更新与 6 秒兜底回滚、OTA 升级控制、仓储订阅、前后台刷新及改名/解绑操作
+/// 统一封装基础信息读取、乐观更新与 6 秒兜底回滚、OTA 升级控制、仓储订阅、前后台补偿、MQTT 重连补偿及改名/解绑操作
 abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObserver {
+  /// 切后台超过该时长（或设备处于运转态/离线态）回前台时触发补偿校验
+  static const Duration _backgroundCompensateThreshold = Duration(seconds: 5);
+
+  /// 回前台延迟 500ms 再发起快照校验，先让系统 TCP 缓冲区吐出滞留的 MQTT 消息
+  static const Duration _resumeSettleDelay = Duration(milliseconds: 500);
+
   @protected
   final DeviceRepository deviceRepo = locator<DeviceRepository>();
 
@@ -30,6 +36,10 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
   final Set<String> _pendingOptimisticDpids = {};
   Timer? _optimisticResetTimer;
 
+  // --- 切后台补偿追踪 ---
+  DateTime? _pausedAt;
+  Timer? _resumeCompensateTimer;
+
   // --- OTA 升级控制器 ---
   late final DeviceOtaController _otaController;
 
@@ -41,6 +51,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
 
   StreamSubscription<String>? _repoSub;
   StreamSubscription<({String deviceId, Set<String> dpids})>? _dpidSub;
+  StreamSubscription<int>? _mqttReconnectSub;
 
   BaseDeviceViewModel() {
     _otaController = DeviceOtaController(
@@ -59,6 +70,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
     );
     _dpidSub = deviceRepo.onDpidUpdated.listen(_handleDpidUpdated);
     _repoSub = deviceRepo.onDeviceUpdated.listen(_handleDeviceUpdated);
+    _mqttReconnectSub = deviceRepo.onMqttReconnected.listen(_handleMqttReconnected);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -77,6 +89,15 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
   /// 子类可覆写：重命名失败时的多语言提示文案
   @protected
   String get renameErrorMessage => s.operationFailed;
+
+  /// 子类可覆写：设备是否正处于运转中（运转态下使用 15 秒短 TTL，空闲态使用 5 分钟长 TTL）
+  @protected
+  bool get isDeviceOperating => false;
+
+  /// 当前生效的属性快照过期阈值（运转中 15 秒 / 空闲 5 分钟）
+  @protected
+  Duration get effectivePropertyTtl =>
+      isDeviceOperating ? DeviceRepository.operatingPropertyTtl : DeviceRepository.defaultPropertyTtl;
 
   /// 子类钩子：收到当前设备 DPID 确认事件后执行品类特化清理（如猫砂盆联动清理执行态与状态码）
   @protected
@@ -105,21 +126,48 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
     }
   }
 
+  void _handleMqttReconnected(int connectedEpoch) {
+    if (isDisposed || _deviceId.isEmpty) return;
+    final targetId = _deviceId;
+    unawaited(deviceRepo.fetchDeviceProperties(targetId, policy: PropertySyncPolicy.reconnectCompensate));
+  }
+
   @override
   void dispose() {
     _optimisticResetTimer?.cancel();
+    _resumeCompensateTimer?.cancel();
     _otaController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _dpidSub?.cancel();
     _repoSub?.cancel();
+    _mqttReconnectSub?.cancel();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pausedAt ??= DateTime.now();
+      _resumeCompensateTimer?.cancel();
+      return;
+    }
+
     if (state == AppLifecycleState.resumed && _deviceId.isNotEmpty) {
-      deviceRepo.fetchDeviceProperties(_deviceId);
+      final DateTime? pausedAt = _pausedAt;
+      _pausedAt = null;
+      final Duration awayDuration = pausedAt != null ? DateTime.now().difference(pausedAt) : Duration.zero;
+
+      // 离屏 >= 5 秒、或设备正处于运转态/离线态时：等待 500ms 让滞留 MQTT 先落地，再做一次防倒流补偿校验
+      final bool shouldCompensate = awayDuration >= _backgroundCompensateThreshold || isDeviceOperating || !isOnline;
+      if (!shouldCompensate) return;
+
+      final String targetId = _deviceId;
+      _resumeCompensateTimer?.cancel();
+      _resumeCompensateTimer = Timer(_resumeSettleDelay, () {
+        if (isDisposed || _deviceId != targetId) return;
+        unawaited(deviceRepo.fetchDeviceProperties(targetId, policy: PropertySyncPolicy.backgroundCompensate));
+      });
     }
   }
 
@@ -203,6 +251,8 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
   bool beginDeviceSession(String id) {
     final bool isSwitchingDevice = _deviceId.isNotEmpty && _deviceId != id;
     _deviceId = id;
+    _pausedAt = null;
+    _resumeCompensateTimer?.cancel();
     _optimisticResetTimer?.cancel();
     _optimisticOverrides.clear();
     _pendingOptimisticDpids.clear();
@@ -236,7 +286,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
     }
   }
 
-  /// 通用乐观更新指令下发（3 秒超时 + 失败回滚 + 6 秒无 MQTT 确认自动兜底刷新）
+  /// 通用乐观更新指令下发（3 秒超时 + 失败回滚 + 6 秒无 MQTT 确认自动兜底强刷）
   @protected
   Future<bool> executeOptimistic({
     required DpidValueMap optimisticChanges,
@@ -262,7 +312,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
         ..clear()
         ..addAll(previousOverrides);
       if (refreshPropertiesOnFailure) {
-        await deviceRepo.fetchDeviceProperties(targetDeviceId);
+        await deviceRepo.fetchDeviceProperties(targetDeviceId, policy: PropertySyncPolicy.forceRefresh);
         if (isDisposed || _deviceId != targetDeviceId) return false;
       }
       setError(errorMsg ?? s.operationFailed);
@@ -270,7 +320,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
       return false;
     }
 
-    // 指令下发成功后，若 6 秒内未收到 MQTT 对应 DP 确认，统一移除累计的乐观项并拉取最新状态兜底
+    // 指令下发成功后，若 6 秒内未收到 MQTT 对应 DP 确认，统一移除累计的乐观项并强刷最新状态兜底
     _pendingOptimisticDpids.addAll(optimisticChanges.keys);
     _optimisticResetTimer?.cancel();
     _optimisticResetTimer = Timer(const Duration(seconds: 6), () {
@@ -281,7 +331,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
       }
       _pendingOptimisticDpids.clear();
       if (removed) {
-        deviceRepo.fetchDeviceProperties(_deviceId);
+        unawaited(deviceRepo.fetchDeviceProperties(_deviceId, policy: PropertySyncPolicy.forceRefresh));
         notifyListeners();
       }
     });
