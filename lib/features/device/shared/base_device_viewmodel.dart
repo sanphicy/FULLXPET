@@ -107,6 +107,14 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
   @protected
   void onDeviceDataUpdated(String updatedId) {}
 
+  /// 子类钩子：App 切后台满足补偿条件并等待 500ms 后触发（供品类补刷今日统计/日志）
+  @protected
+  void onBackgroundCompensate(String targetId) {}
+
+  /// 子类钩子：MQTT 断线重连成功后触发（供品类补刷断线期可能漏掉的统计/日志）
+  @protected
+  void onMqttReconnectedCompensate(String targetId) {}
+
   void _handleDpidUpdated(({String deviceId, Set<String> dpids}) event) {
     if (isDisposed) return;
     if (_deviceId.isNotEmpty && event.deviceId == _deviceId && _optimisticOverrides.isNotEmpty) {
@@ -130,6 +138,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
     if (isDisposed || _deviceId.isEmpty) return;
     final targetId = _deviceId;
     unawaited(deviceRepo.fetchDeviceProperties(targetId, policy: PropertySyncPolicy.reconnectCompensate));
+    onMqttReconnectedCompensate(targetId);
   }
 
   @override
@@ -167,6 +176,7 @@ abstract class BaseDeviceViewModel extends BaseProvider with WidgetsBindingObser
       _resumeCompensateTimer = Timer(_resumeSettleDelay, () {
         if (isDisposed || _deviceId != targetId) return;
         unawaited(deviceRepo.fetchDeviceProperties(targetId, policy: PropertySyncPolicy.backgroundCompensate));
+        onBackgroundCompensate(targetId);
       });
     }
   }

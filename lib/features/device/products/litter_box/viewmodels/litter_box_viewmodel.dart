@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,6 +60,18 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   @override
   bool get isDeviceOperating => isOperating;
+
+  @override
+  void onBackgroundCompensate(String targetId) {
+    unawaited(deviceRepo.fetchTodayToiletStats(targetId, forceRefresh: true));
+    unawaited(fetchTodayLogs());
+  }
+
+  @override
+  void onMqttReconnectedCompensate(String targetId) {
+    unawaited(deviceRepo.fetchTodayToiletStats(targetId, forceRefresh: true));
+    unawaited(fetchTodayLogs());
+  }
 
   @override
   void onDpidsConfirmed(Set<String> dpids) {
@@ -144,8 +157,11 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
 
   dynamic _getDpid(DeviceThingModel model) => getDpidValue(model.dpid);
 
-  int get todayTimes => int.tryParse(_getDpid(DeviceThingModel.excretionTimesDay)?.toString() ?? '0') ?? 0;
-  int get averageSeconds => int.tryParse(_getDpid(DeviceThingModel.excretionTimeDay)?.toString() ?? '0') ?? 0;
+  /// 今日如厕次数：来自今日 attr-logs(dpid=208 > 0) + MQTT 实时增量，脱离快照 DP 207
+  int get todayTimes => deviceRepo.getTodayToiletStats(deviceId)?.count ?? 0;
+
+  /// 上次如厕时长（秒）：来自今日最新一条 208 > 0 记录，跨天自动归零，脱离快照 DP 208
+  int get averageSeconds => deviceRepo.getTodayToiletStats(deviceId)?.lastSeconds ?? 0;
 
   int get litterWeightGrams => int.tryParse(_getDpid(DeviceThingModel.litterWeight)?.toString() ?? '0') ?? 0;
   double get litterPercent => (litterWeightGrams / litterRecommendedMaxGrams).clamp(0.0, 1.0);
@@ -348,6 +364,7 @@ class LitterBoxViewModel extends BaseDeviceViewModel {
       if (isDisposed || deviceId != id) return;
       await Future.wait([
         deviceRepo.fetchDeviceProperties(id, policy: PropertySyncPolicy.whenStale, ttl: effectivePropertyTtl),
+        deviceRepo.fetchTodayToiletStats(id),
         fetchTodayLogs(),
         checkFirmwareUpdate(),
       ]);

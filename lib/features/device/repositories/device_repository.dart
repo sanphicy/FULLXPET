@@ -8,12 +8,14 @@ import 'package:fullxpet/core/hardware/mqtt_manager.dart';
 import 'package:fullxpet/core/network/api_client.dart';
 import 'package:fullxpet/core/network/api_endpoints.dart';
 import 'package:fullxpet/core/utils/uuids_tool.dart';
+import 'package:fullxpet/features/device/constants/product_constants.dart';
 import 'package:fullxpet/features/device/models/device_hardware_info.dart';
 import 'package:fullxpet/features/device/models/device_item_dto.dart';
 import 'package:fullxpet/features/device/models/device_properties_dto.dart';
 import 'package:fullxpet/features/device/models/mqtt_attr_report_dto.dart';
 import 'package:fullxpet/features/device/models/product_dto.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
+import 'package:fullxpet/features/device/products/litter_box/models/device_thing_model.dart';
 import 'package:fullxpet/locator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fullxpet/features/device/models/device_log.dart';
@@ -66,6 +68,51 @@ class _DpidEntry {
   });
 }
 
+/// 猫砂盆今日如厕日志自统计快照（首页徽章与控制页共用唯一真相源）
+class TodayToiletStats {
+  final String dateKey;
+  final int count;
+  final int lastSeconds;
+
+  const TodayToiletStats({required this.dateKey, required this.count, required this.lastSeconds});
+}
+
+/// 单条有效如厕流水（用于 10 秒防重与在途/落库延迟 MQTT 合并）
+class _ToiletVisitRecord {
+  final int tsMs;
+  final int seconds;
+  final int localReceivedAtMs;
+  final bool fromMqtt;
+
+  const _ToiletVisitRecord({
+    required this.tsMs,
+    required this.seconds,
+    required this.localReceivedAtMs,
+    required this.fromMqtt,
+  });
+}
+
+/// 单台猫砂盆的今日统计内部缓存态
+class _TodayToiletStatsState {
+  final String dateKey;
+  final List<_ToiletVisitRecord> records;
+  final bool isSyncedFromLogs;
+  final int lastSyncedAtMs;
+
+  const _TodayToiletStatsState({
+    required this.dateKey,
+    required this.records,
+    required this.isSyncedFromLogs,
+    required this.lastSyncedAtMs,
+  });
+
+  TodayToiletStats toPublic() => TodayToiletStats(
+    dateKey: dateKey,
+    count: records.length,
+    lastSeconds: records.isNotEmpty ? records.first.seconds : 0,
+  );
+}
+
 class DeviceRepository {
   /// 空闲态默认保底刷新周期（5 分钟）
   static const Duration defaultPropertyTtl = Duration(minutes: 5);
@@ -82,6 +129,12 @@ class DeviceRepository {
 
   /// 缺少有效服务端时间戳时的有限保护窗（20 秒内拒收快照，超期允许补偿修复）
   static const int _noTsProtectionWindowMs = 20 * 1000;
+
+  /// 今日如厕统计单页条数、最大翻页兜底、重复上报防抖窗口（10 秒）与日志落库滞后保护窗（15 秒）
+  static const int _toiletStatsPageSize = 100;
+  static const int _toiletStatsMaxPages = 5;
+  static const int _toiletDedupWindowMs = 10 * 1000;
+  static const int _toiletLogLagWindowMs = 15 * 1000;
 
   final Dio _dio = locator<ApiClient>().dio;
   final MqttManager _mqttManager = locator<MqttManager>();
@@ -108,6 +161,12 @@ class DeviceRepository {
   /// MQTT 断线重连后标记需做一次补偿拉取的设备 ID 集合
   final Set<String> _needsReconnectCompensate = {};
 
+  /// MQTT 断线重连后标记需补刷今日如厕日志统计的猫砂盆 ID 集合
+  final Set<String> _needsToiletStatsCompensate = {};
+
+  /// 猫砂盆今日如厕日志自统计缓存 (key = deviceId)
+  final Map<String, _TodayToiletStatsState> _todayToiletStatsCache = {};
+
   /// 附加底表：单台设备硬件与网络信息表 (key = deviceId, 存 ssid/rssi/mcuVersion/imei 等)
   final DeviceHardwareCacheMap _deviceHardwareCache = {};
 
@@ -129,6 +188,7 @@ class DeviceRepository {
   StreamSubscription<int>? _mqttReconnectSub;
   final Set<String> _syncedDeviceIds = {};
   final Map<String, Future<DevicePropertiesDto?>> _inFlightPropertyRequests = {};
+  final Map<String, Future<TodayToiletStats?>> _inFlightToiletStatsRequests = {};
   int _poolEpoch = 0;
   int _mqttConnectedSyncSeq = 0;
   static const String _kClientInstanceIdKey = 'client_instance_id';
@@ -148,6 +208,67 @@ class DeviceRepository {
     _needsReconnectCompensate
       ..addAll(_deviceBasicCache.keys)
       ..addAll(_deviceDpidCache.keys);
+    _needsToiletStatsCompensate
+      ..addAll(_todayToiletStatsCache.keys)
+      ..addAll(_deviceBasicCache.values.where((d) => ProductConstants.isLitterBox(d.productId)).map((d) => d.deviceId));
+  }
+
+  /// 当前本地自然日键（yyyy-MM-dd），用于零点跨天自动归零
+  String _todayDateKey([DateTime? now]) {
+    final dt = now ?? DateTime.now();
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  /// 解析 ISO UTC 时间戳为毫秒（兼容超过 6 位小数的纳秒时间戳）
+  int? _parseIsoUtcMs(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final direct = DateTime.tryParse(trimmed);
+    if (direct != null) return direct.toUtc().millisecondsSinceEpoch;
+    final clamped = trimmed.replaceFirstMapped(RegExp(r'(\.\d{6})\d+'), (m) => m.group(1) ?? '');
+    return DateTime.tryParse(clamped)?.toUtc().millisecondsSinceEpoch;
+  }
+
+  /// 安全提取正整数秒数（过滤 0 / 负数 / 非法值，屏蔽重启或 OTA 归零噪点）
+  int _parsePositiveSeconds(dynamic raw) {
+    if (raw == null) return 0;
+    if (raw is int) return raw > 0 ? raw : 0;
+    if (raw is num) {
+      final v = raw.round();
+      return v > 0 ? v : 0;
+    }
+    final str = raw.toString().trim();
+    final v = int.tryParse(str) ?? double.tryParse(str)?.round() ?? 0;
+    return v > 0 ? v : 0;
+  }
+
+  /// 判断新记录是否与已有列表重复（同秒数且时间差 <= 10 秒视为重复上报/落库时间微差）
+  bool _isDuplicateToiletRecord(List<_ToiletVisitRecord> list, {required int tsMs, required int seconds}) {
+    for (final r in list) {
+      if (r.seconds == seconds && (r.tsMs - tsMs).abs() <= _toiletDedupWindowMs) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// 识别猫砂盆上线/重连全量属性上报包（避免把残留旧 208 误计为一次新如厕）
+  /// 命中任意 1 个信号即视为全量同步包：
+  /// 1. changedAttributes 为空（仅 functionalAttributes 有值）
+  /// 2. 设备刚从离线翻在线（上线首包）
+  /// 3. 同包夹带 Wi-Fi / IP / MAC / 固件版本 / 时区等静态硬件网络 DP
+  bool _isLikelyLitterBoxFullSyncReport(MqttAttrReportDto report, {required bool wasOffline}) {
+    if (report.changedAttributes.isEmpty) return true;
+    if (wasOffline) return true;
+    final changes = report.changedAttributes;
+    return changes.containsKey(DeviceThingModel.deviceSsid.dpid) ||
+        changes.containsKey(DeviceThingModel.deviceIp.dpid) ||
+        changes.containsKey(DeviceThingModel.deviceMac.dpid) ||
+        changes.containsKey(DeviceThingModel.deviceVersion.dpid) ||
+        changes.containsKey(DeviceThingModel.timeZone.dpid);
   }
 
   /// 统一归一化服务端时间戳至 13 位毫秒（兼容 10 位秒、13 位毫秒、16 位微秒；非法或 <=0 返回 null）
@@ -217,6 +338,13 @@ class DeviceRepository {
   /// 【硬件表】根据 deviceId 获取单台设备的硬件与网络信息 (ssid/rssi/mcuVersion)
   DeviceHardwareInfo getDeviceHardwareInfo(String deviceId) =>
       _deviceHardwareCache[deviceId] ?? const DeviceHardwareInfo();
+
+  /// 【今日如厕统计表】同步读取猫砂盆今日如厕次数与上次时长；跨天后自动返回 null（避免残留昨日旧值）
+  TodayToiletStats? getTodayToiletStats(String deviceId) {
+    final state = _todayToiletStatsCache[deviceId];
+    if (state == null || state.dateKey != _todayDateKey()) return null;
+    return state.toPublic();
+  }
 
   // ------------------- HTTP 请求并自动写表方法 -------------------
 
@@ -520,6 +648,8 @@ class DeviceRepository {
       _lastSnapshotFetchedAtMs.remove(deviceId);
       _lastMqttActiveAtMs.remove(deviceId);
       _needsReconnectCompensate.remove(deviceId);
+      _needsToiletStatsCompensate.remove(deviceId);
+      _todayToiletStatsCache.remove(deviceId);
       _deviceHardwareCache.remove(deviceId);
       _syncedDeviceIds.remove(deviceId);
       _notify('ALL');
@@ -577,6 +707,173 @@ class DeviceRepository {
       pageToken: pageToken,
     );
     return DeviceLogPageDto.fromJson(raw);
+  }
+
+  /// 拉取猫砂盆今日有效如厕统计（专查 dpid=208，pageSize=100 自动拉全，合并在途及 15 秒落库延迟窗 MQTT）
+  Future<TodayToiletStats?> fetchTodayToiletStats(
+    String deviceId, {
+    bool forceRefresh = false,
+    Duration ttl = defaultPropertyTtl,
+  }) {
+    if (deviceId.isEmpty) return Future.value(null);
+
+    final existingInFlight = _inFlightToiletStatsRequests[deviceId];
+    if (existingInFlight != null) return existingInFlight;
+
+    final now = DateTime.now();
+    final todayKey = _todayDateKey(now);
+    final int nowMs = now.millisecondsSinceEpoch;
+    final cached = _todayToiletStatsCache[deviceId];
+    final bool needsCompensate = _needsToiletStatsCompensate.contains(deviceId);
+
+    if (!forceRefresh &&
+        cached != null &&
+        cached.isSyncedFromLogs &&
+        cached.dateKey == todayKey &&
+        _mqttManager.isConnected &&
+        !needsCompensate &&
+        (nowMs - cached.lastSyncedAtMs) < ttl.inMilliseconds) {
+      return Future.value(cached.toPublic());
+    }
+
+    final int epoch = _poolEpoch;
+    late final Future<TodayToiletStats?> future;
+    future = _fetchTodayToiletStatsInternal(deviceId, epoch: epoch, requestStartedAtMs: nowMs, todayKey: todayKey)
+        .whenComplete(() {
+          if (identical(_inFlightToiletStatsRequests[deviceId], future)) {
+            _inFlightToiletStatsRequests.remove(deviceId);
+          }
+        });
+    _inFlightToiletStatsRequests[deviceId] = future;
+    return future;
+  }
+
+  Future<TodayToiletStats?> _fetchTodayToiletStatsInternal(
+    String deviceId, {
+    required int epoch,
+    required int requestStartedAtMs,
+    required String todayKey,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final todayStartLocal = DateTime(now.year, now.month, now.day);
+      // 终点取次日零点，覆盖 23:59:59.000~999 无盲区；下方按本地 todayKey 严格过滤防串日
+      final nextDayStartLocal = DateTime(now.year, now.month, now.day + 1);
+      final String fromIso = '${todayStartLocal.toUtc().toIso8601String().split('.').first}Z';
+      final String toIso = '${nextDayStartLocal.toUtc().toIso8601String().split('.').first}Z';
+      final String dpid208 = DeviceThingModel.excretionTimeDay.dpid;
+
+      final List<_ToiletVisitRecord> merged = [];
+      final Set<String> seenTokens = {};
+      String? currentToken;
+
+      for (int pageIdx = 0; pageIdx < _toiletStatsMaxPages; pageIdx++) {
+        final page = await fetchDeviceLogsPage(
+          deviceId,
+          dpidFilter: dpid208,
+          fromIsoUtc: fromIso,
+          toIsoUtc: toIso,
+          pageSize: _toiletStatsPageSize,
+          sort: 'desc',
+          pageToken: currentToken,
+        );
+        if (epoch != _poolEpoch) return null;
+
+        if (currentToken != null) {
+          seenTokens.add(currentToken);
+        }
+
+        for (final item in page.items) {
+          final int? tsMs = _parseIsoUtcMs(item.ts);
+          if (tsMs == null || item.values.isEmpty) continue;
+          // 防时区及次日 00:00:00 边界：仅纳入本地日期严格等于 todayKey 的记录
+          final localDt = DateTime.fromMillisecondsSinceEpoch(tsMs, isUtc: true).toLocal();
+          if (_todayDateKey(localDt) != todayKey) continue;
+
+          for (final valObj in item.values) {
+            if (valObj.dpid != dpid208) continue;
+            final int sec = _parsePositiveSeconds(valObj.value);
+            if (sec <= 0) continue;
+            if (_isDuplicateToiletRecord(merged, tsMs: tsMs, seconds: sec)) {
+              continue;
+            }
+            merged.add(
+              _ToiletVisitRecord(tsMs: tsMs, seconds: sec, localReceivedAtMs: requestStartedAtMs, fromMqtt: false),
+            );
+          }
+        }
+
+        final String? nextToken = page.nextPageToken;
+        final bool hasMore =
+            page.hasMore && nextToken != null && nextToken.isNotEmpty && !seenTokens.contains(nextToken);
+        if (!hasMore) break;
+        currentToken = nextToken;
+      }
+
+      // 合并在途期间以及发车前 15 秒内刚收到的实时 MQTT 208 事件，彻底防止日志库落库滞后把次数冲回旧值
+      final existing = _todayToiletStatsCache[deviceId];
+      if (existing != null && existing.dateKey == todayKey) {
+        final int protectSinceMs = requestStartedAtMs - _toiletLogLagWindowMs;
+        for (final r in existing.records) {
+          if (r.fromMqtt &&
+              r.localReceivedAtMs >= protectSinceMs &&
+              !_isDuplicateToiletRecord(merged, tsMs: r.tsMs, seconds: r.seconds)) {
+            merged.add(r);
+          }
+        }
+      }
+
+      merged.sort((a, b) => b.tsMs.compareTo(a.tsMs));
+      final int doneAtMs = DateTime.now().millisecondsSinceEpoch;
+      final nextState = _TodayToiletStatsState(
+        dateKey: todayKey,
+        records: List.unmodifiable(merged),
+        isSyncedFromLogs: true,
+        lastSyncedAtMs: doneAtMs,
+      );
+      _todayToiletStatsCache[deviceId] = nextState;
+      _needsToiletStatsCompensate.remove(deviceId);
+      _notify(deviceId);
+      return nextState.toPublic();
+    } catch (e) {
+      debugPrint('拉取猫砂盆今日如厕统计失败 [$deviceId]: $e');
+      return getTodayToiletStats(deviceId);
+    }
+  }
+
+  /// 收到猫砂盆 MQTT 增量 DP 208 > 0 时实时更新今日统计（含跨天清零与 10 秒防重）
+  void _recordMqttToiletVisit({
+    required String deviceId,
+    required dynamic rawSeconds,
+    required int? reportTsMs,
+    required int nowMs,
+  }) {
+    final int sec = _parsePositiveSeconds(rawSeconds);
+    if (sec <= 0) return;
+
+    final int eventTsMs = reportTsMs ?? nowMs;
+    final DateTime localEventDt = DateTime.fromMillisecondsSinceEpoch(eventTsMs, isUtc: true).toLocal();
+    final String todayKey = _todayDateKey();
+    if (_todayDateKey(localEventDt) != todayKey) return;
+
+    final existing = _todayToiletStatsCache[deviceId];
+    final List<_ToiletVisitRecord> list = (existing != null && existing.dateKey == todayKey)
+        ? List<_ToiletVisitRecord>.from(existing.records)
+        : <_ToiletVisitRecord>[];
+
+    if (_isDuplicateToiletRecord(list, tsMs: eventTsMs, seconds: sec)) {
+      return;
+    }
+
+    list.add(_ToiletVisitRecord(tsMs: eventTsMs, seconds: sec, localReceivedAtMs: nowMs, fromMqtt: true));
+    list.sort((a, b) => b.tsMs.compareTo(a.tsMs));
+
+    _todayToiletStatsCache[deviceId] = _TodayToiletStatsState(
+      dateKey: todayKey,
+      records: List.unmodifiable(list),
+      isSyncedFromLogs: existing != null && existing.dateKey == todayKey ? existing.isSyncedFromLogs : false,
+      lastSyncedAtMs: existing != null && existing.dateKey == todayKey ? existing.lastSyncedAtMs : 0,
+    );
   }
 
   /// 检查设备是否有待升级固件（兼容 { code, data: [...] } 与直接返回 List/Map）
@@ -753,6 +1050,7 @@ class DeviceRepository {
   void clearPool() {
     _poolEpoch++;
     _inFlightPropertyRequests.clear();
+    _inFlightToiletStatsRequests.clear();
     _productCache.clear();
     _deviceBasicCache.clear();
     _deviceDpidCache.clear();
@@ -760,6 +1058,8 @@ class DeviceRepository {
     _lastSnapshotFetchedAtMs.clear();
     _lastMqttActiveAtMs.clear();
     _needsReconnectCompensate.clear();
+    _needsToiletStatsCompensate.clear();
+    _todayToiletStatsCache.clear();
     _deviceHardwareCache.clear();
     _syncedDeviceIds.clear();
     _mqttManager.disconnect();
@@ -847,7 +1147,8 @@ class DeviceRepository {
         // 记录 MQTT 活跃时间（开启 30 秒在线护盾）并修正离线缓存
         _lastMqttActiveAtMs[report.deviceId] = nowMs;
         final existingBasic = _deviceBasicCache[report.deviceId];
-        if (existingBasic != null && !existingBasic.online) {
+        final bool wasOffline = existingBasic != null && !existingBasic.online;
+        if (wasOffline) {
           _deviceBasicCache[report.deviceId] = existingBasic.copyWith(online: true);
         }
 
@@ -881,6 +1182,32 @@ class DeviceRepository {
         if (updatedKeys.isNotEmpty) {
           _dpidUpdateController.add((deviceId: report.deviceId, dpids: updatedKeys));
         }
+
+        // 猫砂盆今日如厕统计更新（区分于喂食器同号 DP 208）：
+        // - 命中「上线全量上报」特征时不做本地 +1，改为静默查今日 attr-logs 精准对账；
+        // - 正常增量上报且 208 > 0 时实时增量更新（过滤重启归零 0）
+        final String dpid208 = DeviceThingModel.excretionTimeDay.dpid;
+        final String resolvedPid = report.productId.isNotEmpty
+            ? report.productId
+            : (_deviceBasicCache[report.deviceId]?.productId ?? '');
+        if (ProductConstants.isLitterBox(resolvedPid)) {
+          final bool isFullSync = _isLikelyLitterBoxFullSyncReport(report, wasOffline: wasOffline);
+          final bool has208 = report.effectiveChanges.containsKey(dpid208);
+
+          if (isFullSync) {
+            if (wasOffline || (has208 && _parsePositiveSeconds(report.effectiveChanges[dpid208]) > 0)) {
+              unawaited(fetchTodayToiletStats(report.deviceId, forceRefresh: true));
+            }
+          } else if (has208) {
+            _recordMqttToiletVisit(
+              deviceId: report.deviceId,
+              rawSeconds: report.effectiveChanges[dpid208],
+              reportTsMs: reportTsMs,
+              nowMs: nowMs,
+            );
+          }
+        }
+
         _mqttAttrReportController.add(report);
         _notify(report.deviceId);
       }

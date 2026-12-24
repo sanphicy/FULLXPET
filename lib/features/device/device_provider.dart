@@ -250,7 +250,10 @@ class DeviceProvider extends BaseProvider {
   CardBadgeList resolveDeviceBadges(DeviceItemDto item) {
     if (!item.online) return const [];
     final DpidValueMap dpidMap = _deviceRepo.getDeviceDpidMap(item.deviceId);
-    if (dpidMap.isEmpty) return const [];
+    final TodayToiletStats? toiletStats = ProductConstants.isLitterBox(item.productId)
+        ? _deviceRepo.getTodayToiletStats(item.deviceId)
+        : null;
+    if (dpidMap.isEmpty && toiletStats == null) return const [];
 
     final CardBadgeList badges = [];
     final ProductCapability capability = ProductConstants.resolveCapability(item.productId);
@@ -277,10 +280,10 @@ class DeviceProvider extends BaseProvider {
     }
 
     if (capability.category == DeviceCategory.litterBox) {
-      final rawTimes = dpidMap[DeviceThingModel.excretionTimesDay.dpid];
-      if (rawTimes != null) {
-        final int times = int.tryParse(rawTimes.toString()) ?? 0;
-        badges.add(DeviceCardBadge(icon: Icons.pets_rounded, text: _s.todayTimesCount(times), isHighlight: true));
+      if (toiletStats != null) {
+        badges.add(
+          DeviceCardBadge(icon: Icons.pets_rounded, text: _s.todayTimesCount(toiletStats.count), isHighlight: true),
+        );
       }
 
       // 依据产品能力注册表判断是否展示余砂与集便仓称重徽章
@@ -349,9 +352,9 @@ class DeviceProvider extends BaseProvider {
     final all = devices;
     if (all.isEmpty) return;
 
-    final List<String> queue = [
+    final List<DeviceItemDto> queue = [
       for (final d in all)
-        if (d.online) d.deviceId,
+        if (d.online) d,
     ];
     if (queue.isEmpty) return;
 
@@ -365,8 +368,15 @@ class DeviceProvider extends BaseProvider {
     Future<void> runWorker() async {
       while (!isDisposed && epoch == _prefetchEpoch) {
         if (nextIndex >= queue.length) break;
-        final String deviceId = queue[nextIndex++];
-        await _deviceRepo.fetchDeviceProperties(deviceId, policy: policy);
+        final DeviceItemDto dev = queue[nextIndex++];
+        if (ProductConstants.isLitterBox(dev.productId)) {
+          await Future.wait([
+            _deviceRepo.fetchDeviceProperties(dev.deviceId, policy: policy),
+            _deviceRepo.fetchTodayToiletStats(dev.deviceId, forceRefresh: isRefresh),
+          ]);
+        } else {
+          await _deviceRepo.fetchDeviceProperties(dev.deviceId, policy: policy);
+        }
       }
     }
 
