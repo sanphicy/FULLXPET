@@ -7,6 +7,7 @@ import 'package:fullxpet/common/widgets/app_bottom_sheet.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/shared/widgets/device_setting_scaffold.dart';
 import 'package:fullxpet/routes/app_router.dart';
+import '../models/feeder_thing_model.dart';
 import '../viewmodels/feeder_viewmodel.dart';
 import '../widgets/feeder_timer_sheet.dart';
 import '../widgets/feeder_wifi_sheet.dart';
@@ -145,21 +146,23 @@ class _FeederSettingView extends StatelessWidget {
               ),
               onTap: () => _handleTimerModeTap(context, vm, openScheduleAfterAgree: true),
             ),
-            DeviceSettingTile(
-              icon: Icons.record_voice_over_outlined,
-              iconColor: AppColors.accentBlue,
-              title: s.callRecording,
-              showDivider: true,
-              onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
-            ),
-            DeviceSettingTile(
-              icon: vm.deviceVolume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              iconColor: AppColors.primary,
-              title: s.deviceVolume,
-              trailingText: vm.deviceVolume != null ? '${vm.deviceVolume}%' : s.notSet,
-              showDivider: true,
-              onTap: () => _showVolumeSheet(context, vm),
-            ),
+            if (FeederFeatureFlags.audioEnabled) ...[
+              DeviceSettingTile(
+                icon: Icons.record_voice_over_outlined,
+                iconColor: AppColors.accentBlue,
+                title: s.callRecording,
+                showDivider: true,
+                onTap: () => context.push(AppRoutes.feederAudioPath(deviceId)),
+              ),
+              DeviceSettingTile(
+                icon: vm.deviceVolume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                iconColor: AppColors.primary,
+                title: s.deviceVolume,
+                trailingText: vm.deviceVolume != null ? '${vm.deviceVolume}%' : s.notSet,
+                showDivider: true,
+                onTap: () => _showVolumeSheet(context, vm),
+              ),
+            ],
             DeviceSettingTile(
               icon: Icons.timer_outlined,
               iconColor: AppColors.accentTeal,

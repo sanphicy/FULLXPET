@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import '../models/feeder_event_dto.dart';
+import '../models/feeder_thing_model.dart';
 
 /// 喂食器设备事件视频全屏回放页（基于 video_player，支持横竖屏切换、进度拖动与签名过期续期重试）
 class FeederEventVideoPage extends StatefulWidget {
@@ -42,7 +43,7 @@ class _FeederEventVideoPageState extends State<FeederEventVideoPage> {
   bool _isInitializing = true;
   bool _hasError = false;
   bool _showControls = true;
-  bool _isMuted = false;
+  bool _isMuted = !FeederFeatureFlags.audioEnabled;
   bool _isLandscape = false;
   bool _isDraggingSlider = false;
   double _sliderDragMs = 0;
@@ -101,7 +102,8 @@ class _FeederEventVideoPageState extends State<FeederEventVideoPage> {
         return;
       }
 
-      await ctrl.setVolume(_isMuted ? 0.0 : 1.0);
+      final bool effectiveMuted = !FeederFeatureFlags.audioEnabled || _isMuted;
+      await ctrl.setVolume(effectiveMuted ? 0.0 : 1.0);
       ctrl.addListener(_onControllerUpdated);
       await ctrl.play();
 
@@ -176,6 +178,7 @@ class _FeederEventVideoPageState extends State<FeederEventVideoPage> {
   }
 
   Future<void> _toggleMute() async {
+    if (!FeederFeatureFlags.audioEnabled) return;
     final ctrl = _controller;
     final nextMuted = !_isMuted;
     setState(() => _isMuted = nextMuted);
@@ -419,14 +422,15 @@ class _FeederEventVideoPageState extends State<FeederEventVideoPage> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                IconButton(
-                                  onPressed: _toggleMute,
-                                  icon: Icon(
-                                    _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                                    color: Colors.white,
-                                    size: 21,
+                                if (FeederFeatureFlags.audioEnabled)
+                                  IconButton(
+                                    onPressed: _toggleMute,
+                                    icon: Icon(
+                                      _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                                      color: Colors.white,
+                                      size: 21,
+                                    ),
                                   ),
-                                ),
                                 IconButton(
                                   onPressed: _toggleOrientation,
                                   icon: Icon(

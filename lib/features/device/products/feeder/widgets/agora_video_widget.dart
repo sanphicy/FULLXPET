@@ -12,6 +12,7 @@ import 'package:fullxpet/common/l10n/app_localizations.dart';
 import 'package:fullxpet/common/theme/app_colors.dart';
 import 'package:fullxpet/common/widgets/app_dialogs.dart';
 import 'package:fullxpet/features/device/models/feeder_live_info.dart';
+import '../models/feeder_thing_model.dart';
 
 /// 共享给横屏全屏浮层的实时视频快照（复用同一个 RtcEngine，零重连闪屏）
 class _AgoraLiveState {
@@ -80,8 +81,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   bool _isAppInBackground = false;
   String _engineError = '';
 
-  // 端侧快捷操作状态
-  bool _isMuted = false;
+  // 端侧快捷操作状态（音频总开关关闭时默认静音且不订阅远端音频流）
+  bool _isMuted = !FeederFeatureFlags.audioEnabled;
   bool _isTakingSnapshot = false;
   bool _showShutterFlash = false;
   bool _isFullscreen = false;
@@ -90,7 +91,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   bool _isTalking = false;
   bool _isHoldingTalk = false;
   bool _isRequestingMicPerm = false;
-  bool _mutedBeforeTalk = false;
+  bool _mutedBeforeTalk = !FeederFeatureFlags.audioEnabled;
   int _talkSeq = 0;
 
   Timer? _snapshotTimeoutTimer;
@@ -315,7 +316,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
         ),
       );
 
-      // 开启音视频模块接收远端流，默认关闭本地摄像头与麦克风采集（按住对讲时动态开启本地麦）
+      // 开启音视频模块接收远端流，默认关闭本地摄像头与麦克风采集（音频总开关关闭时不订阅也不播放任何声音）
       await createdEngine.enableVideo();
       await createdEngine.enableAudio();
       await createdEngine.enableLocalVideo(false);
@@ -331,6 +332,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
         await createdEngine.setDefaultAudioRouteToSpeakerphone(true);
       } catch (_) {}
 
+      final bool effectiveMuted = !FeederFeatureFlags.audioEnabled || _isMuted;
+
       // 通过 ChannelMediaOptions 统一指定 Broadcaster 角色（触发设备端唤醒推流），初始不发布本地流，订阅状态与静音开关严格对齐
       await createdEngine.joinChannel(
         token: info.token,
@@ -341,12 +344,12 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
           publishCameraTrack: false,
           publishMicrophoneTrack: false,
           autoSubscribeVideo: true,
-          autoSubscribeAudio: !_isMuted,
+          autoSubscribeAudio: !effectiveMuted,
         ),
       );
       hasJoined = true;
 
-      if (_isMuted) {
+      if (effectiveMuted) {
         await createdEngine.muteAllRemoteAudioStreams(true);
         await createdEngine.adjustPlaybackSignalVolume(0);
       }
@@ -412,7 +415,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
 
   /// 切换远端视频声音开关（纳入串行队列，同步控制订阅、静音与播放音量）
   Future<void> _toggleMute() async {
-    if (_engine == null) return;
+    if (!FeederFeatureFlags.audioEnabled || _engine == null) return;
     final nextMuted = !_isMuted;
     if (_isTalking || _isHoldingTalk) {
       // 对讲期间仅记录用户期望的静音状态，松手时按该状态恢复，不解除对讲期间的强制静音
@@ -459,7 +462,8 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
 
   /// 方案 B（按住说话）：按住后申请/校验麦克风权限，彻底断开远端音频订阅防回声并推本地麦
   Future<void> _startHoldTalk() async {
-    if (_isDisposed ||
+    if (!FeederFeatureFlags.audioEnabled ||
+        _isDisposed ||
         !mounted ||
         !widget.isOnline ||
         _isEffectivelyPaused ||
@@ -576,6 +580,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   }
 
   Future<void> _stopTalkEngineInternal(RtcEngine engine, {required bool restoreMute}) async {
+    final bool finalMuted = !FeederFeatureFlags.audioEnabled || restoreMute;
     try {
       await engine.muteLocalAudioStream(true);
     } catch (_) {}
@@ -589,17 +594,17 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
           publishCameraTrack: false,
           publishMicrophoneTrack: false,
           autoSubscribeVideo: true,
-          autoSubscribeAudio: !restoreMute,
+          autoSubscribeAudio: !finalMuted,
         ),
       );
     } catch (_) {}
     try {
-      await engine.muteAllRemoteAudioStreams(restoreMute);
+      await engine.muteAllRemoteAudioStreams(finalMuted);
     } catch (_) {}
     try {
-      await engine.adjustPlaybackSignalVolume(restoreMute ? 0 : 100);
+      await engine.adjustPlaybackSignalVolume(finalMuted ? 0 : 100);
     } catch (_) {}
-    if (!restoreMute) {
+    if (!finalMuted) {
       try {
         await engine.setEnableSpeakerphone(true);
       } catch (_) {}
@@ -607,7 +612,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
   }
 
   void _showHoldToTalkTip() {
-    if (!mounted) return;
+    if (!FeederFeatureFlags.audioEnabled || !mounted) return;
     context.showAppToast(message: S.of(context)!.holdToTalkHint, type: AppToastType.info);
   }
 
@@ -845,7 +850,7 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
             const Center(child: CircularProgressIndicator(color: AppColors.primary)),
 
           // 按住对讲状态悬浮胶囊
-          if (!_isFullscreen && _isTalking)
+          if (FeederFeatureFlags.audioEnabled && !_isFullscreen && _isTalking)
             Positioned(
               top: 12,
               left: 0,
@@ -884,69 +889,73 @@ class _AgoraVideoWidgetState extends State<AgoraVideoWidget> with WidgetsBinding
     );
   }
 
-  /// 视频下方一体式纯白快捷条（声音 / 按住对讲 / 截图 / 全屏）
+  /// 视频下方一体式纯白快捷条（音频总开关关闭时自动收口为「截图 | 全屏」）
   Widget _buildActionBar(S s, bool enabled) {
+    final bool showAudio = FeederFeatureFlags.audioEnabled;
+
     return Container(
       color: AppColors.cardBg,
       height: 50,
       child: Row(
         children: [
-          Expanded(
-            child: _buildActionItem(
-              icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-              label: _isMuted ? s.muted : s.sound,
-              enabled: enabled,
-              active: _isMuted,
-              onTap: _toggleMute,
+          if (showAudio) ...[
+            Expanded(
+              child: _buildActionItem(
+                icon: _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                label: _isMuted ? s.muted : s.sound,
+                enabled: enabled,
+                active: _isMuted,
+                onTap: _toggleMute,
+              ),
             ),
-          ),
-          Container(width: 1, height: 20, color: AppColors.divider),
-          Expanded(
-            child: _HoldToTalkGesture(
-              enabled: enabled,
-              onHoldStart: _startHoldTalk,
-              onHoldEnd: _stopHoldTalk,
-              onShortTap: _showHoldToTalkTip,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                height: double.infinity,
-                color: _isTalking ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
-                          size: 18,
-                          color: !enabled
-                              ? AppColors.textDisabled
-                              : (_isTalking ? AppColors.primary : AppColors.textMain),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            _isTalking ? s.holdToTalk : s.intercom,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: _isTalking ? FontWeight.w700 : FontWeight.w600,
-                              color: !enabled
-                                  ? AppColors.textDisabled
-                                  : (_isTalking ? AppColors.primary : AppColors.textMain),
+            Container(width: 1, height: 20, color: AppColors.divider),
+            Expanded(
+              child: _HoldToTalkGesture(
+                enabled: enabled,
+                onHoldStart: _startHoldTalk,
+                onHoldEnd: _stopHoldTalk,
+                onShortTap: _showHoldToTalkTip,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  height: double.infinity,
+                  color: _isTalking ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
+                            size: 18,
+                            color: !enabled
+                                ? AppColors.textDisabled
+                                : (_isTalking ? AppColors.primary : AppColors.textMain),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              _isTalking ? s.holdToTalk : s.intercom,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: _isTalking ? FontWeight.w700 : FontWeight.w600,
+                                color: !enabled
+                                    ? AppColors.textDisabled
+                                    : (_isTalking ? AppColors.primary : AppColors.textMain),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          Container(width: 1, height: 20, color: AppColors.divider),
+            Container(width: 1, height: 20, color: AppColors.divider),
+          ],
           Expanded(
             child: _buildActionItem(
               icon: Icons.camera_alt_outlined,
@@ -1154,6 +1163,7 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context)!;
+    final bool showAudio = FeederFeatureFlags.audioEnabled;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -1204,7 +1214,7 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                   ),
 
                 // 横屏对讲状态悬浮胶囊
-                if (live.isTalking)
+                if (showAudio && live.isTalking)
                   Positioned(
                     top: 18,
                     left: 0,
@@ -1260,7 +1270,7 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                   ),
                 ),
 
-                // 底部快捷控制栏（声音 / 按住说话 / 截图 / 退出全屏）
+                // 底部快捷控制栏（音频总开关关闭时仅显示截图与退出全屏）
                 Positioned(
                   left: 0,
                   right: 0,
@@ -1284,59 +1294,61 @@ class _FullscreenLiveViewState extends State<_FullscreenLiveView> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              _buildOverlayBtn(
-                                icon: live.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
-                                label: live.isMuted ? s.muted : s.sound,
-                                enabled: live.isReady,
-                                onTap: () {
-                                  _restartHideTimer();
-                                  widget.onToggleMute();
-                                },
-                              ),
-                              const SizedBox(width: 16),
-                              _HoldToTalkGesture(
-                                enabled: live.isReady,
-                                onHoldStart: () {
-                                  _hideTimer?.cancel();
-                                  widget.onStartTalk();
-                                },
-                                onHoldEnd: () {
-                                  widget.onStopTalk();
-                                  _restartHideTimer();
-                                },
-                                onShortTap: () {
-                                  _restartHideTimer();
-                                  widget.onShortTapTalk();
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 140),
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: live.isTalking ? AppColors.primary : Colors.white.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        live.isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
-                                        size: 18,
-                                        color: live.isReady ? Colors.white : Colors.white38,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        s.holdToTalk,
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
+                              if (showAudio) ...[
+                                _buildOverlayBtn(
+                                  icon: live.isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+                                  label: live.isMuted ? s.muted : s.sound,
+                                  enabled: live.isReady,
+                                  onTap: () {
+                                    _restartHideTimer();
+                                    widget.onToggleMute();
+                                  },
+                                ),
+                                const SizedBox(width: 16),
+                                _HoldToTalkGesture(
+                                  enabled: live.isReady,
+                                  onHoldStart: () {
+                                    _hideTimer?.cancel();
+                                    widget.onStartTalk();
+                                  },
+                                  onHoldEnd: () {
+                                    widget.onStopTalk();
+                                    _restartHideTimer();
+                                  },
+                                  onShortTap: () {
+                                    _restartHideTimer();
+                                    widget.onShortTapTalk();
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: live.isTalking ? AppColors.primary : Colors.white.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          live.isTalking ? Icons.mic_rounded : Icons.mic_none_rounded,
+                                          size: 18,
                                           color: live.isReady ? Colors.white : Colors.white38,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          s.holdToTalk,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: live.isReady ? Colors.white : Colors.white38,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 16),
+                                const SizedBox(width: 16),
+                              ],
                               _buildOverlayBtn(
                                 icon: Icons.camera_alt_outlined,
                                 label: s.screenshot,

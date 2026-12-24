@@ -1,3 +1,13 @@
+/// 喂食器功能开关（集中控制音频相关入口，便于后续一键恢复）
+class FeederFeatureFlags {
+  const FeederFeatureFlags._();
+
+  /// 音频总开关：控制直播声音、声网对讲、呼唤录音、设备音量及事件回放声音
+  /// - false：默认全程静音且隐藏所有音频入口（底层代码、路由与多语言均完整保留）
+  /// - true：一键恢复全部音频与对讲能力
+  static bool get audioEnabled => false;
+}
+
 enum FeederThingModel {
   resetWlan('1', '重置网络', 'bool'),
   autoMode('2', '自动模式', 'bool'),
